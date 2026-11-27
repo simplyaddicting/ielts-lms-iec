@@ -1,0 +1,284 @@
+export type NavSection =
+  | 'dashboard'
+  | 'reading'
+  | 'listening'
+  | 'writing'
+  | 'review'
+  | 'vocabulary'
+  | 'paraphrase'
+  | 'dictation'
+  | 'videos'
+  | 'admin';
+
+export type UserRole = 'student' | 'admin';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+}
+
+export type ContentKind =
+  | 'reading'
+  | 'listening'
+  | 'writing'
+  | 'vocabulary'
+  | 'dictation'
+  | 'video';
+
+export type SkillType = 'reading' | 'listening' | 'writing';
+
+export type ExamFormat = 'single' | 'full';
+
+export type ExamMode = 'practice' | 'mock';
+
+export interface CBTConfig {
+  mode: ExamMode;
+  durationMinutes: number; // 0 = unlimited in practice mode
+  showHints: boolean;
+  shuffleQuestions?: boolean;
+}
+
+// --- READING ---
+export type ReadingQuestionType =
+  | 'True / False / Not Given'
+  | 'Multiple Choice'
+  | 'Multiple Choice (Two Answers)'
+  | 'Gap Filling'
+  | 'Classification'
+  | 'Matching Headings';
+
+export interface ReadingQuestion {
+  id: number;
+  type: ReadingQuestionType;
+  prompt: string;
+  options?: string[]; // for Multiple Choice / Two Answers / Classification / TFNG / Matching Headings
+  maxSelect?: number; // e.g., 2 for Which TWO answers
+  answer: string; // e.g., "TRUE", "recirculated", "B", or "A,D" (sorted comma-separated for Two Answers)
+  hint: string;
+  explanation: string;
+}
+
+export interface ReadingQuestionGroup {
+  title: string;
+  instruction: string;
+  type: ReadingQuestionType;
+  legend?: { key: string; text: string }[]; // e.g., A: early adolescence
+  questions: ReadingQuestion[];
+}
+
+export interface ReadingPart {
+  partNumber: number; // 1, 2, 3
+  title: string;
+  subtitle?: string;
+  paragraphs: string[];
+  questionGroups: ReadingQuestionGroup[];
+}
+
+export interface ReadingExam {
+  id: string;
+  title: string;
+  format: ExamFormat;
+  source: string;
+  passageLabel?: string; // "Passage 1", "Passage 2", "Passage 3", "Full 3 Passages"
+  passageNumber?: number;
+  questionTypes: ReadingQuestionType[];
+  defaultMinutes: number;
+  attemptsCount: number;
+  coverGradient: string;
+  tag: string;
+  parts: ReadingPart[];
+}
+
+// --- LISTENING ---
+export type ListeningQuestionType =
+  | 'Multiple Choice'
+  | 'Multiple Choice (Two Answers)'
+  | 'Note Completion'
+  | 'Form Completion'
+  | 'Matching';
+
+export interface ListeningQuestion {
+  id: number;
+  type: ListeningQuestionType;
+  prompt: string;
+  options?: { key: string; text: string }[];
+  maxSelect?: number;
+  answer: string;
+  hint: string;
+  explanation: string;
+}
+
+export interface ListeningPart {
+  partNumber: number; // 1, 2, 3, 4
+  title: string;
+  context: string;
+  audioUrl?: string; // Optional real MP3 uploaded by center
+  transcript: { speaker: string; text: string }[];
+  questionGroups: {
+    title: string;
+    instruction: string;
+    type: ListeningQuestionType;
+    legend?: { key: string; text: string }[];
+    questions: ListeningQuestion[];
+  }[];
+}
+
+export interface ListeningExam {
+  id: string;
+  title: string;
+  format: ExamFormat;
+  source: string;
+  partLabel: string; // "Part 1", "Full 4 Parts"
+  partNumber?: number;
+  questionTypes: ListeningQuestionType[];
+  defaultMinutes: number;
+  attemptsCount: number;
+  tag: string;
+  parts: ListeningPart[];
+}
+
+// --- WRITING ---
+export type WritingTaskType = 'Task 1' | 'Task 2';
+
+export type WritingCategory =
+  | 'Line Graph'
+  | 'Bar Chart'
+  | 'Pie Chart'
+  | 'Process'
+  | 'Opinion'
+  | 'Discussion'
+  | 'Problem & Solution';
+
+export interface WritingChartData {
+  kind: 'line' | 'bar' | 'pie' | 'process';
+  title: string;
+  subtitle?: string;
+  xLabels?: string[];
+  series?: { name: string; color: string; values: number[] }[];
+  pieSlices?: { label: string; value: number; color: string }[];
+  processSteps?: string[];
+}
+
+export interface WritingTaskItem {
+  taskNumber: 1 | 2;
+  minWords: number;
+  recommendedMinutes: number;
+  category: WritingCategory;
+  promptTitle: string;
+  promptBody: string;
+  chart?: WritingChartData;
+  chartImageUrl?: string; // Optional uploaded chart image for Task 1
+  hints: {
+    outline: string[];
+    usefulVocab: string[];
+  };
+  sampleAnswer: string;
+  paraphraseModels: {
+    band7: string;
+    band8: string;
+    keyUpgrades: { original: string; upgraded: string }[];
+  };
+}
+
+export interface WritingExam {
+  id: string;
+  title: string;
+  format: ExamFormat;
+  source: string;
+  taskLabel: string; // "Task 1", "Task 2", "Full Writing"
+  taskType?: WritingTaskType;
+  category: WritingCategory;
+  defaultMinutes: number;
+  attemptsCount: number;
+  tag: string;
+  tasks: WritingTaskItem[];
+}
+
+// --- REVIEW: VOCABULARY ---
+export interface VocabCard {
+  id: string;
+  word: string;
+  pos: string;
+  ipa: string;
+  meaningVi: string;
+  definitionEn: string;
+  example: string;
+  collocations: string[];
+  bandLevel: string;
+}
+
+export interface VocabQuizItem {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface VocabTopic {
+  id: string;
+  title: string;
+  subtitle: string;
+  iconName: string;
+  color: string;
+  bandRange: string;
+  cards: VocabCard[];
+  quiz: VocabQuizItem[];
+}
+
+// --- REVIEW: DICTATION ---
+export interface DictationSentence {
+  id: string;
+  fullText: string;
+  /** Words to blank out (indices or exact tokens) */
+  blanks: string[];
+  translationVi: string;
+  audioUrl?: string; // Optional real MP3 uploaded by center
+}
+
+export interface DictationTopic {
+  id: string;
+  title: string;
+  level: string;
+  accent: string;
+  description: string;
+  sentences: DictationSentence[];
+}
+
+// --- VIDEO TUTORIALS ---
+export type VideoCategory = 'Introduction' | 'Reading' | 'Listening' | 'Writing';
+
+export interface VideoLesson {
+  id: string;
+  title: string;
+  category: VideoCategory;
+  duration: string;
+  instructor: string;
+  description: string;
+  thumbnailGradient: string;
+  keyTakeaways: string[];
+  embedUrl?: string;
+}
+
+// --- USER PROGRESS (LocalStorage for Step 1) ---
+export interface ScoreRecord {
+  id: string;
+  skill: SkillType;
+  examTitle: string;
+  band: number;
+  correctCount?: number;
+  totalQuestions?: number;
+  wordCount?: number;
+  date: string; // YYYY-MM-DD
+  mode: ExamMode;
+}
+
+export interface UserGoals {
+  overall: number;
+  reading: number;
+  listening: number;
+  writing: number;
+  examDate: string; // YYYY-MM-DD
+}

@@ -1,0 +1,162 @@
+import React, { useState } from 'react';
+import { Menu, GraduationCap, LogIn } from 'lucide-react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppProvider, useApp } from './context/AppContext';
+import { Sidebar } from './components/Sidebar';
+import { Dashboard } from './components/Dashboard';
+import { SkillLibrary } from './components/SkillLibrary';
+import { ReadingCBT } from './components/cbt/ReadingCBT';
+import { ListeningCBT } from './components/cbt/ListeningCBT';
+import { WritingCBT } from './components/cbt/WritingCBT';
+import { VocabularyPractice } from './components/review/VocabularyPractice';
+import { ParaphrasePractice } from './components/review/ParaphrasePractice';
+import { DictationPractice } from './components/review/DictationPractice';
+import { VideoTutorials } from './components/VideoTutorials';
+import { AdminCMS } from './components/AdminCMS';
+import { AuthModal } from './components/AuthModal';
+import { NavSection, SkillType, CBTConfig } from './types';
+
+function AppShell() {
+  const { user } = useAuth();
+  const { readingExams, listeningExams, writingExams } = useApp();
+  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
+
+  const [activeSession, setActiveSession] = useState<{
+    skill: SkillType;
+    examId: string;
+    config: CBTConfig;
+  } | null>(null);
+
+  const handleNavigate = (section: NavSection, videoId?: string) => {
+    setActiveSection(section);
+    if (videoId) setPendingVideoId(videoId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
+    setActiveSession({ skill, examId, config });
+  };
+
+  if (activeSession) {
+    if (activeSession.skill === 'reading') {
+      const exam = readingExams.find((e) => e.id === activeSession.examId);
+      if (exam) {
+        return (
+          <ReadingCBT
+            exam={exam}
+            config={activeSession.config}
+            onExit={() => setActiveSession(null)}
+          />
+        );
+      }
+    }
+    if (activeSession.skill === 'listening') {
+      const exam = listeningExams.find((e) => e.id === activeSession.examId);
+      if (exam) {
+        return (
+          <ListeningCBT
+            exam={exam}
+            config={activeSession.config}
+            onExit={() => setActiveSession(null)}
+          />
+        );
+      }
+    }
+    if (activeSession.skill === 'writing') {
+      const exam = writingExams.find((e) => e.id === activeSession.examId);
+      if (exam) {
+        return (
+          <WritingCBT
+            exam={exam}
+            config={activeSession.config}
+            onExit={() => setActiveSession(null)}
+          />
+        );
+      }
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8F7FC] flex">
+      <Sidebar
+        activeSection={activeSection}
+        onSelect={handleNavigate}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenAuth={() => setAuthModalOpen(true)}
+      />
+
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Mobile Top Header */}
+        <header className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-brand-100 px-4 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-700 to-accent-500 text-white flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <span className="font-extrabold text-sm text-brand-950">
+              IELTS <span className="text-accent-500">Cô Hòa</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {!user && (
+              <button
+                onClick={() => setAuthModalOpen(true)}
+                className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold inline-flex items-center gap-1"
+              >
+                <LogIn className="w-3.5 h-3.5" /> Đăng nhập
+              </button>
+            )}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="p-2 rounded-xl bg-brand-50 text-brand-700"
+              aria-label="Mở menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Main Workspace */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1400px] w-full mx-auto">
+          {activeSection === 'dashboard' && <Dashboard onNavigate={handleNavigate} />}
+          {activeSection === 'reading' && (
+            <SkillLibrary skill="reading" onStartExam={handleStartExam} />
+          )}
+          {activeSection === 'listening' && (
+            <SkillLibrary skill="listening" onStartExam={handleStartExam} />
+          )}
+          {activeSection === 'writing' && (
+            <SkillLibrary skill="writing" onStartExam={handleStartExam} />
+          )}
+          {(activeSection === 'vocabulary' || activeSection === 'review') && (
+            <VocabularyPractice />
+          )}
+          {activeSection === 'paraphrase' && <ParaphrasePractice />}
+          {activeSection === 'dictation' && <DictationPractice />}
+          {activeSection === 'videos' && (
+            <VideoTutorials
+              initialVideoId={pendingVideoId}
+              onClearInitialVideo={() => setPendingVideoId(null)}
+            />
+          )}
+          {activeSection === 'admin' && <AdminCMS />}
+        </main>
+      </div>
+
+      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </AuthProvider>
+  );
+}

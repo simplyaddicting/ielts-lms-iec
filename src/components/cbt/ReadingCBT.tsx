@@ -1,0 +1,629 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  ArrowLeft,
+  Clock,
+  Send,
+  Lightbulb,
+  Highlighter,
+  Flag,
+  CheckCircle2,
+  XCircle,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Award
+} from 'lucide-react';
+import { ReadingExam, CBTConfig } from '../../types';
+import { useApp } from '../../context/AppContext';
+
+interface ReadingCBTProps {
+  exam: ReadingExam;
+  config: CBTConfig;
+  onExit: () => void;
+}
+
+function estimateIeltsBand(correct: number, total: number): number {
+  if (total === 0) return 5.0;
+  const ratio = correct / total;
+  const raw = 4.0 + ratio * 5.0;
+  return Math.round(raw * 2) / 2;
+}
+
+export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, onExit }) => {
+  const exam = useMemo(() => {
+    if (!config.shuffleQuestions) return rawExam;
+    let qNum = 1;
+    return {
+      ...rawExam,
+      parts: rawExam.parts.map((part) => ({
+        ...part,
+        questionGroups: part.questionGroups.map((group) => {
+          const shuffled = [...group.questions];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          return {
+            ...group,
+            questions: shuffled.map((q) => ({ ...q, id: qNum++ }))
+          };
+        })
+      }))
+    };
+  }, [rawExam, config.shuffleQuestions]);
+  const { addScoreRecord } = useApp();
+  const [activePartIdx, setActivePartIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [flagged, setFlagged] = useState<number[]>([]);
+  const [openHints, setOpenHints] = useState<number[]>([]);
+  const [submitted, setSubmitted] = useState(false);
+  const [fontSize, setFontSize] = useState(15);
+  const [splitPercent, setSplitPercent] = useState(50);
+  const [isDragging, setIsDragging] = useState(false);
+  const [highlightedSentences, setHighlightedSentences] = useState<Record<string, boolean>>({});
+  const [highlightMode, setHighlightMode] = useState(false);
+
+  // Timer
+  const [secondsLeft, setSecondsLeft] = useState(
+    config.durationMinutes > 0 ? config.durationMinutes * 60 : 0
+  );
+
+  useEffect(() => {
+    if (submitted || config.durationMinutes === 0) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          handleSubmit();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitted, config.durationMinutes]);
+
+  // Split drag handler
+  useEffect(() => {
+    if (!isDragging) return;
+    const onMove = (e: MouseEvent) => {
+      const pct = (e.clientX / window.innerWidth) * 100;
+      setSplitPercent(Math.min(70, Math.max(30, pct)));
+    };
+    const onUp = () => setIsDragging(false);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isDragging]);
+
+  const allQuestions = useMemo(
+    () => exam.parts.flatMap((p) => p.questionGroups.flatMap((g) => g.questions)),
+    [exam]
+  );
+
+  const isCorrect = (qId: number, expected: string) => {
+    const userRaw = (answers[qId] || '').trim().toLowerCase();
+    const expRaw = expected.trim().toLowerCase();
+    if (expRaw.includes(',')) {
+      const norm = (s: string) =>
+        s
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .sort()
+          .join(',');
+      return norm(userRaw) === norm(expRaw);
+    }
+    return userRaw === expRaw;
+  };
+
+  const scoreSummary = useMemo(() => {
+    const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
+    const band = estimateIeltsBand(correctCount, allQuestions.length);
+    return { correctCount, total: allQuestions.length, band };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers, allQuestions]);
+
+  const handleSubmit = () => {
+    if (submitted) return;
+    setSubmitted(true);
+    const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
+    const band = estimateIeltsBand(correctCount, allQuestions.length);
+    addScoreRecord({
+      skill: 'reading',
+      examTitle: exam.title,
+      band,
+      correctCount,
+      totalQuestions: allQuestions.length,
+      mode: config.mode
+    });
+  };
+
+  const toggleFlag = (qId: number) => {
+    setFlagged((prev) =>
+      prev.includes(qId) ? prev.filter((id) => id !== qId) : [...prev, qId]
+    );
+  };
+
+  const toggleHint = (qId: number) => {
+    setOpenHints((prev) =>
+      prev.includes(qId) ? prev.filter((id) => id !== qId) : [...prev, qId]
+    );
+  };
+
+  const formatTime = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const currentPart = exam.parts[activePartIdx];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#F8F7FC] flex flex-col">
+      {/* CBT Top Bar */}
+      <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={onExit}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+          >
+            <ArrowLeft className="w-4 h-4" /> Thoát
+          </button>
+          <div className="hidden sm:block h-5 w-px bg-slate-200" />
+          <div className="truncate">
+            <span className="text-xs font-bold text-brand-950 truncate block">
+              {exam.title}
+            </span>
+            <span className="text-[11px] text-slate-400 font-medium">
+              {config.mode === 'mock' ? 'Chế độ Thi thử chuẩn CBT' : 'Chế độ Luyện tập'}
+            </span>
+          </div>
+        </div>
+
+        {/* Center Timer */}
+        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
+          <Clock className={`w-4 h-4 ${secondsLeft < 180 && config.durationMinutes > 0 ? 'text-red-500 animate-pulse' : 'text-accent-500'}`} />
+          {config.durationMinutes === 0 ? (
+            <span>Không giới hạn</span>
+          ) : (
+            <span>{formatTime(secondsLeft)} còn lại</span>
+          )}
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setHighlightMode(!highlightMode)}
+            title="Bật/tắt chế độ bôi vàng đoạn văn"
+            className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+              highlightMode
+                ? 'bg-amber-100 border-amber-400 text-amber-900'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+            Highlight
+          </button>
+          <div className="hidden sm:flex items-center border border-slate-200 rounded-lg overflow-hidden">
+            <button
+              onClick={() => setFontSize((f) => Math.max(12, f - 1))}
+              className="p-1.5 hover:bg-slate-100 text-slate-600"
+              title="Giảm cỡ chữ"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setFontSize((f) => Math.min(20, f + 1))}
+              className="p-1.5 hover:bg-slate-100 text-slate-600 border-l border-slate-200"
+              title="Tăng cỡ chữ"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+          </div>
+          {!submitted ? (
+            <button
+              onClick={handleSubmit}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange transition-colors"
+            >
+              Nộp bài <Send className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setSubmitted(false);
+                setAnswers({});
+                setSecondsLeft(config.durationMinutes * 60);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Làm lại
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Result Banner if submitted */}
+      {submitted && (
+        <div className="bg-gradient-to-r from-brand-800 via-brand-700 to-accent-600 text-white px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3">
+            <Award className="w-7 h-7 text-amber-300" />
+            <div>
+              <div className="text-sm font-extrabold">
+                Kết quả Reading: Đúng {scoreSummary.correctCount}/{scoreSummary.total} câu — Quy đổi Band{' '}
+                <span className="text-amber-300 text-base">{scoreSummary.band.toFixed(1)}</span>
+              </div>
+              <div className="text-xs text-brand-100">
+                Điểm đã được tự động lưu vào biểu đồ tiến độ tại Trang chủ. Xem giải thích chi tiết từng câu bên phải.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onExit}
+            className="px-4 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold"
+          >
+            Quay về thư viện đề
+          </button>
+        </div>
+      )}
+
+      {/* Split Screen Workspace */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        {/* Left Pane: Passage */}
+        <div
+          className="h-1/2 lg:h-full overflow-y-auto bg-[#FBF9FF] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
+          style={{ width: window.innerWidth >= 1024 ? `${splitPercent}%` : '100%' }}
+        >
+          <div className="max-w-2xl mx-auto">
+            <div className="inline-block text-xs font-extrabold uppercase tracking-wider text-brand-700 bg-brand-100 px-3 py-1 rounded-full mb-2">
+              PART {currentPart.partNumber}
+            </div>
+            {currentPart.subtitle && (
+              <p className="text-xs text-slate-500 italic mb-3">{currentPart.subtitle}</p>
+            )}
+            <h2 className="text-xl font-extrabold text-brand-950 mb-5 leading-snug">
+              {currentPart.title}
+            </h2>
+            {highlightMode && (
+              <div className="mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg">
+                Chế độ Highlight đang bật: Nhấp vào từng đoạn văn bên dưới để đánh dấu vàng ghi chú.
+              </div>
+            )}
+            <div className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
+              {currentPart.paragraphs.map((para, pIdx) => {
+                const key = `${currentPart.partNumber}-${pIdx}`;
+                const isHl = highlightedSentences[key];
+                return (
+                  <p
+                    key={key}
+                    onClick={() => {
+                      if (!highlightMode) return;
+                      setHighlightedSentences((prev) => ({ ...prev, [key]: !prev[key] }));
+                    }}
+                    className={`transition-colors rounded-lg p-1.5 -mx-1.5 ${
+                      highlightMode ? 'cursor-pointer hover:bg-amber-50' : ''
+                    } ${isHl ? 'bg-amber-100/90 text-brand-950' : ''}`}
+                  >
+                    {para}
+                  </p>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Resizer Handle (Desktop) */}
+        <div
+          onMouseDown={() => setIsDragging(true)}
+          className="hidden lg:flex w-2 bg-brand-100 hover:bg-brand-400 cursor-col-resize items-center justify-center transition-colors shrink-0"
+          title="Kéo để thay đổi độ rộng"
+        >
+          <div className="w-0.5 h-10 bg-brand-400 rounded-full" />
+        </div>
+
+        {/* Right Pane: Questions */}
+        <div
+          className="h-1/2 lg:h-full overflow-y-auto bg-white p-6 lg:p-8 flex-1"
+        >
+          <div className="max-w-2xl mx-auto space-y-8">
+            {currentPart.questionGroups.map((group, gIdx) => (
+              <div key={gIdx} className="space-y-4">
+                <div className="border-b border-brand-100 pb-3">
+                  <h3 className="text-base font-extrabold text-brand-800">{group.title}</h3>
+                  <p className="text-xs text-slate-600 mt-1">{group.instruction}</p>
+                </div>
+
+                {/* Legend for Classification / Matching Headings */}
+                {group.legend && group.legend.length > 0 && (
+                  <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
+                    {group.type === 'Matching Headings' && (
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-brand-700 mb-1">
+                        List of Headings
+                      </div>
+                    )}
+                    {group.legend.map((item) => (
+                      <div key={item.key} className="text-xs flex items-start gap-2.5">
+                        <span className="min-w-[26px] h-6 px-1.5 rounded-md bg-brand-700 text-white font-bold flex items-center justify-center shrink-0">
+                          {item.key}
+                        </span>
+                        <span className="font-semibold text-slate-700 pt-0.5">{item.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Questions */}
+                <div className="space-y-4">
+                  {group.questions.map((q) => {
+                    const userVal = answers[q.id] || '';
+                    const correct = submitted ? isCorrect(q.id, q.answer) : null;
+                    const isFlagged = flagged.includes(q.id);
+                    const hintVisible = openHints.includes(q.id);
+
+                    return (
+                      <div
+                        key={q.id}
+                        id={`read-q-${q.id}`}
+                        className={`rounded-xl border p-4 transition-all ${
+                          submitted
+                            ? correct
+                              ? 'border-emerald-300 bg-emerald-50/40'
+                              : 'border-rose-300 bg-rose-50/40'
+                            : 'border-slate-200 hover:border-brand-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 mb-2.5">
+                          <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800">
+                            <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                              {q.id}
+                            </span>
+                            <span>{q.prompt}</span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {config.showHints && !submitted && (
+                              <button
+                                onClick={() => toggleHint(q.id)}
+                                title="Xem gợi ý"
+                                className={`p-1.5 rounded-lg transition-colors ${
+                                  hintVisible
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : 'text-slate-400 hover:bg-slate-100'
+                                }`}
+                              >
+                                <Lightbulb className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => toggleFlag(q.id)}
+                              title="Đánh dấu xem lại"
+                              className={`p-1.5 rounded-lg transition-colors ${
+                                isFlagged
+                                  ? 'bg-accent-100 text-accent-600'
+                                  : 'text-slate-400 hover:bg-slate-100'
+                              }`}
+                            >
+                              <Flag className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Input by Question Type */}
+                        {q.type === 'Gap Filling' ? (
+                          <input
+                            type="text"
+                            disabled={submitted}
+                            value={userVal}
+                            onChange={(e) =>
+                              setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                            }
+                            placeholder="Nhập đáp án..."
+                            className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
+                          />
+                        ) : q.type === 'Classification' || q.type === 'Matching Headings' ? (
+                          <select
+                            disabled={submitted}
+                            value={userVal}
+                            onChange={(e) =>
+                              setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                            }
+                            className="w-full sm:w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                          >
+                            <option value="">
+                              {q.type === 'Matching Headings' ? '-- Chọn Heading --' : '-- Chọn đáp án --'}
+                            </option>
+                            {q.options?.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : q.type === 'True / False / Not Given' ? (
+                          <div className="flex flex-wrap gap-2">
+                            {q.options?.map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                disabled={submitted}
+                                onClick={() =>
+                                  setAnswers((prev) => ({ ...prev, [q.id]: opt }))
+                                }
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                                  userVal === opt
+                                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        ) : q.type === 'Multiple Choice (Two Answers)' ? (
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-bold text-accent-600 mb-1">
+                              Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}
+                              {userVal ? userVal.split(',').filter(Boolean).length : 0}/{q.maxSelect || 2})
+                            </div>
+                            {q.options?.map((opt) => {
+                              const key = opt.charAt(0).toUpperCase();
+                              const selectedList = userVal
+                                ? userVal.split(',').map((s) => s.trim()).filter(Boolean)
+                                : [];
+                              const checked = selectedList.includes(key);
+                              const maxSel = q.maxSelect || 2;
+                              return (
+                                <label
+                                  key={opt}
+                                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                                    checked
+                                      ? 'border-brand-600 bg-brand-50 font-semibold text-brand-900'
+                                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    disabled={submitted || (!checked && selectedList.length >= maxSel)}
+                                    checked={checked}
+                                    onChange={() => {
+                                      const next = checked
+                                        ? selectedList.filter((k) => k !== key)
+                                        : [...selectedList, key].sort();
+                                      setAnswers((prev) => ({ ...prev, [q.id]: next.join(',') }));
+                                    }}
+                                    className="accent-brand-600 rounded"
+                                  />
+                                  <span>{opt}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {q.options?.map((opt) => {
+                              const key = opt.charAt(0);
+                              return (
+                                <label
+                                  key={opt}
+                                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                                    userVal === key
+                                      ? 'border-brand-500 bg-brand-50 font-semibold text-brand-900'
+                                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    disabled={submitted}
+                                    name={`q-${q.id}`}
+                                    checked={userVal === key}
+                                    onChange={() =>
+                                      setAnswers((prev) => ({ ...prev, [q.id]: key }))
+                                    }
+                                    className="accent-brand-600"
+                                  />
+                                  <span>{opt}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Hint box */}
+                        {hintVisible && !submitted && (
+                          <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
+                            <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                            <span>{q.hint}</span>
+                          </div>
+                        )}
+
+                        {/* Explanation after submit */}
+                        {submitted && (
+                          <div className="mt-3 pt-2.5 border-t border-slate-200/80 text-xs space-y-1">
+                            <div className="flex items-center gap-1.5 font-bold">
+                              {correct ? (
+                                <span className="text-emerald-700 inline-flex items-center gap-1">
+                                  <CheckCircle2 className="w-4 h-4" /> Chính xác!
+                                </span>
+                              ) : (
+                                <span className="text-rose-700 inline-flex items-center gap-1">
+                                  <XCircle className="w-4 h-4" /> Đáp án đúng:{' '}
+                                  <span className="underline">{q.answer}</span>
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-600">{q.explanation}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* CBT Bottom Navigation Bar */}
+      <footer className="bg-white border-t border-brand-100 px-4 py-2.5 flex items-center gap-3 overflow-x-auto shrink-0">
+        {exam.parts.map((part, idx) => {
+          const partQs = part.questionGroups.flatMap((g) => g.questions);
+          const answeredCount = partQs.filter((q) => (answers[q.id] || '').trim() !== '').length;
+          const isActive = idx === activePartIdx;
+          return (
+            <div
+              key={part.partNumber}
+              onClick={() => setActivePartIdx(idx)}
+              className={`cursor-pointer flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all shrink-0 ${
+                isActive
+                  ? 'border-brand-600 bg-brand-50/70'
+                  : 'border-slate-200 hover:border-brand-300 bg-white'
+              }`}
+            >
+              <span className="text-xs font-extrabold text-brand-900">
+                Part {part.partNumber}
+              </span>
+              {isActive ? (
+                <div className="flex items-center gap-1">
+                  {partQs.map((q) => {
+                    const hasAns = (answers[q.id] || '').trim() !== '';
+                    const isFl = flagged.includes(q.id);
+                    const ok = submitted ? isCorrect(q.id, q.answer) : null;
+                    return (
+                      <button
+                        key={q.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          document.getElementById(`read-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
+                        className={`w-6 h-6 rounded-md text-[11px] font-bold transition-all ${
+                          submitted
+                            ? ok
+                              ? 'bg-emerald-500 text-white'
+                              : 'bg-rose-500 text-white'
+                            : isFl
+                            ? 'bg-accent-500 text-white'
+                            : hasAns
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-white border border-slate-300 text-slate-600'
+                        }`}
+                      >
+                        {q.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <span className="text-[11px] text-slate-500 font-medium">
+                  {answeredCount} of {partQs.length} questions
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </footer>
+    </div>
+  );
+};

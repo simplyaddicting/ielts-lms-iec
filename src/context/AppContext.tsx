@@ -1,0 +1,421 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  ScoreRecord,
+  UserGoals,
+  ReadingExam,
+  ListeningExam,
+  WritingExam,
+  VocabTopic,
+  DictationTopic,
+  VideoLesson,
+  ContentKind
+} from '../types';
+import { READING_EXAMS } from '../data/readingExams';
+import { LISTENING_EXAMS } from '../data/listeningExams';
+import { WRITING_EXAMS } from '../data/writingExams';
+import { VOCAB_TOPICS } from '../data/vocabularyData';
+import { DICTATION_TOPICS } from '../data/dictationData';
+import { VIDEO_LESSONS } from '../data/videoData';
+import { useAuth } from './AuthContext';
+import { supabase } from '../lib/supabase';
+
+interface UserProgressState {
+  goals: UserGoals;
+  streakDays: number;
+  lastStudyDate: string;
+  scoreHistory: ScoreRecord[];
+  watchedVideoIds: string[];
+  learnedVocabIds: string[];
+  reviewVocabIds: string[];
+}
+
+interface ContentLibraryState {
+  readingExams: ReadingExam[];
+  listeningExams: ListeningExam[];
+  writingExams: WritingExam[];
+  vocabTopics: VocabTopic[];
+  dictationTopics: DictationTopic[];
+  videoLessons: VideoLesson[];
+}
+
+interface AppContextValue extends UserProgressState, ContentLibraryState {
+  updateGoals: (goals: UserGoals) => void;
+  addScoreRecord: (record: Omit<ScoreRecord, 'id' | 'date'>) => void;
+  toggleWatchedVideo: (videoId: string) => void;
+  markVideoWatched: (videoId: string) => void;
+  markVocabStatus: (cardId: string, status: 'learned' | 'review') => void;
+  // Admin CMS actions
+  saveContentItem: (kind: ContentKind, item: any) => Promise<void>;
+  deleteContentItem: (kind: ContentKind, id: string) => Promise<void>;
+  exportContentJson: () => string;
+  importContentJson: (raw: string) => { ok: boolean; error?: string };
+}
+
+const CONTENT_LOCAL_KEY = 'ielts_co_hoa_custom_content_v1';
+
+const getTodayStr = () => new Date().toISOString().slice(0, 10);
+
+const createDefaultProgress = (isDemoStudent: boolean): UserProgressState => ({
+  goals: {
+    overall: 7.5,
+    reading: 8.0,
+    listening: 8.0,
+    writing: 7.0,
+    examDate: '2027-03-15'
+  },
+  streakDays: isDemoStudent ? 7 : 1,
+  lastStudyDate: getTodayStr(),
+  scoreHistory: isDemoStudent
+    ? [
+        { id: 's1', skill: 'reading', examTitle: 'Passage 1: Urban Vertical Farming', band: 6.0, correctCount: 6, totalQuestions: 8, date: '2026-11-10', mode: 'practice' },
+        { id: 's2', skill: 'listening', examTitle: 'Part 1: Community Sports', band: 6.5, correctCount: 4, totalQuestions: 5, date: '2026-11-13', mode: 'practice' },
+        { id: 's3', skill: 'writing', examTitle: 'Task 1: Advertising Spend', band: 6.0, wordCount: 172, date: '2026-11-16', mode: 'practice' },
+        { id: 's4', skill: 'reading', examTitle: 'Passage 2: Bilingual Brain', band: 7.0, correctCount: 5, totalQuestions: 6, date: '2026-11-19', mode: 'mock' },
+        { id: 's5', skill: 'listening', examTitle: 'Full Test 01 (Demo)', band: 7.5, correctCount: 5, totalQuestions: 6, date: '2026-11-22', mode: 'mock' },
+        { id: 's6', skill: 'writing', examTitle: 'Task 2: Remote Work', band: 6.5, wordCount: 278, date: '2026-11-25', mode: 'practice' }
+      ]
+    : [],
+  watchedVideoIds: isDemoStudent ? ['vid-intro-1', 'vid-read-1'] : [],
+  learnedVocabIds: isDemoStudent ? ['env-1', 'tech-1'] : [],
+  reviewVocabIds: isDemoStudent ? ['env-2'] : []
+});
+
+const DEFAULT_CONTENT: ContentLibraryState = {
+  readingExams: READING_EXAMS,
+  listeningExams: LISTENING_EXAMS,
+  writingExams: WRITING_EXAMS,
+  vocabTopics: VOCAB_TOPICS,
+  dictationTopics: DICTATION_TOPICS,
+  videoLessons: VIDEO_LESSONS
+};
+
+const KIND_TO_KEY: Record<ContentKind, keyof ContentLibraryState> = {
+  reading: 'readingExams',
+  listening: 'listeningExams',
+  writing: 'writingExams',
+  vocabulary: 'vocabTopics',
+  dictation: 'dictationTopics',
+  video: 'videoLessons'
+};
+
+function mergeById<T extends { id: string }>(defaults: T[], overrides: T[], deletedIds: string[]): T[] {
+  const map = new Map<string, T>();
+  defaults.forEach((item) => {
+    if (!deletedIds.includes(item.id)) map.set(item.id, item);
+  });
+  overrides.forEach((item) => {
+    if (!deletedIds.includes(item.id)) map.set(item.id, item);
+  });
+  return Array.from(map.values());
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const progressStorageKey = `ielts_co_hoa_progress_${user?.id || 'guest'}`;
+
+  const [progress, setProgress] = useState<UserProgressState>(() =>
+    createDefaultProgress(true)
+  );
+  const [content, setContent] = useState<ContentLibraryState>(DEFAULT_CONTENT);
+
+  // 1. Load per-user progress whenever user changes
+  useEffect(() => {
+    let cancelled = false;
+    const isDemo = !user || user.id === 'local-student-1' || user.id === 'local-admin-1';
+
+    const applyDailyStreak = (p: UserProgressState): UserProgressState => {
+      const today = getTodayStr();
+      if (p.lastStudyDate === today) return p;
+      const last = new Date(p.lastStudyDate || today);
+      const now = new Date(today);
+      const diffDays = Math.round((now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
+      return {
+        ...p,
+        streakDays: diffDays === 1 ? p.streakDays + 1 : 1,
+        lastStudyDate: today
+      };
+    };
+
+    const loadProgress = async () => {
+      if (supabase && user) {
+        const { data } = await supabase
+          .from('user_progress')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+        if (!cancelled) {
+          if (data) {
+            const loaded: UserProgressState = {
+              goals: data.goals || createDefaultProgress(false).goals,
+              streakDays: data.streak_days || 1,
+              lastStudyDate: data.last_study_date || getTodayStr(),
+              scoreHistory: data.score_history || [],
+              watchedVideoIds: data.watched_video_ids || [],
+              learnedVocabIds: data.learned_vocab_ids || [],
+              reviewVocabIds: data.review_vocab_ids || []
+            };
+            setProgress(applyDailyStreak(loaded));
+          } else {
+            setProgress(createDefaultProgress(false));
+          }
+        }
+        return;
+      }
+
+      // Local Mode per-user progress
+      try {
+        const raw = localStorage.getItem(progressStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as UserProgressState;
+          if (!cancelled) setProgress(applyDailyStreak({ ...createDefaultProgress(false), ...parsed }));
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      if (!cancelled) setProgress(createDefaultProgress(isDemo));
+    };
+
+    loadProgress();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, progressStorageKey]);
+
+  // Persist user progress whenever it changes
+  const persistProgress = useCallback(
+    (next: UserProgressState) => {
+      setProgress(next);
+      try {
+        localStorage.setItem(progressStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      if (supabase && user) {
+        supabase
+          .from('user_progress')
+          .upsert({
+            user_id: user.id,
+            goals: next.goals,
+            streak_days: next.streakDays,
+            last_study_date: next.lastStudyDate,
+            score_history: next.scoreHistory,
+            watched_video_ids: next.watchedVideoIds,
+            learned_vocab_ids: next.learnedVocabIds,
+            review_vocab_ids: next.reviewVocabIds,
+            updated_at: new Date().toISOString()
+          })
+          .then(() => {});
+      }
+    },
+    [progressStorageKey, user]
+  );
+
+  // 2. Load dynamic CMS content (Supabase or LocalStorage merged with defaults)
+  useEffect(() => {
+    const loadContent = async () => {
+      if (supabase) {
+        const { data } = await supabase.from('content_items').select('id, kind, payload');
+        if (data && data.length > 0) {
+          const grouped: Record<ContentKind, any[]> = {
+            reading: [],
+            listening: [],
+            writing: [],
+            vocabulary: [],
+            dictation: [],
+            video: []
+          };
+          data.forEach((row: any) => {
+            if (grouped[row.kind as ContentKind]) {
+              grouped[row.kind as ContentKind].push(row.payload);
+            }
+          });
+          setContent({
+            readingExams: mergeById(READING_EXAMS, grouped.reading, []),
+            listeningExams: mergeById(LISTENING_EXAMS, grouped.listening, []),
+            writingExams: mergeById(WRITING_EXAMS, grouped.writing, []),
+            vocabTopics: mergeById(VOCAB_TOPICS, grouped.vocabulary, []),
+            dictationTopics: mergeById(DICTATION_TOPICS, grouped.dictation, []),
+            videoLessons: mergeById(VIDEO_LESSONS, grouped.video, [])
+          });
+          return;
+        }
+      }
+
+      try {
+        const raw = localStorage.getItem(CONTENT_LOCAL_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            overrides: Partial<ContentLibraryState>;
+            deletedIds: string[];
+          };
+          const del = saved.deletedIds || [];
+          setContent({
+            readingExams: mergeById(READING_EXAMS, saved.overrides?.readingExams || [], del),
+            listeningExams: mergeById(LISTENING_EXAMS, saved.overrides?.listeningExams || [], del),
+            writingExams: mergeById(WRITING_EXAMS, saved.overrides?.writingExams || [], del),
+            vocabTopics: mergeById(VOCAB_TOPICS, saved.overrides?.vocabTopics || [], del),
+            dictationTopics: mergeById(DICTATION_TOPICS, saved.overrides?.dictationTopics || [], del),
+            videoLessons: mergeById(VIDEO_LESSONS, saved.overrides?.videoLessons || [], del)
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadContent();
+  }, []);
+
+  const persistLocalContent = (nextContent: ContentLibraryState, extraDeletedId?: string) => {
+    try {
+      const existing = JSON.parse(
+        localStorage.getItem(CONTENT_LOCAL_KEY) || '{"overrides":{},"deletedIds":[]}'
+      );
+      const deletedIds: string[] = Array.isArray(existing.deletedIds) ? existing.deletedIds : [];
+      if (extraDeletedId && !deletedIds.includes(extraDeletedId)) {
+        deletedIds.push(extraDeletedId);
+      }
+      localStorage.setItem(
+        CONTENT_LOCAL_KEY,
+        JSON.stringify({ overrides: nextContent, deletedIds })
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const saveContentItem = async (kind: ContentKind, item: any) => {
+    const key = KIND_TO_KEY[kind];
+    setContent((prev) => {
+      const list = prev[key] as any[];
+      const exists = list.some((x) => x.id === item.id);
+      const updatedList = exists
+        ? list.map((x) => (x.id === item.id ? item : x))
+        : [item, ...list];
+      const next = { ...prev, [key]: updatedList };
+      persistLocalContent(next);
+      return next;
+    });
+
+    if (supabase && user?.role === 'admin') {
+      await supabase.from('content_items').upsert({
+        id: item.id,
+        kind,
+        payload: item,
+        created_by: user.id,
+        updated_at: new Date().toISOString()
+      });
+    }
+  };
+
+  const deleteContentItem = async (kind: ContentKind, id: string) => {
+    const key = KIND_TO_KEY[kind];
+    setContent((prev) => {
+      const updatedList = (prev[key] as any[]).filter((x) => x.id !== id);
+      const next = { ...prev, [key]: updatedList };
+      persistLocalContent(next, id);
+      return next;
+    });
+
+    if (supabase && user?.role === 'admin') {
+      await supabase.from('content_items').delete().eq('id', id);
+    }
+  };
+
+  const exportContentJson = () => JSON.stringify(content, null, 2);
+
+  const importContentJson = (raw: string): { ok: boolean; error?: string } => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<ContentLibraryState>;
+      const next: ContentLibraryState = {
+        readingExams: parsed.readingExams || content.readingExams,
+        listeningExams: parsed.listeningExams || content.listeningExams,
+        writingExams: parsed.writingExams || content.writingExams,
+        vocabTopics: parsed.vocabTopics || content.vocabTopics,
+        dictationTopics: parsed.dictationTopics || content.dictationTopics,
+        videoLessons: parsed.videoLessons || content.videoLessons
+      };
+      setContent(next);
+      persistLocalContent(next);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'File JSON không đúng định dạng.' };
+    }
+  };
+
+  // Progress mutators
+  const updateGoals = (goals: UserGoals) => {
+    persistProgress({ ...progress, goals });
+  };
+
+  const addScoreRecord = (record: Omit<ScoreRecord, 'id' | 'date'>) => {
+    const newRec: ScoreRecord = {
+      ...record,
+      id: `rec-${Date.now()}`,
+      date: getTodayStr()
+    };
+    persistProgress({
+      ...progress,
+      lastStudyDate: getTodayStr(),
+      scoreHistory: [...progress.scoreHistory, newRec]
+    });
+  };
+
+  const toggleWatchedVideo = (videoId: string) => {
+    const exists = progress.watchedVideoIds.includes(videoId);
+    persistProgress({
+      ...progress,
+      watchedVideoIds: exists
+        ? progress.watchedVideoIds.filter((id) => id !== videoId)
+        : [...progress.watchedVideoIds, videoId]
+    });
+  };
+
+  const markVideoWatched = (videoId: string) => {
+    if (progress.watchedVideoIds.includes(videoId)) return;
+    persistProgress({
+      ...progress,
+      watchedVideoIds: [...progress.watchedVideoIds, videoId]
+    });
+  };
+
+  const markVocabStatus = (cardId: string, status: 'learned' | 'review') => {
+    const learned = progress.learnedVocabIds.filter((id) => id !== cardId);
+    const review = progress.reviewVocabIds.filter((id) => id !== cardId);
+    if (status === 'learned') learned.push(cardId);
+    else review.push(cardId);
+    persistProgress({
+      ...progress,
+      learnedVocabIds: learned,
+      reviewVocabIds: review
+    });
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        ...progress,
+        ...content,
+        updateGoals,
+        addScoreRecord,
+        toggleWatchedVideo,
+        markVideoWatched,
+        markVocabStatus,
+        saveContentItem,
+        deleteContentItem,
+        exportContentJson,
+        importContentJson
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export const useApp = () => {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+};
