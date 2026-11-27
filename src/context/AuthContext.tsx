@@ -63,39 +63,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (supabase) {
       const client = supabase;
-      const loadProfile = async (uid: string, email: string) => {
-        const { data } = await client
-          .from('profiles')
-          .select('id, email, full_name, role')
-          .eq('id', uid)
-          .single();
-        if (data) {
-          setUser({
-            id: data.id,
-            email: data.email,
-            fullName: data.full_name,
-            role: data.role as UserRole
-          });
-        } else {
-          setUser({
-            id: uid,
-            email,
-            fullName: email.split('@')[0],
-            role: 'student'
-          });
+      const loadProfile = async (uid: string, email: string, fallbackName?: string) => {
+        try {
+          const { data } = await client
+            .from('profiles')
+            .select('id, email, full_name, role')
+            .eq('id', uid)
+            .single();
+          if (data) {
+            setUser({
+              id: data.id,
+              email: data.email,
+              fullName: data.full_name,
+              role: data.role as UserRole
+            });
+            return;
+          }
+        } catch {
+          // fallback below
         }
+        setUser((prev) =>
+          prev && prev.id === uid
+            ? prev
+            : {
+                id: uid,
+                email,
+                fullName: fallbackName || email.split('@')[0],
+                role: 'student'
+              }
+        );
       };
 
-      supabase.auth.getSession().then(async ({ data }) => {
+      client.auth.getSession().then(async ({ data }) => {
         if (data.session?.user) {
-          await loadProfile(data.session.user.id, data.session.user.email || '');
+          const u = data.session.user;
+          await loadProfile(u.id, u.email || '', u.user_metadata?.full_name);
         }
         setLoading(false);
       });
 
-      const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
-          await loadProfile(session.user.id, session.user.email || '');
+          const u = session.user;
+          // Set immediate basic user so signInWithPassword never deadlocks on Supabase Auth lock
+          setUser((prev) =>
+            prev && prev.id === u.id
+              ? prev
+              : {
+                  id: u.id,
+                  email: u.email || '',
+                  fullName: u.user_metadata?.full_name || (u.email || '').split('@')[0],
+                  role: 'student'
+                }
+          );
+          // Defer profile query outside auth lock
+          setTimeout(() => {
+            loadProfile(u.id, u.email || '', u.user_metadata?.full_name);
+          }, 0);
         } else {
           setUser(null);
         }
@@ -122,12 +146,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, password: string): Promise<{ error?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
     if (supabase) {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password
-      });
-      if (error) return { error: error.message };
-      return {};
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password
+        });
+        if (error) return { error: error.message };
+        return {};
+      } catch (err: any) {
+        return { error: err?.message || 'Lỗi kết nối khi đăng nhập.' };
+      }
     }
 
     // Local Mode
