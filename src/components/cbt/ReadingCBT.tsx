@@ -381,7 +381,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                                         onChange={(e) =>
                                           setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                                         }
-                                        placeholder={`(${q.id}) nhập từ...`}
+                                        placeholder=""
                                         className="inline-block mx-1.5 w-36 sm:w-44 rounded-lg border-2 border-brand-300 bg-brand-50/40 px-2.5 py-0.5 text-sm font-bold text-brand-950 focus:outline-none focus:border-accent-500 focus:bg-white disabled:bg-slate-100"
                                       />
                                     )}

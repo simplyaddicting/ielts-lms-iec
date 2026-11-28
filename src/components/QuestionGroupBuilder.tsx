@@ -411,7 +411,7 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               }
               className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs"
             />
-            {groupType === 'Gap Filling' && (
+            {(groupType === 'Gap Filling' || groupType === 'Map, Diagram Label' || groupType === 'Other Types') && (
               <button
                 type="button"
                 onClick={() => setQPrompt((p) => `${p}${p && !p.endsWith(' ') ? ' ' : ''}________`)}
