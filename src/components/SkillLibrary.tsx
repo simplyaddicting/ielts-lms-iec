@@ -68,12 +68,16 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       subPartOptions: ['Passage 1', 'Passage 2', 'Passage 3'],
       typeLabel: 'Loại câu hỏi',
       typeOptions: [
-        'True / False / Not Given',
-        'Gap Filling',
-        'Classification',
         'Matching Headings',
-        'Multiple Choice',
-        'Multiple Choice (Two Answers)'
+        'True - False - Not Given',
+        'Yes - No - Not Given',
+        'Multiple Choice (One Answer)',
+        'Matching Information',
+        'Matching Features',
+        'Multiple Choice (Many Answers)',
+        'Map, Diagram Label',
+        'Gap Filling',
+        'Other Types'
       ]
     },
     listening: {
@@ -84,11 +88,13 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       subPartOptions: ['Part 1', 'Part 2', 'Part 3', 'Part 4'],
       typeLabel: 'Loại câu hỏi',
       typeOptions: [
-        'Form Completion',
-        'Note Completion',
-        'Multiple Choice',
-        'Multiple Choice (Two Answers)',
-        'Matching'
+        'Gap Filling',
+        'Map, Diagram Label',
+        'Multiple Choice (One Answer)',
+        'Matching Information',
+        'Multiple Choice (Many Answers)',
+        'Matching',
+        'Other Types'
       ]
     },
     writing: {

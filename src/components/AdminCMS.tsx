@@ -171,6 +171,7 @@ export const AdminCMS: React.FC = () => {
         instruction: grp.instruction,
         type: grp.type as ReadingQuestionType,
         legend: grp.legend,
+        imageUrl: grp.imageUrl,
         questions: qs
       };
     });
@@ -250,6 +251,7 @@ export const AdminCMS: React.FC = () => {
         instruction: grp.instruction,
         type: grp.type as ListeningQuestionType,
         legend: grp.legend,
+        imageUrl: grp.imageUrl,
         questions: qs
       };
     });

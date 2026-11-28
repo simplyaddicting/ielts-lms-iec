@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   Clock,
   Send,
   Lightbulb,
-  Highlighter,
+  Eraser,
   Flag,
   CheckCircle2,
   XCircle,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ReadingExam, CBTConfig } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 
 interface ReadingCBTProps {
   exam: ReadingExam;
@@ -60,8 +61,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
-  const [highlightedSentences, setHighlightedSentences] = useState<Record<string, boolean>>({});
-  const [highlightMode, setHighlightMode] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   // Timer
   const [secondsLeft, setSecondsLeft] = useState(
@@ -198,16 +198,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
         {/* Right Controls */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setHighlightMode(!highlightMode)}
-            title="Bật/tắt chế độ bôi vàng đoạn văn"
-            className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-              highlightMode
-                ? 'bg-amber-100 border-amber-400 text-amber-900'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
+            onClick={() => clearAllHighlights(workspaceRef.current)}
+            title="Xóa tất cả highlight (Bôi đen bất kỳ từ/câu nào để highlight)"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-900 transition-all"
           >
-            <Highlighter className="w-3.5 h-3.5" />
-            Highlight
+            <Eraser className="w-3.5 h-3.5" />
+            Xóa highlight
           </button>
           <div className="hidden sm:flex items-center border border-slate-200 rounded-lg overflow-hidden">
             <button
@@ -272,7 +268,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
       )}
 
       {/* Split Screen Workspace */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div ref={workspaceRef} className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <SelectionHighlighter containerRef={workspaceRef} />
         {/* Left Pane: Passage */}
         <div
           className="h-1/2 lg:h-full overflow-y-auto bg-[#FBF9FF] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
@@ -285,33 +282,16 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
             {currentPart.subtitle && (
               <p className="text-xs text-slate-500 italic mb-3">{currentPart.subtitle}</p>
             )}
-            <h2 className="text-xl font-extrabold text-brand-950 mb-5 leading-snug">
+            <h2 className="text-xl font-extrabold text-brand-950 mb-4 leading-snug">
               {currentPart.title}
             </h2>
-            {highlightMode && (
-              <div className="mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg">
-                Chế độ Highlight đang bật: Nhấp vào từng đoạn văn bên dưới để đánh dấu vàng ghi chú.
-              </div>
-            )}
+            <div className="mb-4 text-[11px] text-brand-700 bg-brand-50/80 border border-brand-100 px-3 py-1.5 rounded-lg">
+              Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).
+            </div>
             <div className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
-              {currentPart.paragraphs.map((para, pIdx) => {
-                const key = `${currentPart.partNumber}-${pIdx}`;
-                const isHl = highlightedSentences[key];
-                return (
-                  <p
-                    key={key}
-                    onClick={() => {
-                      if (!highlightMode) return;
-                      setHighlightedSentences((prev) => ({ ...prev, [key]: !prev[key] }));
-                    }}
-                    className={`transition-colors rounded-lg p-1.5 -mx-1.5 ${
-                      highlightMode ? 'cursor-pointer hover:bg-amber-50' : ''
-                    } ${isHl ? 'bg-amber-100/90 text-brand-950' : ''}`}
-                  >
-                    {para}
-                  </p>
-                );
-              })}
+              {currentPart.paragraphs.map((para, pIdx) => (
+                <p key={`${currentPart.partNumber}-${pIdx}`}>{para}</p>
+              ))}
             </div>
           </div>
         </div>
@@ -336,6 +316,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                   <h3 className="text-base font-extrabold text-brand-800">{group.title}</h3>
                   <p className="text-xs text-slate-600 mt-1">{group.instruction}</p>
                 </div>
+
+                {group.imageUrl && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <img src={group.imageUrl} alt={group.title} className="w-full max-h-72 object-contain rounded-lg" />
+                  </div>
+                )}
 
                 {/* Legend for Classification / Matching Headings */}
                 {group.legend && group.legend.length > 0 && (
@@ -412,7 +398,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                         </div>
 
                         {/* Input by Question Type */}
-                        {q.type === 'Gap Filling' ? (
+                        {q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Other Types' ? (
                           <input
                             type="text"
                             disabled={submitted}
@@ -423,7 +409,10 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                             placeholder="Nhập đáp án..."
                             className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
                           />
-                        ) : q.type === 'Classification' || q.type === 'Matching Headings' ? (
+                        ) : q.type === 'Classification' ||
+                          q.type === 'Matching Headings' ||
+                          q.type === 'Matching Information' ||
+                          q.type === 'Matching Features' ? (
                           <select
                             disabled={submitted}
                             value={userVal}
@@ -441,9 +430,16 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                               </option>
                             ))}
                           </select>
-                        ) : q.type === 'True / False / Not Given' ? (
+                        ) : q.type === 'True / False / Not Given' ||
+                          q.type === 'True - False - Not Given' ||
+                          q.type === 'Yes - No - Not Given' ? (
                           <div className="flex flex-wrap gap-2">
-                            {q.options?.map((opt) => (
+                            {(
+                              q.options ||
+                              (q.type === 'Yes - No - Not Given'
+                                ? ['YES', 'NO', 'NOT GIVEN']
+                                : ['TRUE', 'FALSE', 'NOT GIVEN'])
+                            ).map((opt) => (
                               <button
                                 key={opt}
                                 type="button"
@@ -461,7 +457,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                               </button>
                             ))}
                           </div>
-                        ) : q.type === 'Multiple Choice (Two Answers)' ? (
+                        ) : q.type === 'Multiple Choice (Two Answers)' ||
+                          q.type === 'Multiple Choice (Many Answers)' ? (
                           <div className="space-y-1.5">
                             <div className="text-[11px] font-bold text-accent-600 mb-1">
                               Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}

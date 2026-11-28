@@ -42,20 +42,28 @@ export interface CBTConfig {
 
 // --- READING ---
 export type ReadingQuestionType =
+  | 'Matching Headings'
+  | 'True - False - Not Given'
   | 'True / False / Not Given'
+  | 'Yes - No - Not Given'
+  | 'Multiple Choice (One Answer)'
   | 'Multiple Choice'
-  | 'Multiple Choice (Two Answers)'
-  | 'Gap Filling'
+  | 'Matching Information'
+  | 'Matching Features'
   | 'Classification'
-  | 'Matching Headings';
+  | 'Multiple Choice (Many Answers)'
+  | 'Multiple Choice (Two Answers)'
+  | 'Map, Diagram Label'
+  | 'Gap Filling'
+  | 'Other Types';
 
 export interface ReadingQuestion {
   id: number;
   type: ReadingQuestionType;
   prompt: string;
-  options?: string[]; // for Multiple Choice / Two Answers / Classification / TFNG / Matching Headings
-  maxSelect?: number; // e.g., 2 for Which TWO answers
-  answer: string; // e.g., "TRUE", "recirculated", "B", or "A,D" (sorted comma-separated for Two Answers)
+  options?: string[];
+  maxSelect?: number; // e.g., 2 or 3 for Multiple Choice (Many Answers)
+  answer: string;
   hint: string;
   explanation: string;
 }
@@ -64,7 +72,8 @@ export interface ReadingQuestionGroup {
   title: string;
   instruction: string;
   type: ReadingQuestionType;
-  legend?: { key: string; text: string }[]; // e.g., A: early adolescence
+  legend?: { key: string; text: string }[];
+  imageUrl?: string; // For Map, Diagram Label
   questions: ReadingQuestion[];
 }
 
@@ -93,11 +102,17 @@ export interface ReadingExam {
 
 // --- LISTENING ---
 export type ListeningQuestionType =
-  | 'Multiple Choice'
-  | 'Multiple Choice (Two Answers)'
+  | 'Gap Filling'
   | 'Note Completion'
   | 'Form Completion'
-  | 'Matching';
+  | 'Map, Diagram Label'
+  | 'Multiple Choice (One Answer)'
+  | 'Multiple Choice'
+  | 'Matching Information'
+  | 'Multiple Choice (Many Answers)'
+  | 'Multiple Choice (Two Answers)'
+  | 'Matching'
+  | 'Other Types';
 
 export interface ListeningQuestion {
   id: number;
@@ -121,6 +136,7 @@ export interface ListeningPart {
     instruction: string;
     type: ListeningQuestionType;
     legend?: { key: string; text: string }[];
+    imageUrl?: string; // For Map, Diagram Label
     questions: ListeningQuestion[];
   }[];
 }

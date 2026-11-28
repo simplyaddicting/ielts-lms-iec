@@ -11,10 +11,12 @@ import {
   Lightbulb,
   CheckCircle2,
   XCircle,
-  Award
+  Award,
+  Eraser
 } from 'lucide-react';
 import { ListeningExam, CBTConfig } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 
 interface ListeningCBTProps {
   exam: ListeningExam;
@@ -61,6 +63,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
   const [currentLineIdx, setCurrentLineIdx] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
   const playingRef = useRef(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   const [secondsLeft, setSecondsLeft] = useState(
     config.durationMinutes > 0 ? config.durationMinutes * 60 : 0
@@ -232,6 +235,13 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => clearAllHighlights(workspaceRef.current)}
+            title="Xóa tất cả highlight (Bôi đen từ/câu bằng chuột để highlight)"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-white border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300"
+          >
+            <Eraser className="w-3.5 h-3.5" /> Xóa highlight
+          </button>
           {(config.showHints || submitted) && (
             <button
               onClick={() => setShowTranscript(!showTranscript)}
@@ -363,7 +373,8 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
       )}
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div ref={workspaceRef} className="flex-1 overflow-y-auto p-6">
+        <SelectionHighlighter containerRef={workspaceRef} />
         <div className={`max-w-5xl mx-auto grid gap-6 ${showTranscript ? 'lg:grid-cols-12' : 'grid-cols-1 max-w-3xl'}`}>
           {/* Questions Area */}
           <div className={`${showTranscript ? 'lg:col-span-7' : ''} space-y-6`}>
@@ -381,6 +392,12 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                   <h3 className="text-base font-extrabold text-brand-800">{group.title}</h3>
                   <p className="text-xs text-slate-500 mt-1">{group.instruction}</p>
                 </div>
+
+                {group.imageUrl && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <img src={group.imageUrl} alt={group.title} className="w-full max-h-72 object-contain rounded-lg" />
+                  </div>
+                )}
 
                 {group.legend && group.legend.length > 0 && (
                   <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
@@ -433,7 +450,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                           )}
                         </div>
 
-                        {q.type === 'Matching' && q.options ? (
+                        {(q.type === 'Matching' || q.type === 'Matching Information') && q.options ? (
                           <select
                             disabled={submitted}
                             value={val}
@@ -447,7 +464,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                               </option>
                             ))}
                           </select>
-                        ) : q.type === 'Multiple Choice (Two Answers)' && q.options ? (
+                        ) : (q.type === 'Multiple Choice (Two Answers)' ||
+                            q.type === 'Multiple Choice (Many Answers)') &&
+                          q.options ? (
                           <div className="space-y-1.5">
                             <div className="text-[11px] font-bold text-accent-600 mb-1">
                               Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}

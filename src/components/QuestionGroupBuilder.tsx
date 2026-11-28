@@ -1,6 +1,70 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, CheckCircle2, Layers, ArrowUp, ArrowDown, Shuffle } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Layers, ArrowUp, ArrowDown, Shuffle, Upload } from 'lucide-react';
 import { ReadingQuestionType, ListeningQuestionType } from '../types';
+import { uploadMediaFile } from '../lib/supabase';
+
+export interface BuiltQuestion {
+  prompt: string;
+  options?: string[];
+  answer: string;
+  maxSelect?: number;
+  explanation: string;
+}
+
+export interface BuiltQuestionGroup {
+  id: string;
+  type: ReadingQuestionType | ListeningQuestionType;
+  instruction: string;
+  legend?: { key: string; text: string }[];
+  imageUrl?: string;
+  questions: BuiltQuestion[];
+}
+
+interface QuestionGroupBuilderProps {
+  mode: 'reading' | 'listening';
+  groups: BuiltQuestionGroup[];
+  onChange: (groups: BuiltQuestionGroup[]) => void;
+}
+
+const READING_TYPES: ReadingQuestionType[] = [
+  'Matching Headings',
+  'True - False - Not Given',
+  'Yes - No - Not Given',
+  'Multiple Choice (One Answer)',
+  'Matching Information',
+  'Matching Features',
+  'Multiple Choice (Many Answers)',
+  'Map, Diagram Label',
+  'Gap Filling',
+  'Other Types'
+];
+
+const LISTENING_TYPES: ListeningQuestionType[] = [
+  'Gap Filling',
+  'Map, Diagram Label',
+  'Multiple Choice (One Answer)',
+  'Matching Information',
+  'Multiple Choice (Many Answers)',
+  'Matching',
+  'Other Types'
+];
+
+const DEFAULT_INSTRUCTIONS: Record<string, string> = {
+  'Matching Headings': 'Choose the correct heading for each paragraph from the list of headings below.',
+  'True - False - Not Given': 'Do the following statements agree with the information given in the passage? Choose TRUE, FALSE, or NOT GIVEN.',
+  'Yes - No - Not Given': 'Do the following statements agree with the claims of the writer? Choose YES, NO, or NOT GIVEN.',
+  'Multiple Choice (One Answer)': 'Choose the correct letter, A, B, C, or D.',
+  'Matching Information': 'Which paragraph/section contains the following information? Choose the correct letter.',
+  'Matching Features': 'Match each statement with the correct person/category from the list below.',
+  'Multiple Choice (Many Answers)': 'Choose TWO (or more) letters, A–E.',
+  'Map, Diagram Label': 'Label the map / diagram below. Write the correct letter or word for each answer.',
+  'Gap Filling': 'Complete the notes/summary below. Write ONE WORD AND/OR A NUMBER for each answer.',
+  Matching: 'Match each item with the correct option from the list below.',
+  'Other Types': 'Answer the questions below carefully.'
+};
+
+const ROMAN_KEYS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+const ALPHA_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 function shuffleArray<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -19,60 +83,6 @@ function moveItem<T>(arr: T[], idx: number, dir: -1 | 1): T[] {
   return copy;
 }
 
-export interface BuiltQuestion {
-  prompt: string;
-  options?: string[];
-  answer: string;
-  maxSelect?: number;
-  explanation: string;
-}
-
-export interface BuiltQuestionGroup {
-  id: string;
-  type: ReadingQuestionType | ListeningQuestionType;
-  instruction: string;
-  legend?: { key: string; text: string }[];
-  questions: BuiltQuestion[];
-}
-
-interface QuestionGroupBuilderProps {
-  mode: 'reading' | 'listening';
-  groups: BuiltQuestionGroup[];
-  onChange: (groups: BuiltQuestionGroup[]) => void;
-}
-
-const READING_TYPES: ReadingQuestionType[] = [
-  'True / False / Not Given',
-  'Gap Filling',
-  'Multiple Choice',
-  'Multiple Choice (Two Answers)',
-  'Matching Headings',
-  'Classification'
-];
-
-const LISTENING_TYPES: ListeningQuestionType[] = [
-  'Note Completion',
-  'Form Completion',
-  'Multiple Choice',
-  'Multiple Choice (Two Answers)',
-  'Matching'
-];
-
-const DEFAULT_INSTRUCTIONS: Record<string, string> = {
-  'True / False / Not Given': 'Do the following statements agree with the information given in the passage? Choose TRUE, FALSE, or NOT GIVEN.',
-  'Gap Filling': 'Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.',
-  'Note Completion': 'Complete the notes below. Write ONE WORD AND/OR A NUMBER for each answer.',
-  'Form Completion': 'Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.',
-  'Multiple Choice': 'Choose the correct letter, A, B, C, or D.',
-  'Multiple Choice (Two Answers)': 'Choose TWO letters, A–E.',
-  'Matching Headings': 'Choose the correct heading for each paragraph from the list of headings below.',
-  Classification: 'Classify the following statements as belonging to the categories below.',
-  Matching: 'Match each item with the correct option from the list below.'
-};
-
-const ROMAN_KEYS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
-const ALPHA_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-
 export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
   mode,
   groups,
@@ -80,18 +90,17 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
 }) => {
   const typeList = mode === 'reading' ? READING_TYPES : LISTENING_TYPES;
 
-  // Draft current group
   const [groupType, setGroupType] = useState<ReadingQuestionType | ListeningQuestionType>(typeList[0]);
   const [instruction, setInstruction] = useState(DEFAULT_INSTRUCTIONS[typeList[0]]);
+  const [groupImageUrl, setGroupImageUrl] = useState('');
+  const [uploadingImg, setUploadingImg] = useState(false);
 
-  // Legend items (for Matching Headings / Classification / Matching)
   const [legendText, setLegendText] = useState('');
   const [legendItems, setLegendItems] = useState<{ key: string; text: string }[]>([]);
 
-  // Draft question inside current group
   const [qPrompt, setQPrompt] = useState('');
-  const [qAnswer, setQAnswer] = useState('TRUE');
-  const [qTwoAnswers, setQTwoAnswers] = useState<string[]>([]);
+  const [qAnswer, setQAnswer] = useState(typeList[0] === 'True - False - Not Given' ? 'TRUE' : '');
+  const [qManyAnswers, setQManyAnswers] = useState<string[]>([]);
   const [qOptionsRaw, setQOptionsRaw] = useState(
     'A. Option 1\nB. Option 2\nC. Option 3\nD. Option 4\nE. Option 5'
   );
@@ -100,23 +109,28 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
 
   const needsLegend =
     groupType === 'Matching Headings' ||
-    groupType === 'Classification' ||
+    groupType === 'Matching Information' ||
+    groupType === 'Matching Features' ||
     groupType === 'Matching';
 
-  const isMC1 = groupType === 'Multiple Choice';
-  const isMC2 = groupType === 'Multiple Choice (Two Answers)';
-  const isTFNG = groupType === 'True / False / Not Given';
+  const isMC1 = groupType === 'Multiple Choice (One Answer)';
+  const isMCMany = groupType === 'Multiple Choice (Many Answers)';
+  const isTFNG = groupType === 'True - False - Not Given';
+  const isYNNG = groupType === 'Yes - No - Not Given';
+  const isMapDiagram = groupType === 'Map, Diagram Label';
 
   const handleTypeChange = (nextType: ReadingQuestionType | ListeningQuestionType) => {
     setGroupType(nextType);
     setInstruction(DEFAULT_INSTRUCTIONS[nextType] || '');
     setLegendItems([]);
+    setGroupImageUrl('');
     setDraftQuestions([]);
     setQPrompt('');
-    setQTwoAnswers([]);
+    setQManyAnswers([]);
     setQExplain('');
-    if (nextType === 'True / False / Not Given') setQAnswer('TRUE');
-    else if (nextType === 'Multiple Choice') setQAnswer('A');
+    if (nextType === 'True - False - Not Given') setQAnswer('TRUE');
+    else if (nextType === 'Yes - No - Not Given') setQAnswer('YES');
+    else if (nextType === 'Multiple Choice (One Answer)') setQAnswer('A');
     else setQAnswer('');
   };
 
@@ -128,6 +142,17 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
     setLegendItems(nextList);
     if (!qAnswer) setQAnswer(nextKey);
     setLegendText('');
+  };
+
+  const handleUploadDiagram = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const url = await uploadMediaFile(file, 'images');
+      setGroupImageUrl(url);
+    } finally {
+      setUploadingImg(false);
+    }
   };
 
   const parsedMcOptions = qOptionsRaw
@@ -143,8 +168,8 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
   const addQuestionToDraftGroup = () => {
     if (!qPrompt.trim()) return;
 
-    if (isMC2) {
-      if (parsedMcOptions.length < 3 || qTwoAnswers.length !== 2) return;
+    if (isMCMany) {
+      if (parsedMcOptions.length < 3 || qManyAnswers.length < 2) return;
       const formattedOpts = parsedMcOptions.map((line, i) =>
         /^[A-H][.)\s]/i.test(line) ? line : `${ALPHA_KEYS[i]}. ${line}`
       );
@@ -153,13 +178,13 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
         {
           prompt: qPrompt.trim(),
           options: formattedOpts,
-          maxSelect: 2,
-          answer: [...qTwoAnswers].sort().join(','),
+          maxSelect: qManyAnswers.length,
+          answer: [...qManyAnswers].sort().join(','),
           explanation: qExplain.trim()
         }
       ]);
       setQPrompt('');
-      setQTwoAnswers([]);
+      setQManyAnswers([]);
       setQExplain('');
       return;
     }
@@ -199,13 +224,16 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
       return;
     }
 
-    // TFNG or Gap/Note/Form completion
     if (!qAnswer.trim()) return;
     setDraftQuestions((p) => [
       ...p,
       {
         prompt: qPrompt.trim(),
-        options: isTFNG ? ['TRUE', 'FALSE', 'NOT GIVEN'] : undefined,
+        options: isTFNG
+          ? ['TRUE', 'FALSE', 'NOT GIVEN']
+          : isYNNG
+          ? ['YES', 'NO', 'NOT GIVEN']
+          : undefined,
         answer: qAnswer.trim(),
         explanation: qExplain.trim()
       }
@@ -221,13 +249,15 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
       type: groupType,
       instruction: instruction.trim() || DEFAULT_INSTRUCTIONS[groupType] || '',
       legend: needsLegend ? legendItems : undefined,
+      imageUrl: isMapDiagram && groupImageUrl ? groupImageUrl : undefined,
       questions: draftQuestions
     };
     onChange([...groups, newGroup]);
     setDraftQuestions([]);
     setLegendItems([]);
+    setGroupImageUrl('');
     setQPrompt('');
-    setQTwoAnswers([]);
+    setQManyAnswers([]);
     setQExplain('');
   };
 
@@ -246,7 +276,6 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
                 type="button"
                 onClick={() => onChange(shuffleArray(groups))}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
-                title="Xáo trộn thứ tự các nhóm"
               >
                 <Shuffle className="w-3 h-3" /> Đảo nhóm
               </button>
@@ -261,34 +290,17 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
                 <span className="font-extrabold text-brand-800">Nhóm {idx + 1}:</span>{' '}
                 <span className="font-bold text-accent-600">{g.type}</span>{' '}
                 <span className="text-slate-500">
-                  ({g.questions.length} câu{g.legend ? ` · ${g.legend.length} mục bảng chọn` : ''})
+                  ({g.questions.length} câu{g.legend ? ` · ${g.legend.length} mục` : ''}{g.imageUrl ? ' · Có ảnh sơ đồ' : ''})
                 </span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => onChange(moveItem(groups, idx, -1))}
-                  className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30"
-                  title="Chuyển lên"
-                >
+                <button type="button" disabled={idx === 0} onClick={() => onChange(moveItem(groups, idx, -1))} className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
-                <button
-                  type="button"
-                  disabled={idx === groups.length - 1}
-                  onClick={() => onChange(moveItem(groups, idx, 1))}
-                  className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30"
-                  title="Chuyển xuống"
-                >
+                <button type="button" disabled={idx === groups.length - 1} onClick={() => onChange(moveItem(groups, idx, 1))} className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onChange(groups.filter((x) => x.id !== g.id))}
-                  className="text-slate-400 hover:text-rose-600 p-1"
-                  title="Xóa nhóm"
-                >
+                <button type="button" onClick={() => onChange(groups.filter((x) => x.id !== g.id))} className="text-slate-400 hover:text-rose-600 p-1">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -299,16 +311,14 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
 
       {/* Group Builder Box */}
       <div className="rounded-xl bg-brand-50/70 border border-brand-200/80 p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-brand-600" />
-            Tạo nhóm câu hỏi mới (hỗ trợ Matching Headings & Chọn 2 đáp án)
-          </span>
-        </div>
+        <span className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
+          <Layers className="w-4 h-4 text-brand-600" />
+          Tạo nhóm câu hỏi mới (đầy đủ mọi dạng chuẩn IELTS)
+        </span>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">Dạng câu hỏi của nhóm</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Loại câu hỏi</label>
             <select
               value={groupType}
               onChange={(e) => handleTypeChange(e.target.value as any)}
@@ -322,7 +332,7 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">Hướng dẫn đề bài (Instruction)</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Hướng dẫn đề bài</label>
             <input
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
@@ -331,7 +341,20 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
           </div>
         </div>
 
-        {/* Step A: Legend Builder for Matching Headings / Classification / Matching */}
+        {/* Upload Map / Diagram Image */}
+        {isMapDiagram && (
+          <div className="rounded-xl bg-white border border-brand-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-brand-900">
+              Ảnh bản đồ / sơ đồ (Map, Diagram Label) {groupImageUrl ? '— Đã tải lên ✓' : ''}
+            </div>
+            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold">
+              <Upload className="w-3.5 h-3.5" /> {uploadingImg ? 'Đang tải...' : 'Tải ảnh sơ đồ'}
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadDiagram(e.target.files?.[0])} />
+            </label>
+          </div>
+        )}
+
+        {/* Legend Builder */}
         {needsLegend && (
           <div className="rounded-xl bg-white border border-brand-200 p-3 space-y-2">
             <div className="text-[11px] font-extrabold text-brand-800">
@@ -347,18 +370,10 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
                     addLegendItem();
                   }
                 }}
-                placeholder={
-                  groupType === 'Matching Headings'
-                    ? 'VD: The economic impact of vertical farming...'
-                    : 'VD: Dr. Elena Alvarez / Early adolescence...'
-                }
+                placeholder="Nhập nội dung từng tiêu đề / lựa chọn..."
                 className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
               />
-              <button
-                type="button"
-                onClick={addLegendItem}
-                className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold shrink-0"
-              >
+              <button type="button" onClick={addLegendItem} className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold shrink-0">
                 + Thêm mục
               </button>
             </div>
@@ -366,17 +381,8 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               <div className="space-y-1 pt-1">
                 {legendItems.map((item) => (
                   <div key={item.key} className="flex items-center justify-between text-xs bg-brand-50/70 px-2.5 py-1 rounded-md">
-                    <span>
-                      <strong className="text-brand-800 mr-1.5">{item.key}.</strong>
-                      {item.text}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setLegendItems((p) => p.filter((x) => x.key !== item.key))}
-                      className="text-rose-500 font-bold"
-                    >
-                      ×
-                    </button>
+                    <span><strong className="text-brand-800 mr-1.5">{item.key}.</strong>{item.text}</span>
+                    <button type="button" onClick={() => setLegendItems((p) => p.filter((x) => x.key !== item.key))} className="text-rose-500 font-bold">×</button>
                   </div>
                 ))}
               </div>
@@ -384,10 +390,10 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
           </div>
         )}
 
-        {/* Step B: Question Entry */}
+        {/* Question Entry */}
         <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2.5">
           <div className="text-[11px] font-extrabold text-slate-700">
-            {needsLegend ? 'Bước 2: Thêm từng câu hỏi / đoạn văn và chọn đáp án đúng' : 'Thêm từng câu hỏi vào nhóm'}
+            {needsLegend ? 'Bước 2: Thêm từng câu hỏi và chọn đáp án đúng' : 'Thêm từng câu hỏi vào nhóm'}
           </div>
 
           <input
@@ -395,54 +401,45 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
             onChange={(e) => setQPrompt(e.target.value)}
             placeholder={
               groupType === 'Matching Headings'
-                ? 'VD: Paragraph A (hoặc Section 1)'
-                : isMC2
-                ? 'VD: Which TWO benefits of remote work are mentioned by the author?'
+                ? 'VD: Paragraph A'
+                : isMCMany
+                ? 'VD: Which TWO/THREE factors are mentioned?'
                 : 'Nội dung câu hỏi...'
             }
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
           />
 
-          {/* Options input for Multiple Choice (1 or 2 answers) */}
-          {(isMC1 || isMC2) && (
-            <div className="space-y-2">
-              <label className="block text-[11px] font-semibold text-slate-500">
-                Các phương án (mỗi dòng 1 phương án A, B, C, D, E):
-              </label>
-              <textarea
-                rows={isMC2 ? 5 : 4}
-                value={qOptionsRaw}
-                onChange={(e) => setQOptionsRaw(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 p-2.5 text-xs font-mono"
-              />
-            </div>
+          {(isMC1 || isMCMany) && (
+            <textarea
+              rows={isMCMany ? 5 : 4}
+              value={qOptionsRaw}
+              onChange={(e) => setQOptionsRaw(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 p-2.5 text-xs font-mono"
+            />
           )}
 
-          {/* Answer Selector depending on type */}
           <div className="flex flex-wrap items-center gap-2">
             {isTFNG && (
-              <select
-                value={qAnswer}
-                onChange={(e) => setQAnswer(e.target.value)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-900"
-              >
+              <select value={qAnswer} onChange={(e) => setQAnswer(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-900">
                 <option value="TRUE">Đáp án: TRUE</option>
                 <option value="FALSE">Đáp án: FALSE</option>
                 <option value="NOT GIVEN">Đáp án: NOT GIVEN</option>
               </select>
             )}
 
+            {isYNNG && (
+              <select value={qAnswer} onChange={(e) => setQAnswer(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-900">
+                <option value="YES">Đáp án: YES</option>
+                <option value="NO">Đáp án: NO</option>
+                <option value="NOT GIVEN">Đáp án: NOT GIVEN</option>
+              </select>
+            )}
+
             {needsLegend && (
-              <select
-                value={qAnswer}
-                onChange={(e) => setQAnswer(e.target.value)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-900"
-              >
+              <select value={qAnswer} onChange={(e) => setQAnswer(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-900">
                 <option value="">-- Chọn đáp án đúng --</option>
                 {legendItems.map((l) => (
-                  <option key={l.key} value={l.key}>
-                    {l.key} — {l.text.slice(0, 35)}
-                  </option>
+                  <option key={l.key} value={l.key}>{l.key} — {l.text.slice(0, 35)}</option>
                 ))}
               </select>
             )}
@@ -455,11 +452,7 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
                     key={k}
                     type="button"
                     onClick={() => setQAnswer(k)}
-                    className={`w-7 h-7 rounded-lg text-xs font-extrabold border ${
-                      qAnswer === k
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white text-slate-600 border-slate-200'
-                    }`}
+                    className={`w-7 h-7 rounded-lg text-xs font-extrabold border ${qAnswer === k ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}`}
                   >
                     {k}
                   </button>
@@ -467,26 +460,21 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               </div>
             )}
 
-            {isMC2 && (
+            {isMCMany && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold text-accent-700">
-                  Bấm chọn đúng 2 đáp án ({qTwoAnswers.length}/2):
+                  Chọn các đáp án đúng ({qManyAnswers.length} đã chọn, tối thiểu 2):
                 </span>
                 {mcOptionKeys.map((k) => {
-                  const sel = qTwoAnswers.includes(k);
+                  const sel = qManyAnswers.includes(k);
                   return (
                     <button
                       key={k}
                       type="button"
-                      onClick={() => {
-                        if (sel) setQTwoAnswers((p) => p.filter((x) => x !== k));
-                        else if (qTwoAnswers.length < 2) setQTwoAnswers((p) => [...p, k]);
-                      }}
-                      className={`w-7 h-7 rounded-lg text-xs font-extrabold border ${
-                        sel
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-white text-slate-600 border-slate-200'
-                      }`}
+                      onClick={() =>
+                        setQManyAnswers((p) => (sel ? p.filter((x) => x !== k) : [...p, k]))
+                      }
+                      className={`w-7 h-7 rounded-lg text-xs font-extrabold border ${sel ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}`}
                     >
                       {k}
                     </button>
@@ -495,11 +483,11 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               </div>
             )}
 
-            {!isTFNG && !needsLegend && !isMC1 && !isMC2 && (
+            {!isTFNG && !isYNNG && !needsLegend && !isMC1 && !isMCMany && (
               <input
                 value={qAnswer}
                 onChange={(e) => setQAnswer(e.target.value)}
-                placeholder="Đáp án điền từ (VD: warehouses)"
+                placeholder="Đáp án đúng..."
                 className="w-48 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold"
               />
             )}
@@ -520,7 +508,6 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
             </button>
           </div>
 
-          {/* Draft questions list */}
           {draftQuestions.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
               {draftQuestions.length > 1 && (
@@ -537,35 +524,12 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               {draftQuestions.map((q, i) => (
                 <div key={i} className="text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg flex justify-between items-center gap-2">
                   <span className="truncate pr-2">
-                    <strong>Câu {i + 1}:</strong> {q.prompt} →{' '}
-                    <strong className="text-emerald-700">{q.answer}</strong>
+                    <strong>Câu {i + 1}:</strong> {q.prompt} → <strong className="text-emerald-700">{q.answer}</strong>
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      disabled={i === 0}
-                      onClick={() => setDraftQuestions((p) => moveItem(p, i, -1))}
-                      className="p-0.5 text-slate-400 hover:text-brand-700 disabled:opacity-30"
-                      title="Đưa lên"
-                    >
-                      <ArrowUp className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={i === draftQuestions.length - 1}
-                      onClick={() => setDraftQuestions((p) => moveItem(p, i, 1))}
-                      className="p-0.5 text-slate-400 hover:text-brand-700 disabled:opacity-30"
-                      title="Đưa xuống"
-                    >
-                      <ArrowDown className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDraftQuestions((p) => p.filter((_, idx) => idx !== i))}
-                      className="text-rose-500 font-bold px-1"
-                    >
-                      ×
-                    </button>
+                    <button type="button" disabled={i === 0} onClick={() => setDraftQuestions((p) => moveItem(p, i, -1))} className="p-0.5 text-slate-400 hover:text-brand-700 disabled:opacity-30"><ArrowUp className="w-3 h-3" /></button>
+                    <button type="button" disabled={i === draftQuestions.length - 1} onClick={() => setDraftQuestions((p) => moveItem(p, i, 1))} className="p-0.5 text-slate-400 hover:text-brand-700 disabled:opacity-30"><ArrowDown className="w-3 h-3" /></button>
+                    <button type="button" onClick={() => setDraftQuestions((p) => p.filter((_, idx) => idx !== i))} className="text-rose-500 font-bold px-1">×</button>
                   </div>
                 </div>
               ))}
