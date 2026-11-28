@@ -213,18 +213,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               <span className="text-3xl font-extrabold">{streakDays} ngày</span>
               <span className="text-xs text-brand-100">liên tiếp</span>
             </div>
-            {/* 7-day dots */}
+            {/* 7-day dots reflecting actual streak up to today */}
             <div className="flex items-center gap-1.5 mt-3">
-              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => (
-                <div
-                  key={d}
-                  className={`flex-1 text-center py-1 rounded-md text-[10px] font-bold ${
-                    i < 6 ? 'bg-accent-400/90 text-white' : 'bg-white/20 text-white/90'
-                  }`}
-                >
-                  {d}
-                </div>
-              ))}
+              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => {
+                const jsDay = new Date().getDay(); // 0=Sun, 1=Mon..6=Sat
+                const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
+                const isActive = i <= todayIdx && todayIdx - i < streakDays;
+                const isToday = i === todayIdx;
+                return (
+                  <div
+                    key={d}
+                    className={`flex-1 text-center py-1 rounded-md text-[10px] font-bold transition-all ${
+                      isToday
+                        ? 'bg-amber-300 text-brand-950 ring-2 ring-white'
+                        : isActive
+                        ? 'bg-accent-400/90 text-white'
+                        : 'bg-white/15 text-white/60'
+                    }`}
+                  >
+                    {d}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

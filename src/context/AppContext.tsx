@@ -53,7 +53,10 @@ interface AppContextValue extends UserProgressState, ContentLibraryState {
 
 const CONTENT_LOCAL_KEY = 'ielts_co_hoa_custom_content_v1';
 
-const getTodayStr = () => new Date().toISOString().slice(0, 10);
+const getTodayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 const createDefaultProgress = (isDemoStudent: boolean): UserProgressState => ({
   goals: {
@@ -125,17 +128,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let cancelled = false;
     const isDemo = !user || user.id === 'local-student-1' || user.id === 'local-admin-1';
 
-    const applyDailyStreak = (p: UserProgressState): UserProgressState => {
+    const applyDailyStreak = (p: UserProgressState): { next: UserProgressState; changed: boolean } => {
       const today = getTodayStr();
-      if (p.lastStudyDate === today) return p;
-      const last = new Date(p.lastStudyDate || today);
-      const now = new Date(today);
-      const diffDays = Math.round((now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
+      if (p.lastStudyDate === today) return { next: p, changed: false };
+      const [ly, lm, ld] = (p.lastStudyDate || today).split('-').map(Number);
+      const [ny, nm, nd] = today.split('-').map(Number);
+      const lastUtc = Date.UTC(ly, lm - 1, ld);
+      const nowUtc = Date.UTC(ny, nm - 1, nd);
+      const diffDays = Math.round((nowUtc - lastUtc) / (1000 * 60 * 60 * 24));
       return {
-        ...p,
-        streakDays: diffDays === 1 ? p.streakDays + 1 : 1,
-        lastStudyDate: today
+        changed: true,
+        next: {
+          ...p,
+          streakDays: diffDays === 1 ? p.streakDays + 1 : diffDays > 1 ? 1 : p.streakDays,
+          lastStudyDate: today
+        }
       };
+    };
+
+    const syncProgressToCloud = (p: UserProgressState) => {
+      try {
+        localStorage.setItem(progressStorageKey, JSON.stringify(p));
+      } catch {
+        // ignore
+      }
+      if (supabase && user) {
+        supabase
+          .from('user_progress')
+          .upsert({
+            user_id: user.id,
+            goals: p.goals,
+            streak_days: p.streakDays,
+            last_study_date: p.lastStudyDate,
+            score_history: p.scoreHistory,
+            watched_video_ids: p.watchedVideoIds,
+            learned_vocab_ids: p.learnedVocabIds,
+            review_vocab_ids: p.reviewVocabIds,
+            updated_at: new Date().toISOString()
+          })
+          .then(() => {});
+      }
     };
 
     const loadProgress = async () => {
@@ -156,9 +188,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               learnedVocabIds: data.learned_vocab_ids || [],
               reviewVocabIds: data.review_vocab_ids || []
             };
-            setProgress(applyDailyStreak(loaded));
+            const { next, changed } = applyDailyStreak(loaded);
+            setProgress(next);
+            if (changed) syncProgressToCloud(next);
           } else {
-            setProgress(createDefaultProgress(false));
+            const fresh = createDefaultProgress(false);
+            setProgress(fresh);
+            syncProgressToCloud(fresh);
           }
         }
         return;
@@ -169,13 +205,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const raw = localStorage.getItem(progressStorageKey);
         if (raw) {
           const parsed = JSON.parse(raw) as UserProgressState;
-          if (!cancelled) setProgress(applyDailyStreak({ ...createDefaultProgress(false), ...parsed }));
+          const { next, changed } = applyDailyStreak({ ...createDefaultProgress(false), ...parsed });
+          if (!cancelled) {
+            setProgress(next);
+            if (changed) syncProgressToCloud(next);
+          }
           return;
         }
       } catch {
         // ignore
       }
-      if (!cancelled) setProgress(createDefaultProgress(isDemo));
+      if (!cancelled) {
+        const initial = createDefaultProgress(isDemo);
+        setProgress(initial);
+        if (user) syncProgressToCloud(initial);
+      }
     };
 
     loadProgress();
