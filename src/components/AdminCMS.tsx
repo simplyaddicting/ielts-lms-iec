@@ -64,6 +64,11 @@ export const AdminCMS: React.FC = () => {
   const [rPassage, setRPassage] = useState('Passage 1');
   const [rParagraphs, setRParagraphs] = useState('');
   const [rGroups, setRGroups] = useState<BuiltQuestionGroup[]>([]);
+  // Full Reading Builder (combine from single passages)
+  const [rFullTitle, setRFullTitle] = useState('');
+  const [rFullP1, setRFullP1] = useState('');
+  const [rFullP2, setRFullP2] = useState('');
+  const [rFullP3, setRFullP3] = useState('');
 
   // --- LISTENING FORM STATE ---
   const [lTitle, setLTitle] = useState('');
@@ -71,6 +76,9 @@ export const AdminCMS: React.FC = () => {
   const [lAudioUrl, setLAudioUrl] = useState('');
   const [lTranscriptText, setLTranscriptText] = useState('');
   const [lGroups, setLGroups] = useState<BuiltQuestionGroup[]>([]);
+  // Full Listening Builder
+  const [lFullTitle, setLFullTitle] = useState('');
+  const [lFullParts, setLFullParts] = useState<string[]>(['', '', '', '']);
 
   // --- WRITING FORM STATE ---
   const [wTitle, setWTitle] = useState('');
@@ -82,6 +90,10 @@ export const AdminCMS: React.FC = () => {
   const [wSample, setWSample] = useState('');
   const [wPara7, setWPara7] = useState('');
   const [wPara8, setWPara8] = useState('');
+  // Full Writing Builder
+  const [wFullTitle, setWFullTitle] = useState('');
+  const [wFullT1, setWFullT1] = useState('');
+  const [wFullT2, setWFullT2] = useState('');
 
   // --- VOCAB FORM STATE ---
   const [vTopicTitle, setVTopicTitle] = useState('');
@@ -335,6 +347,142 @@ export const AdminCMS: React.FC = () => {
     setWPara7('');
     setWPara8('');
     notify('Đã đăng đề Writing (đồng bộ tự động sang mục Paraphrase)!');
+  };
+
+  // --- FULL TEST COMBINER HANDLERS ---
+  const handleCreateFullReading = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const chosenIds = [rFullP1, rFullP2, rFullP3].filter(Boolean);
+    if (!rFullTitle.trim() || chosenIds.length < 2) {
+      notify('Vui lòng nhập tên Full Test và chọn ít nhất 2 Passage từ danh sách bài lẻ.');
+      return;
+    }
+    let qCounter = 1;
+    const combinedParts = chosenIds
+      .map((id, idx) => {
+        const src = readingExams.find((ex) => ex.id === id);
+        if (!src || !src.parts[0]) return null;
+        const p = src.parts[0];
+        return {
+          ...p,
+          partNumber: idx + 1,
+          questionGroups: p.questionGroups.map((g) => {
+            const start = qCounter;
+            const qs = g.questions.map((q) => ({ ...q, id: qCounter++ }));
+            const end = qCounter - 1;
+            return {
+              ...g,
+              title: start === end ? `Question ${start}` : `Questions ${start}–${end}`,
+              questions: qs
+            };
+          })
+        };
+      })
+      .filter(Boolean) as ReadingExam['parts'];
+
+    const allTypes = Array.from(
+      new Set(combinedParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+    );
+    const fullExam: ReadingExam = {
+      id: `read-full-custom-${Date.now()}`,
+      title: rFullTitle.trim(),
+      format: 'full',
+      source: 'Đề trung tâm Cô Hòa',
+      passageLabel: `Full ${combinedParts.length} Passages`,
+      questionTypes: allTypes,
+      defaultMinutes: 60,
+      attemptsCount: 1,
+      coverGradient: 'from-brand-900 via-brand-700 to-accent-600',
+      tag: 'Full Test CBT',
+      parts: combinedParts
+    };
+    await saveContentItem('reading', fullExam);
+    setRFullTitle('');
+    setRFullP1('');
+    setRFullP2('');
+    setRFullP3('');
+    notify('Đã tạo Full đề Reading thành công!');
+  };
+
+  const handleCreateFullListening = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const chosenIds = lFullParts.filter(Boolean);
+    if (!lFullTitle.trim() || chosenIds.length < 2) {
+      notify('Vui lòng nhập tên Full Test và chọn ít nhất 2 Part từ danh sách bài lẻ.');
+      return;
+    }
+    let qCounter = 1;
+    const combinedParts = chosenIds
+      .map((id, idx) => {
+        const src = listeningExams.find((ex) => ex.id === id);
+        if (!src || !src.parts[0]) return null;
+        const p = src.parts[0];
+        return {
+          ...p,
+          partNumber: idx + 1,
+          questionGroups: p.questionGroups.map((g) => {
+            const start = qCounter;
+            const qs = g.questions.map((q) => ({ ...q, id: qCounter++ }));
+            const end = qCounter - 1;
+            return {
+              ...g,
+              title: start === end ? `Question ${start}` : `Questions ${start}–${end}`,
+              questions: qs
+            };
+          })
+        };
+      })
+      .filter(Boolean) as ListeningExam['parts'];
+
+    const allTypes = Array.from(
+      new Set(combinedParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+    );
+    const fullExam: ListeningExam = {
+      id: `list-full-custom-${Date.now()}`,
+      title: lFullTitle.trim(),
+      format: 'full',
+      source: 'Đề trung tâm Cô Hòa',
+      partLabel: `Full ${combinedParts.length} Parts`,
+      questionTypes: allTypes,
+      defaultMinutes: 32,
+      attemptsCount: 1,
+      tag: 'Full Test CBT',
+      parts: combinedParts
+    };
+    await saveContentItem('listening', fullExam);
+    setLFullTitle('');
+    setLFullParts(['', '', '', '']);
+    notify('Đã tạo Full đề Listening thành công!');
+  };
+
+  const handleCreateFullWriting = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const t1Exam = writingExams.find((ex) => ex.id === wFullT1);
+    const t2Exam = writingExams.find((ex) => ex.id === wFullT2);
+    if (!wFullTitle.trim() || !t1Exam || !t2Exam) {
+      notify('Vui lòng nhập tên Full Test và chọn đủ 1 đề Task 1 + 1 đề Task 2.');
+      return;
+    }
+    const fullExam: WritingExam = {
+      id: `write-full-custom-${Date.now()}`,
+      title: wFullTitle.trim(),
+      format: 'full',
+      source: 'Đề trung tâm Cô Hòa',
+      taskLabel: 'Full Writing (T1 + T2)',
+      category: t1Exam.tasks[0].category,
+      defaultMinutes: 60,
+      attemptsCount: 1,
+      tag: 'Full Test CBT',
+      tasks: [
+        { ...t1Exam.tasks[0], taskNumber: 1 },
+        { ...t2Exam.tasks[0], taskNumber: 2 }
+      ]
+    };
+    await saveContentItem('writing', fullExam);
+    setWFullTitle('');
+    setWFullT1('');
+    setWFullT2('');
+    notify('Đã tạo Full đề Writing (Task 1 + Task 2) thành công!');
   };
 
   const handleSaveVocab = async (e: React.FormEvent) => {
@@ -597,25 +745,48 @@ export const AdminCMS: React.FC = () => {
             </button>
           </form>
 
-          {/* Existing Reading List */}
-          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Danh sách đề Reading ({readingExams.length})</h3>
-            <div className="space-y-2 max-h-[500px] overflow-y-auto">
-              {readingExams.map((e) => (
-                <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-brand-50/40">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                    <div className="text-[11px] text-slate-400">{e.passageLabel} · {e.source}</div>
-                  </div>
-                  <button
-                    onClick={() => deleteContentItem('reading', e.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                    title="Xóa đề"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+          {/* Existing Reading List + Full Test Builder */}
+          <div className="xl:col-span-5 space-y-5">
+            <form onSubmit={handleCreateFullReading} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
+              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Reading (60 phút)</h3>
+              <p className="text-[11px] text-slate-600">Chọn 2–3 bài lẻ có sẵn để ghép thành Full Test chuẩn CBT (tự đánh lại số câu liên tục).</p>
+              <input value={rFullTitle} onChange={(e) => setRFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Test 02] Cam 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              {[
+                { label: 'Passage 1', val: rFullP1, set: setRFullP1 },
+                { label: 'Passage 2', val: rFullP2, set: setRFullP2 },
+                { label: 'Passage 3', val: rFullP3, set: setRFullP3 }
+              ].map((slot) => (
+                <select key={slot.label} value={slot.val} onChange={(e) => slot.set(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
+                  <option value="">-- Chọn {slot.label} --</option>
+                  {readingExams.filter((x) => x.format === 'single').map((ex) => (
+                    <option key={ex.id} value={ex.id}>{ex.title}</option>
+                  ))}
+                </select>
               ))}
+              <button type="submit" className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold">
+                + Tạo Full đề Reading
+              </button>
+            </form>
+
+            <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
+              <h3 className="font-bold text-sm text-brand-950">Danh sách đề Reading ({readingExams.length})</h3>
+              <div className="space-y-2 max-h-[380px] overflow-y-auto">
+                {readingExams.map((e) => (
+                  <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-brand-50/40">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
+                      <div className="text-[11px] text-slate-400">{e.passageLabel} · {e.source}</div>
+                    </div>
+                    <button
+                      onClick={() => deleteContentItem('reading', e.id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                      title="Xóa đề"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -698,20 +869,46 @@ export const AdminCMS: React.FC = () => {
             </button>
           </form>
 
-          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Danh sách đề Listening ({listeningExams.length})</h3>
-            <div className="space-y-2">
-              {listeningExams.map((e) => (
-                <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                    <div className="text-[11px] text-slate-400">{e.partLabel} · {e.parts[0]?.audioUrl ? 'Có file MP3' : 'Giọng đọc tự động'}</div>
-                  </div>
-                  <button onClick={() => deleteContentItem('listening', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+          <div className="xl:col-span-5 space-y-5">
+            <form onSubmit={handleCreateFullListening} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
+              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Listening (32 phút)</h3>
+              <p className="text-[11px] text-slate-600">Chọn 2–4 bài lẻ Listening có sẵn để ghép thành Full Test chuẩn CBT.</p>
+              <input value={lFullTitle} onChange={(e) => setLFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Listening 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              {[0, 1, 2, 3].map((idx) => (
+                <select
+                  key={idx}
+                  value={lFullParts[idx]}
+                  onChange={(e) =>
+                    setLFullParts((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
+                >
+                  <option value="">-- Chọn Part {idx + 1} --</option>
+                  {listeningExams.filter((x) => x.format === 'single').map((ex) => (
+                    <option key={ex.id} value={ex.id}>{ex.title}</option>
+                  ))}
+                </select>
               ))}
+              <button type="submit" className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold">
+                + Tạo Full đề Listening
+              </button>
+            </form>
+
+            <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
+              <h3 className="font-bold text-sm text-brand-950">Danh sách đề Listening ({listeningExams.length})</h3>
+              <div className="space-y-2">
+                {listeningExams.map((e) => (
+                  <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
+                      <div className="text-[11px] text-slate-400">{e.partLabel} · {e.parts[0]?.audioUrl ? 'Có file MP3' : 'Giọng đọc tự động'}</div>
+                    </div>
+                    <button onClick={() => deleteContentItem('listening', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -809,20 +1006,43 @@ export const AdminCMS: React.FC = () => {
             </button>
           </form>
 
-          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Kho đề Writing ({writingExams.length})</h3>
-            <div className="space-y-2">
-              {writingExams.map((e) => (
-                <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                    <div className="text-[11px] text-slate-400">{e.taskLabel} · {e.category}</div>
+          <div className="xl:col-span-5 space-y-5">
+            <form onSubmit={handleCreateFullWriting} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
+              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Writing (60 phút)</h3>
+              <p className="text-[11px] text-slate-600">Chọn 1 đề Task 1 + 1 đề Task 2 có sẵn để ghép thành Full Writing Test.</p>
+              <input value={wFullTitle} onChange={(e) => setWFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Writing 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              <select value={wFullT1} onChange={(e) => setWFullT1(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" required>
+                <option value="">-- Chọn đề Task 1 --</option>
+                {writingExams.filter((x) => x.format === 'single' && x.taskType === 'Task 1').map((ex) => (
+                  <option key={ex.id} value={ex.id}>{ex.title}</option>
+                ))}
+              </select>
+              <select value={wFullT2} onChange={(e) => setWFullT2(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" required>
+                <option value="">-- Chọn đề Task 2 --</option>
+                {writingExams.filter((x) => x.format === 'single' && x.taskType === 'Task 2').map((ex) => (
+                  <option key={ex.id} value={ex.id}>{ex.title}</option>
+                ))}
+              </select>
+              <button type="submit" className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold">
+                + Tạo Full đề Writing
+              </button>
+            </form>
+
+            <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
+              <h3 className="font-bold text-sm text-brand-950">Kho đề Writing ({writingExams.length})</h3>
+              <div className="space-y-2">
+                {writingExams.map((e) => (
+                  <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
+                      <div className="text-[11px] text-slate-400">{e.taskLabel} · {e.category}</div>
+                    </div>
+                    <button onClick={() => deleteContentItem('writing', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button onClick={() => deleteContentItem('writing', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
