@@ -429,11 +429,33 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-2.5">
-                          <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800">
-                            <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0">
+                          <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800 leading-relaxed flex-1">
+                            <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
                               {q.id}
                             </span>
-                            <span>{q.prompt}</span>
+                            {!q.options && /_{3,}|\[blank\]/i.test(q.prompt) ? (
+                              <span className="leading-[2.1]">
+                                {q.prompt.split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
+                                  <React.Fragment key={segIdx}>
+                                    {seg}
+                                    {segIdx < arr.length - 1 && (
+                                      <input
+                                        type="text"
+                                        disabled={submitted}
+                                        value={val}
+                                        onChange={(e) =>
+                                          setAnswers((p) => ({ ...p, [q.id]: e.target.value }))
+                                        }
+                                        placeholder={`(${q.id}) điền từ...`}
+                                        className="inline-block mx-1.5 w-36 sm:w-44 rounded-lg border-2 border-brand-300 bg-brand-50/40 px-2.5 py-0.5 text-sm font-bold text-brand-950 focus:outline-none focus:border-accent-500 focus:bg-white disabled:bg-slate-100"
+                                      />
+                                    )}
+                                  </React.Fragment>
+                                ))}
+                              </span>
+                            ) : (
+                              <span>{q.prompt}</span>
+                            )}
                           </div>
                           {config.showHints && !submitted && (
                             <button
@@ -529,7 +551,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                               </label>
                             ))}
                           </div>
-                        ) : (
+                        ) : /_{3,}|\[blank\]/i.test(q.prompt) ? null : (
                           <input
                             type="text"
                             disabled={submitted}

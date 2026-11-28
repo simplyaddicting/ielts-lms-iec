@@ -363,11 +363,34 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-2.5">
-                          <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800">
+                          <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800 leading-relaxed flex-1">
                             <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
                               {q.id}
                             </span>
-                            <span>{q.prompt}</span>
+                            {(q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
+                            /_{3,}|\[blank\]/i.test(q.prompt) ? (
+                              <span className="leading-[2.1]">
+                                {q.prompt.split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
+                                  <React.Fragment key={segIdx}>
+                                    {seg}
+                                    {segIdx < arr.length - 1 && (
+                                      <input
+                                        type="text"
+                                        disabled={submitted}
+                                        value={userVal}
+                                        onChange={(e) =>
+                                          setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                                        }
+                                        placeholder={`(${q.id}) nhập từ...`}
+                                        className="inline-block mx-1.5 w-36 sm:w-44 rounded-lg border-2 border-brand-300 bg-brand-50/40 px-2.5 py-0.5 text-sm font-bold text-brand-950 focus:outline-none focus:border-accent-500 focus:bg-white disabled:bg-slate-100"
+                                      />
+                                    )}
+                                  </React.Fragment>
+                                ))}
+                              </span>
+                            ) : (
+                              <span>{q.prompt}</span>
+                            )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {config.showHints && !submitted && (
@@ -399,16 +422,19 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
 
                         {/* Input by Question Type */}
                         {q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Other Types' ? (
-                          <input
-                            type="text"
-                            disabled={submitted}
-                            value={userVal}
-                            onChange={(e) =>
-                              setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
-                            }
-                            placeholder="Nhập đáp án..."
-                            className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
-                          />
+                          (q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
+                          /_{3,}|\[blank\]/i.test(q.prompt) ? null : (
+                            <input
+                              type="text"
+                              disabled={submitted}
+                              value={userVal}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                              }
+                              placeholder="Nhập đáp án..."
+                              className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
+                            />
+                          )
                         ) : q.type === 'Classification' ||
                           q.type === 'Matching Headings' ||
                           q.type === 'Matching Information' ||

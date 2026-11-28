@@ -396,18 +396,32 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
             {needsLegend ? 'Bước 2: Thêm từng câu hỏi và chọn đáp án đúng' : 'Thêm từng câu hỏi vào nhóm'}
           </div>
 
-          <input
-            value={qPrompt}
-            onChange={(e) => setQPrompt(e.target.value)}
-            placeholder={
-              groupType === 'Matching Headings'
-                ? 'VD: Paragraph A'
-                : isMCMany
-                ? 'VD: Which TWO/THREE factors are mentioned?'
-                : 'Nội dung câu hỏi...'
-            }
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-          />
+          <div className="flex gap-2">
+            <input
+              value={qPrompt}
+              onChange={(e) => setQPrompt(e.target.value)}
+              placeholder={
+                groupType === 'Matching Headings'
+                  ? 'VD: Paragraph A'
+                  : isMCMany
+                  ? 'VD: Which TWO/THREE factors are mentioned?'
+                  : groupType === 'Gap Filling'
+                  ? 'VD: The moisture is captured, filtered, and ________.'
+                  : 'Nội dung câu hỏi...'
+              }
+              className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs"
+            />
+            {groupType === 'Gap Filling' && (
+              <button
+                type="button"
+                onClick={() => setQPrompt((p) => `${p}${p && !p.endsWith(' ') ? ' ' : ''}________`)}
+                className="px-2.5 py-1.5 rounded-lg bg-accent-50 hover:bg-accent-100 border border-accent-200 text-accent-700 text-[11px] font-bold shrink-0"
+                title="Chèn vị trí ô trống trực tiếp vào câu"
+              >
+                + Chèn ô trống (____)
+              </button>
+            )}
+          </div>
 
           {(isMC1 || isMCMany) && (
             <textarea
