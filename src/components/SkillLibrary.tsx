@@ -10,9 +10,9 @@ import {
   PenTool,
   Sliders,
   ShieldCheck,
-  Lightbulb,
   X,
-  CheckCircle2
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
 import {
   SkillType,
@@ -24,6 +24,7 @@ import {
 } from '../types';
 import { useApp } from '../context/AppContext';
 import { WritingChart } from './cbt/WritingChart';
+import { requestExamFullscreen } from '../hooks/useExamProctoring';
 
 interface SkillLibraryProps {
   skill: SkillType;
@@ -47,7 +48,6 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
   } | null>(null);
   const [chosenMode, setChosenMode] = useState<'practice' | 'mock'>('practice');
   const [customMinutes, setCustomMinutes] = useState<number>(20);
-  const [enableHints, setEnableHints] = useState<boolean>(true);
   const [shuffleQuestions, setShuffleQuestions] = useState<boolean>(false);
 
   // Reset filters when switching skill
@@ -157,12 +157,12 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
     });
     setChosenMode('practice');
     setCustomMinutes(exam.defaultMinutes);
-    setEnableHints(true);
     setShuffleQuestions(false);
   };
 
   const handleConfirmStart = () => {
     if (!selectedExam) return;
+    requestExamFullscreen();
     const config: CBTConfig =
       chosenMode === 'mock'
         ? {
@@ -174,7 +174,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
         : {
             mode: 'practice',
             durationMinutes: customMinutes,
-            showHints: enableHints,
+            showHints: false,
             shuffleQuestions
           };
     onStartExam(skill, selectedExam.id, config);
@@ -534,7 +534,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 </div>
                 <div className="font-bold text-sm text-brand-950">Chế độ Luyện tập</div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Tùy chỉnh thời gian làm bài, bật gợi ý đáp án / dàn ý / transcript.
+                  Tùy chỉnh thời gian làm bài, bật xáo trộn câu hỏi và lưu bài làm dở linh hoạt.
                 </p>
               </button>
 
@@ -557,7 +557,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 </div>
                 <div className="font-bold text-sm text-brand-950">Chế độ Thi thử</div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Chuẩn thời gian thật ({selectedExam.defaultMinutes} phút), tắt mọi gợi ý, mô phỏng thi thật.
+                  Chuẩn thời gian thật ({selectedExam.defaultMinutes} phút), giám sát rời màn hình nghiêm ngặt.
                 </p>
               </button>
             </div>
@@ -587,19 +587,6 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                   </div>
                 </div>
 
-                <label className="flex items-center justify-between pt-2 border-t border-slate-200 cursor-pointer">
-                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <Lightbulb className="w-4 h-4 text-accent-500" />
-                    Cho phép xem Gợi ý (Hints / Dàn ý / Transcript)
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={enableHints}
-                    onChange={(e) => setEnableHints(e.target.checked)}
-                    className="w-4 h-4 accent-brand-600 rounded"
-                  />
-                </label>
-
                 {skill !== 'writing' && (
                   <label className="flex items-center justify-between pt-2 border-t border-slate-200 cursor-pointer">
                     <span className="flex items-center gap-2 text-xs font-semibold text-slate-700">
@@ -616,9 +603,17 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 )}
               </div>
             ) : (
-              <div className="rounded-xl bg-accent-50 border border-accent-200 p-3.5 text-xs text-accent-800 mb-5">
-                <strong>Lưu ý phòng thi thử:</strong> Đồng hồ đếm ngược cố định{' '}
-                <strong>{selectedExam.defaultMinutes} phút</strong>, hệ thống tự động tắt gợi ý và khóa tua audio (với Listening) giống kỳ thi IELTS trên máy tính.
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 mb-5 flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-extrabold">Quy định phòng thi thử chuẩn CBT:</div>
+                  <p>
+                    • Thời gian cố định <strong>{selectedExam.defaultMinutes} phút</strong>, tự động bật <strong>Toàn màn hình</strong> và khóa tua audio (với Listening).
+                  </p>
+                  <p>
+                    • Hệ thống sẽ <strong>đếm số lượt rời màn hình / chuyển tab</strong>. Nếu rời màn hình <strong>quá 2 lần</strong>, hệ thống sẽ <strong>tự động nộp bài thi</strong>!
+                  </p>
+                </div>
               </div>
             )}
 

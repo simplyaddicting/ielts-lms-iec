@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Clock,
   Send,
-  Lightbulb,
   Eraser,
   Flag,
   CheckCircle2,
@@ -11,15 +10,21 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Award
+  Award,
+  Maximize2,
+  Minimize2,
+  ShieldAlert
 } from 'lucide-react';
-import { ReadingExam, CBTConfig } from '../../types';
+import { ReadingExam, CBTConfig, InProgressAttempt } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
+import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
+import { ProctoringWarningModal } from './ProctoringWarningModal';
 
 interface ReadingCBTProps {
   exam: ReadingExam;
   config: CBTConfig;
+  initialDraft?: InProgressAttempt;
   onExit: () => void;
 }
 
@@ -30,7 +35,12 @@ function estimateIeltsBand(correct: number, total: number): number {
   return Math.round(raw * 2) / 2;
 }
 
-export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, onExit }) => {
+export const ReadingCBT: React.FC<ReadingCBTProps> = ({
+  exam: rawExam,
+  config,
+  initialDraft,
+  onExit
+}) => {
   const exam = useMemo(() => {
     if (!config.shuffleQuestions) return rawExam;
     let qNum = 1;
@@ -52,12 +62,13 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
-  const { addScoreRecord } = useApp();
-  const [activePartIdx, setActivePartIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const { addScoreRecord, saveInProgressAttempt, removeInProgressAttempt } = useApp();
+  const draftId = `reading:${rawExam.id}`;
+  const [activePartIdx, setActivePartIdx] = useState(initialDraft?.activePartIdx || 0);
+  const [answers, setAnswers] = useState<Record<number, string>>(initialDraft?.answers || {});
   const [flagged, setFlagged] = useState<number[]>([]);
-  const [openHints, setOpenHints] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -65,7 +76,11 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
 
   // Timer
   const [secondsLeft, setSecondsLeft] = useState(
-    config.durationMinutes > 0 ? config.durationMinutes * 60 : 0
+    initialDraft
+      ? initialDraft.secondsLeft
+      : config.durationMinutes > 0
+      ? config.durationMinutes * 60
+      : 0
   );
 
   useEffect(() => {
@@ -128,9 +143,11 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, allQuestions]);
 
-  const handleSubmit = () => {
+  const handleSubmit = (reason?: string) => {
     if (submitted) return;
     setSubmitted(true);
+    if (reason) setAutoSubmitNotice(reason);
+    removeInProgressAttempt(draftId);
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
     const band = estimateIeltsBand(correctCount, allQuestions.length);
     addScoreRecord({
@@ -143,14 +160,32 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
     });
   };
 
-  const toggleFlag = (qId: number) => {
-    setFlagged((prev) =>
-      prev.includes(qId) ? prev.filter((id) => id !== qId) : [...prev, qId]
-    );
+  const handleSaveAndExit = () => {
+    if (!submitted && Object.keys(answers).length > 0) {
+      saveInProgressAttempt({
+        id: draftId,
+        skill: 'reading',
+        examId: rawExam.id,
+        examTitle: rawExam.title,
+        config,
+        answers,
+        secondsLeft,
+        activePartIdx,
+        updatedAt: new Date().toISOString()
+      });
+    }
+    exitExamFullscreen();
+    onExit();
   };
 
-  const toggleHint = (qId: number) => {
-    setOpenHints((prev) =>
+  const proctoring = useExamProctoring({
+    enabled: config.mode === 'mock' && !submitted,
+    maxLeaves: 2,
+    onAutoSubmit: (reason) => handleSubmit(reason)
+  });
+
+  const toggleFlag = (qId: number) => {
+    setFlagged((prev) =>
       prev.includes(qId) ? prev.filter((id) => id !== qId) : [...prev, qId]
     );
   };
@@ -169,10 +204,10 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={onExit}
+            onClick={handleSaveAndExit}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           >
-            <ArrowLeft className="w-4 h-4" /> Thoát
+            <ArrowLeft className="w-4 h-4" /> {!submitted ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="hidden sm:block h-5 w-px bg-slate-200" />
           <div className="truncate">
@@ -185,18 +220,34 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
           </div>
         </div>
 
-        {/* Center Timer */}
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
-          <Clock className={`w-4 h-4 ${secondsLeft < 180 && config.durationMinutes > 0 ? 'text-red-500 animate-pulse' : 'text-accent-500'}`} />
-          {config.durationMinutes === 0 ? (
-            <span>Không giới hạn</span>
-          ) : (
-            <span>{formatTime(secondsLeft)} còn lại</span>
+        {/* Center Timer + Mock Proctoring Counter */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
+            <Clock className={`w-4 h-4 ${secondsLeft < 180 && config.durationMinutes > 0 ? 'text-red-500 animate-pulse' : 'text-accent-500'}`} />
+            {config.durationMinutes === 0 ? (
+              <span>Không giới hạn</span>
+            ) : (
+              <span>{formatTime(secondsLeft)} còn lại</span>
+            )}
+          </div>
+          {config.mode === 'mock' && !submitted && (
+            <span className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              proctoring.leaveCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+            }`}>
+              <ShieldAlert className="w-3.5 h-3.5" /> Rời màn hình: {proctoring.leaveCount}/{proctoring.maxLeaves}
+            </span>
           )}
         </div>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={proctoring.toggleFullscreen}
+            title={proctoring.isFullscreen ? 'Thu nhỏ màn hình' : 'Bật toàn màn hình'}
+            className="hidden sm:inline-flex p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+          >
+            {proctoring.isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           <button
             onClick={() => clearAllHighlights(workspaceRef.current)}
             title="Xóa tất cả highlight (Bôi đen bất kỳ từ/câu nào để highlight)"
@@ -223,7 +274,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
           </div>
           {!submitted ? (
             <button
-              onClick={handleSubmit}
+              onClick={() => handleSubmit()}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange transition-colors"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
@@ -232,6 +283,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
             <button
               onClick={() => {
                 setSubmitted(false);
+                setAutoSubmitNotice('');
                 setAnswers({});
                 setSecondsLeft(config.durationMinutes * 60);
               }}
@@ -242,6 +294,19 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
           )}
         </div>
       </header>
+
+      <ProctoringWarningModal
+        open={proctoring.warningOpen}
+        leaveCount={proctoring.leaveCount}
+        maxLeaves={proctoring.maxLeaves}
+        onReturn={proctoring.dismissWarning}
+      />
+
+      {autoSubmitNotice && (
+        <div className="bg-rose-600 text-white px-6 py-2 text-xs font-bold text-center shrink-0">
+          {autoSubmitNotice}
+        </div>
+      )}
 
       {/* Result Banner if submitted */}
       {submitted && (
@@ -348,7 +413,6 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                     const userVal = answers[q.id] || '';
                     const correct = submitted ? isCorrect(q.id, q.answer) : null;
                     const isFlagged = flagged.includes(q.id);
-                    const hintVisible = openHints.includes(q.id);
 
                     return (
                       <div
@@ -393,19 +457,6 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                             )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            {config.showHints && !submitted && (
-                              <button
-                                onClick={() => toggleHint(q.id)}
-                                title="Xem gợi ý"
-                                className={`p-1.5 rounded-lg transition-colors ${
-                                  hintVisible
-                                    ? 'bg-amber-100 text-amber-700'
-                                    : 'text-slate-400 hover:bg-slate-100'
-                                }`}
-                              >
-                                <Lightbulb className="w-4 h-4" />
-                              </button>
-                            )}
                             <button
                               onClick={() => toggleFlag(q.id)}
                               title="Đánh dấu xem lại"
@@ -550,14 +601,6 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({ exam: rawExam, config, o
                                 </label>
                               );
                             })}
-                          </div>
-                        )}
-
-                        {/* Hint box */}
-                        {hintVisible && !submitted && (
-                          <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
-                            <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                            <span>{q.hint}</span>
                           </div>
                         )}
 

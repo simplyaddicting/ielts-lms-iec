@@ -8,19 +8,24 @@ import {
   RotateCcw,
   Volume2,
   FileText,
-  Lightbulb,
   CheckCircle2,
   XCircle,
   Award,
-  Eraser
+  Eraser,
+  Maximize2,
+  Minimize2,
+  ShieldAlert
 } from 'lucide-react';
-import { ListeningExam, CBTConfig } from '../../types';
+import { ListeningExam, CBTConfig, InProgressAttempt } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
+import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
+import { ProctoringWarningModal } from './ProctoringWarningModal';
 
 interface ListeningCBTProps {
   exam: ListeningExam;
   config: CBTConfig;
+  initialDraft?: InProgressAttempt;
   onExit: () => void;
 }
 
@@ -29,7 +34,12 @@ function estimateBand(correct: number, total: number): number {
   return Math.round((4.0 + (correct / total) * 5.0) * 2) / 2;
 }
 
-export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, config, onExit }) => {
+export const ListeningCBT: React.FC<ListeningCBTProps> = ({
+  exam: rawExam,
+  config,
+  initialDraft,
+  onExit
+}) => {
   const exam = useMemo(() => {
     if (!config.shuffleQuestions) return rawExam;
     let qNum = 1;
@@ -51,12 +61,13 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
-  const { addScoreRecord } = useApp();
-  const [activePartIdx, setActivePartIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [openHints, setOpenHints] = useState<number[]>([]);
+  const { addScoreRecord, saveInProgressAttempt, removeInProgressAttempt } = useApp();
+  const draftId = `listening:${rawExam.id}`;
+  const [activePartIdx, setActivePartIdx] = useState(initialDraft?.activePartIdx || 0);
+  const [answers, setAnswers] = useState<Record<number, string>>(initialDraft?.answers || {});
   const [showTranscript, setShowTranscript] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
 
   // Audio playback via Web Speech API
   const [isPlaying, setIsPlaying] = useState(false);
@@ -66,7 +77,11 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
   const workspaceRef = useRef<HTMLDivElement>(null);
 
   const [secondsLeft, setSecondsLeft] = useState(
-    config.durationMinutes > 0 ? config.durationMinutes * 60 : 0
+    initialDraft
+      ? initialDraft.secondsLeft
+      : config.durationMinutes > 0
+      ? config.durationMinutes * 60
+      : 0
   );
 
   const currentPart = exam.parts[activePartIdx];
@@ -181,10 +196,12 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, allQuestions]);
 
-  const handleSubmit = () => {
+  const handleSubmit = (reason?: string) => {
     if (submitted) return;
     stopAudio();
     setSubmitted(true);
+    if (reason) setAutoSubmitNotice(reason);
+    removeInProgressAttempt(draftId);
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
     addScoreRecord({
       skill: 'listening',
@@ -195,6 +212,31 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
       mode: config.mode
     });
   };
+
+  const handleSaveAndExit = () => {
+    stopAudio();
+    if (!submitted && Object.keys(answers).length > 0) {
+      saveInProgressAttempt({
+        id: draftId,
+        skill: 'listening',
+        examId: rawExam.id,
+        examTitle: rawExam.title,
+        config,
+        answers,
+        secondsLeft,
+        activePartIdx,
+        updatedAt: new Date().toISOString()
+      });
+    }
+    exitExamFullscreen();
+    onExit();
+  };
+
+  const proctoring = useExamProctoring({
+    enabled: config.mode === 'mock' && !submitted,
+    maxLeaves: 2,
+    onAutoSubmit: (reason) => handleSubmit(reason)
+  });
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -213,13 +255,10 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={() => {
-              stopAudio();
-              onExit();
-            }}
+            onClick={handleSaveAndExit}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           >
-            <ArrowLeft className="w-4 h-4" /> Thoát
+            <ArrowLeft className="w-4 h-4" /> {!submitted ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
@@ -229,12 +268,28 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
-          <Clock className="w-4 h-4 text-accent-500" />
-          {config.durationMinutes === 0 ? 'Không giới hạn' : `${formatTime(secondsLeft)} còn lại`}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
+            <Clock className="w-4 h-4 text-accent-500" />
+            {config.durationMinutes === 0 ? 'Không giới hạn' : `${formatTime(secondsLeft)} còn lại`}
+          </div>
+          {config.mode === 'mock' && !submitted && (
+            <span className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              proctoring.leaveCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+            }`}>
+              <ShieldAlert className="w-3.5 h-3.5" /> Rời màn hình: {proctoring.leaveCount}/{proctoring.maxLeaves}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={proctoring.toggleFullscreen}
+            title={proctoring.isFullscreen ? 'Thu nhỏ màn hình' : 'Bật toàn màn hình'}
+            className="hidden sm:inline-flex p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+          >
+            {proctoring.isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           <button
             onClick={() => clearAllHighlights(workspaceRef.current)}
             title="Xóa tất cả highlight (Bôi đen từ/câu bằng chuột để highlight)"
@@ -242,7 +297,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
           >
             <Eraser className="w-3.5 h-3.5" /> Xóa highlight
           </button>
-          {(config.showHints || submitted) && (
+          {(config.mode === 'practice' || submitted) && (
             <button
               onClick={() => setShowTranscript(!showTranscript)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
@@ -256,7 +311,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
           )}
           {!submitted ? (
             <button
-              onClick={handleSubmit}
+              onClick={() => handleSubmit()}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
@@ -265,6 +320,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
             <button
               onClick={() => {
                 setSubmitted(false);
+                setAutoSubmitNotice('');
                 setAnswers({});
                 setSecondsLeft(config.durationMinutes * 60);
               }}
@@ -275,6 +331,19 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
           )}
         </div>
       </header>
+
+      <ProctoringWarningModal
+        open={proctoring.warningOpen}
+        leaveCount={proctoring.leaveCount}
+        maxLeaves={proctoring.maxLeaves}
+        onReturn={proctoring.dismissWarning}
+      />
+
+      {autoSubmitNotice && (
+        <div className="bg-rose-600 text-white px-6 py-2 text-xs font-bold text-center shrink-0">
+          {autoSubmitNotice}
+        </div>
+      )}
 
       {/* CBT Audio Player Bar */}
       <div className="bg-brand-950 text-white px-4 sm:px-8 py-3 flex flex-wrap items-center gap-4 shrink-0">
@@ -416,7 +485,6 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                   {group.questions.map((q) => {
                     const val = answers[q.id] || '';
                     const ok = submitted ? isCorrect(q.id, q.answer) : null;
-                    const hintOn = openHints.includes(q.id);
                     return (
                       <div
                         key={q.id}
@@ -457,19 +525,6 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                               <span>{q.prompt}</span>
                             )}
                           </div>
-                          {config.showHints && !submitted && (
-                            <button
-                              onClick={() =>
-                                setOpenHints((prev) =>
-                                  prev.includes(q.id) ? prev.filter((x) => x !== q.id) : [...prev, q.id]
-                                )
-                              }
-                              className={`p-1.5 rounded-lg ${hintOn ? 'bg-amber-100 text-amber-700' : 'text-slate-400 hover:bg-slate-100'}`}
-                              title="Gợi ý"
-                            >
-                              <Lightbulb className="w-4 h-4" />
-                            </button>
-                          )}
                         </div>
 
                         {(q.type === 'Matching' || q.type === 'Matching Information') && q.options ? (
@@ -560,12 +615,6 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({ exam: rawExam, confi
                             placeholder="Điền từ nghe được..."
                             className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
                           />
-                        )}
-
-                        {hintOn && !submitted && (
-                          <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
-                            {q.hint}
-                          </div>
                         )}
 
                         {submitted && (

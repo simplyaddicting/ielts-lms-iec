@@ -8,7 +8,8 @@ import {
   VocabTopic,
   DictationTopic,
   VideoLesson,
-  ContentKind
+  ContentKind,
+  InProgressAttempt
 } from '../types';
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
@@ -39,6 +40,9 @@ interface ContentLibraryState {
 }
 
 interface AppContextValue extends UserProgressState, ContentLibraryState {
+  inProgressAttempts: InProgressAttempt[];
+  saveInProgressAttempt: (attempt: InProgressAttempt) => void;
+  removeInProgressAttempt: (id: string) => void;
   updateGoals: (goals: UserGoals) => void;
   addScoreRecord: (record: Omit<ScoreRecord, 'id' | 'date'>) => void;
   toggleWatchedVideo: (videoId: string) => void;
@@ -117,11 +121,53 @@ const AppContext = createContext<AppContextValue | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const progressStorageKey = `ielts_co_hoa_progress_${user?.id || 'guest'}`;
+  const draftsStorageKey = `ielts_co_hoa_drafts_${user?.id || 'guest'}`;
 
   const [progress, setProgress] = useState<UserProgressState>(() =>
     createDefaultProgress(true)
   );
   const [content, setContent] = useState<ContentLibraryState>(DEFAULT_CONTENT);
+  const [inProgressAttempts, setInProgressAttempts] = useState<InProgressAttempt[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftsStorageKey);
+      if (raw) setInProgressAttempts(JSON.parse(raw) as InProgressAttempt[]);
+      else setInProgressAttempts([]);
+    } catch {
+      setInProgressAttempts([]);
+    }
+  }, [draftsStorageKey]);
+
+  const saveInProgressAttempt = useCallback(
+    (attempt: InProgressAttempt) => {
+      setInProgressAttempts((prev) => {
+        const next = [attempt, ...prev.filter((a) => a.id !== attempt.id)];
+        try {
+          localStorage.setItem(draftsStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [draftsStorageKey]
+  );
+
+  const removeInProgressAttempt = useCallback(
+    (id: string) => {
+      setInProgressAttempts((prev) => {
+        const next = prev.filter((a) => a.id !== id);
+        try {
+          localStorage.setItem(draftsStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [draftsStorageKey]
+  );
 
   // 1. Load per-user progress whenever user changes
   useEffect(() => {
@@ -442,6 +488,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         ...progress,
         ...content,
+        inProgressAttempts,
+        saveInProgressAttempt,
+        removeInProgressAttempt,
         updateGoals,
         addScoreRecord,
         toggleWatchedVideo,

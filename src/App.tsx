@@ -14,7 +14,7 @@ import { DictationPractice } from './components/review/DictationPractice';
 import { VideoTutorials } from './components/VideoTutorials';
 import { AdminCMS } from './components/AdminCMS';
 import { AuthModal } from './components/AuthModal';
-import { NavSection, SkillType, CBTConfig } from './types';
+import { NavSection, SkillType, CBTConfig, InProgressAttempt } from './types';
 
 const SECTION_ORDER: Record<NavSection, number> = {
   dashboard: 0,
@@ -42,6 +42,7 @@ function AppShell() {
     skill: SkillType;
     examId: string;
     config: CBTConfig;
+    initialDraft?: InProgressAttempt;
   } | null>(null);
 
   const handleNavigate = (section: NavSection, videoId?: string) => {
@@ -59,6 +60,15 @@ function AppShell() {
     setActiveSession({ skill, examId, config });
   };
 
+  const handleResumeAttempt = (attempt: InProgressAttempt) => {
+    setActiveSession({
+      skill: attempt.skill,
+      examId: attempt.examId,
+      config: attempt.config,
+      initialDraft: attempt
+    });
+  };
+
   if (activeSession) {
     if (activeSession.skill === 'reading') {
       const exam = readingExams.find((e) => e.id === activeSession.examId);
@@ -67,6 +77,7 @@ function AppShell() {
           <ReadingCBT
             exam={exam}
             config={activeSession.config}
+            initialDraft={activeSession.initialDraft}
             onExit={() => setActiveSession(null)}
           />
         );
@@ -79,6 +90,7 @@ function AppShell() {
           <ListeningCBT
             exam={exam}
             config={activeSession.config}
+            initialDraft={activeSession.initialDraft}
             onExit={() => setActiveSession(null)}
           />
         );
@@ -91,6 +103,7 @@ function AppShell() {
           <WritingCBT
             exam={exam}
             config={activeSession.config}
+            initialDraft={activeSession.initialDraft}
             onExit={() => setActiveSession(null)}
           />
         );
@@ -144,7 +157,9 @@ function AppShell() {
             key={activeSection}
             className={slideDir === 'up' ? 'animate-tiktok-up' : 'animate-tiktok-down'}
           >
-            {activeSection === 'dashboard' && <Dashboard onNavigate={handleNavigate} />}
+            {activeSection === 'dashboard' && (
+              <Dashboard onNavigate={handleNavigate} onResumeAttempt={handleResumeAttempt} />
+            )}
             {activeSection === 'reading' && (
               <SkillLibrary skill="reading" onStartExam={handleStartExam} />
             )}

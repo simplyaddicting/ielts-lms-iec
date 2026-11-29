@@ -1,0 +1,84 @@
+TITLE: [Test 10 Dạng] Tidal Energy and Coastal Engineering
+PASSAGE: Passage 2
+
+[PASSAGE]
+Paragraph A: Throughout history, coastal communities have observed the rhythmic rise and fall of ocean tides caused by the gravitational pull of the moon and the sun. Unlike wind or solar power, which fluctuate unpredictably with cloud cover and weather systems, tidal cycles can be calculated accurately decades in advance. This remarkable predictability makes tidal energy an attractive complement to modern renewable electricity grids.
+
+Paragraph B: Engineers harness tidal motion primarily through two technologies: tidal barrages and underwater tidal stream turbines. A tidal barrage resembles a low dam built across an estuary; as the tide rises, seawater flows through sluice gates into a basin, and when the tide recedes, the trapped water is released through hydroelectric turbines. In contrast, tidal stream turbines operate like submerged wind turbines anchored to the seabed, capturing kinetic energy directly from fast-moving underwater currents without blocking the entire waterway.
+
+Paragraph C: Despite strong technical promise, large-scale adoption has been slow due to capital costs and harsh marine environments. Saltwater corrosion, biofouling from barnacles, and intense storm surges demand specialised alloys and frequent underwater maintenance. Marine engineer Dr. Hannah Cho argues that standardised modular turbine blades could cut manufacturing expenses by thirty percent within a decade. Meanwhile, economist Professor David Miller cautions that government subsidies remain essential until grid connection cables become cheaper.
+
+Paragraph D: Environmental researchers hold mixed views on tidal installations. Ecologist Dr. Priya Nair warns that barrages can alter sediment patterns and disrupt migrating fish species if fish-friendly passages are omitted. However, field monitoring at Scotland’s MeyGen underwater turbine array suggests that slow-rotating blades pose minimal collision risk to marine mammals, and the concrete foundations even act as artificial reefs supporting crabs and small fish.
+
+[GROUP]
+TYPE: Matching Headings
+INSTRUCTION: Choose the correct heading for Paragraphs A–D from the list of headings below.
+LEGEND: i. Engineering designs for capturing tidal motion
+LEGEND: ii. Ecological concerns and unexpected seabed benefits
+LEGEND: iii. Why tidal power is more reliable than weather-dependent renewables
+LEGEND: iv. Financial and maintenance barriers to wider deployment
+LEGEND: v. Historical shipping routes across northern estuaries
+Q: Paragraph A | A: iii | E: Đoạn A nhấn mạnh tính dự đoán chính xác hàng thập kỷ của thủy triều so với gió và mặt trời.
+Q: Paragraph B | A: i | E: Đoạn B mô tả hai công nghệ chính là tidal barrages và underwater tidal stream turbines.
+Q: Paragraph C | A: iv | E: Đoạn C phân tích chi phí đầu tư, ăn mòn nước mặn và bảo trì dưới nước.
+Q: Paragraph D | A: ii | E: Đoạn D nêu lo ngại sinh thái về cá di cư đồng thời chỉ ra lợi ích rạn nhân tạo.
+
+[GROUP]
+TYPE: True - False - Not Given
+INSTRUCTION: Do the following statements agree with the information given in the passage? Choose TRUE, FALSE, or NOT GIVEN.
+Q: Tidal cycles can be predicted accurately many years ahead of time. | A: TRUE | E: Đoạn A: "tidal cycles can be calculated accurately decades in advance."
+Q: Tidal stream turbines completely block estuaries in the same way as tidal barrages. | A: FALSE | E: Đoạn B nói tidal stream turbines hoạt động "without blocking the entire waterway".
+Q: Scotland’s MeyGen project generates enough electricity to power half of Europe. | A: NOT GIVEN | E: Đoạn D chỉ nhắc tới giám sát môi trường tại MeyGen, không đề cập sản lượng điện cho châu Âu.
+
+[GROUP]
+TYPE: Yes - No - Not Given
+INSTRUCTION: Do the following statements agree with the views of the writer in the passage? Choose YES, NO, or NOT GIVEN.
+Q: Predictability is a key advantage that makes tidal power useful alongside other renewables. | A: YES | E: Đoạn A khẳng định "This remarkable predictability makes tidal energy an attractive complement".
+Q: All environmental researchers completely oppose every form of tidal power. | A: NO | E: Đoạn D nêu rõ các nhà nghiên cứu có "mixed views" (quan điểm đa chiều) và ghi nhận kết quả tích cực ở MeyGen.
+
+[GROUP]
+TYPE: Multiple Choice (One Answer)
+INSTRUCTION: Choose the correct letter, A, B, C, or D.
+Q: How does a tidal barrage generate electricity? | OPTS: A. By burning marine biomass collected near estuaries; B. By trapping high-tide water and releasing it through turbines as the tide drops; C. By using floating solar mirrors on calm ocean surfaces; D. By pumping freshwater into underground reservoirs | A: B | E: Đoạn B mô tả nước được giữ lại trong hồ chứa khi triều lên và xả qua tua-bin khi triều rút.
+
+[GROUP]
+TYPE: Matching Information
+INSTRUCTION: Which paragraph (A–D) contains the following information?
+LEGEND: A. Paragraph A
+LEGEND: B. Paragraph B
+LEGEND: C. Paragraph C
+LEGEND: D. Paragraph D
+Q: A reference to sea creatures living around the concrete bases of underwater turbines | A: D | E: Cuối đoạn D: "concrete foundations even act as artificial reefs supporting crabs and small fish."
+Q: Mention of biological build-up caused by barnacles on underwater machinery | A: C | E: Đoạn C: "Saltwater corrosion, biofouling from barnacles..."
+
+[GROUP]
+TYPE: Matching Features
+INSTRUCTION: Match each statement with the correct expert (A, B, or C).
+LEGEND: A. Dr. Hannah Cho
+LEGEND: B. Professor David Miller
+LEGEND: C. Dr. Priya Nair
+Q: Modular standardised components could lower production costs by nearly a third. | A: A | E: Đoạn C: Dr. Hannah Cho đề xuất lưỡi tua-bin mô-đun giúp giảm 30% chi phí.
+Q: Barrages may negatively affect migratory fish unless safe passages are included. | A: C | E: Đoạn D: Dr. Priya Nair cảnh báo về cá di cư.
+Q: State financial support is still needed while subsea grid cables remain costly. | A: B | E: Đoạn C: Professor David Miller nhấn mạnh vai trò trợ cấp chính phủ.
+
+[GROUP]
+TYPE: Multiple Choice (Many Answers)
+INSTRUCTION: Choose TWO letters, A–E.
+Q: Which TWO challenges of operating tidal machinery in the ocean are mentioned in Paragraph C? | OPTS: A. Damage from salty seawater corrosion; B. Lack of moonlight during winter months; C. Accumulation of barnacles on equipment; D. Shortage of coastal wind speeds; E. Prohibition of underwater cables | A: A,C | E: Đoạn C nhắc rõ "Saltwater corrosion" và "biofouling from barnacles".
+
+[GROUP]
+TYPE: Map, Diagram Label
+INSTRUCTION: Label the tidal barrage diagram notes below. Write ONE WORD ONLY from Paragraph B.
+Q: Rising tide pushes seawater through ________ gates into the holding basin. | A: sluice | E: Đoạn B: "seawater flows through sluice gates into a basin."
+Q: Receding water spins hydroelectric ________ to produce power. | A: turbines | E: Đoạn B: "released through hydroelectric turbines."
+
+[GROUP]
+TYPE: Gap Filling
+INSTRUCTION: Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.
+Q: Underwater tidal stream turbines are fixed firmly to the ________ to capture current energy. | A: seabed | E: Đoạn B: "anchored to the seabed".
+Q: Concrete bases at the MeyGen array function as artificial ________ for marine wildlife. | A: reefs | E: Đoạn D: "act as artificial reefs supporting crabs and small fish."
+
+[GROUP]
+TYPE: Other Types
+INSTRUCTION: Answer the short-answer question below. Write ONE WORD ONLY from Paragraph C.
+Q: What type of specialised metal mixtures are needed to resist harsh ocean conditions? | A: alloys | E: Đoạn C: "demand specialised alloys and frequent underwater maintenance."

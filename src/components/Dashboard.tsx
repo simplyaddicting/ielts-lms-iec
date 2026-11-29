@@ -12,20 +12,33 @@ import {
   Sparkles,
   TrendingUp,
   X,
-  CheckCircle2
+  CheckCircle2,
+  Clock,
+  Trash2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { NavSection, SkillType, UserGoals } from '../types';
+import { NavSection, SkillType, UserGoals, InProgressAttempt } from '../types';
+import { requestExamFullscreen } from '../hooks/useExamProctoring';
 
 interface DashboardProps {
   onNavigate: (section: NavSection, videoId?: string) => void;
+  onResumeAttempt: (attempt: InProgressAttempt) => void;
 }
 
 type ChartFilter = 'all' | SkillType;
 
-export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
-  const { goals, streakDays, scoreHistory, watchedVideoIds, videoLessons, updateGoals } = useApp();
+export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttempt }) => {
+  const {
+    goals,
+    streakDays,
+    scoreHistory,
+    watchedVideoIds,
+    videoLessons,
+    inProgressAttempts,
+    removeInProgressAttempt,
+    updateGoals
+  } = useApp();
   const { user } = useAuth();
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [chartFilter, setChartFilter] = useState<ChartFilter>('all');
@@ -138,6 +151,65 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           Thiết lập mục tiêu & ngày thi
         </button>
       </div>
+
+      {/* In-Progress Exam Banner (Bài thi đang làm dở) */}
+      {inProgressAttempts.length > 0 && (
+        <div className="rounded-2xl bg-gradient-to-r from-accent-50 via-amber-50 to-brand-50 border-2 border-accent-300/80 p-4 sm:p-5 shadow-soft space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-brand-950">
+              <Clock className="w-5 h-5 text-accent-600" />
+              Bạn có {inProgressAttempts.length} bài thi đang làm dở
+            </div>
+            <span className="text-[11px] font-bold text-accent-700 bg-white px-2.5 py-0.5 rounded-full border border-accent-200">
+              Tự động lưu tiến độ
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {inProgressAttempts.map((att) => {
+              const mins = Math.floor(att.secondsLeft / 60);
+              const secs = att.secondsLeft % 60;
+              const timeStr =
+                att.config.durationMinutes === 0
+                  ? 'Không giới hạn'
+                  : `Còn ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+              return (
+                <div
+                  key={att.id}
+                  className="rounded-xl bg-white border border-accent-200/80 p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                        {att.skill}
+                      </span>
+                      <span className="text-[11px] font-semibold text-accent-600">{timeStr}</span>
+                    </div>
+                    <div className="text-xs font-bold text-brand-950 truncate">{att.examTitle}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => {
+                        requestExamFullscreen();
+                        onResumeAttempt(att);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Tiếp tục <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => removeInProgressAttempt(att.id)}
+                      title="Xóa bài làm dở"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 3 Main Summary Cards (Goal, Exam Date, Streak) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

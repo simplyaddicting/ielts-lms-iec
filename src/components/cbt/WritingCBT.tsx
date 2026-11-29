@@ -3,19 +3,24 @@ import {
   ArrowLeft,
   Clock,
   Send,
-  Lightbulb,
   BookOpenCheck,
   CheckCircle2,
   Sparkles,
-  RotateCcw
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+  ShieldAlert
 } from 'lucide-react';
-import { WritingExam, CBTConfig } from '../../types';
+import { WritingExam, CBTConfig, InProgressAttempt } from '../../types';
 import { WritingChart } from './WritingChart';
 import { useApp } from '../../context/AppContext';
+import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
+import { ProctoringWarningModal } from './ProctoringWarningModal';
 
 interface WritingCBTProps {
   exam: WritingExam;
   config: CBTConfig;
+  initialDraft?: InProgressAttempt;
   onExit: () => void;
 }
 
@@ -25,15 +30,25 @@ function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
-export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) => {
-  const { addScoreRecord } = useApp();
-  const [activeTaskIdx, setActiveTaskIdx] = useState(0);
-  const [essays, setEssays] = useState<Record<number, string>>({});
-  const [showHints, setShowHints] = useState(false);
+export const WritingCBT: React.FC<WritingCBTProps> = ({
+  exam,
+  config,
+  initialDraft,
+  onExit
+}) => {
+  const { addScoreRecord, saveInProgressAttempt, removeInProgressAttempt } = useApp();
+  const draftId = `writing:${exam.id}`;
+  const [activeTaskIdx, setActiveTaskIdx] = useState(initialDraft?.activePartIdx || 0);
+  const [essays, setEssays] = useState<Record<number, string>>(initialDraft?.essays || {});
   const [showSample, setShowSample] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(
-    config.durationMinutes > 0 ? config.durationMinutes * 60 : 0
+    initialDraft
+      ? initialDraft.secondsLeft
+      : config.durationMinutes > 0
+      ? config.durationMinutes * 60
+      : 0
   );
 
   const currentTask = exam.tasks[activeTaskIdx];
@@ -56,10 +71,12 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted, config.durationMinutes]);
 
-  const handleSubmit = () => {
+  const handleSubmit = (reason?: string) => {
     if (submitted) return;
     setSubmitted(true);
     setShowSample(true);
+    if (reason) setAutoSubmitNotice(reason);
+    removeInProgressAttempt(draftId);
     const totalWords = exam.tasks.reduce(
       (sum, t) => sum + countWords(essays[t.taskNumber] || ''),
       0
@@ -77,6 +94,31 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
     });
   };
 
+  const handleSaveAndExit = () => {
+    const hasContent = Object.values(essays).some((t) => t.trim().length > 0);
+    if (!submitted && hasContent) {
+      saveInProgressAttempt({
+        id: draftId,
+        skill: 'writing',
+        examId: exam.id,
+        examTitle: exam.title,
+        config,
+        essays,
+        secondsLeft,
+        activePartIdx: activeTaskIdx,
+        updatedAt: new Date().toISOString()
+      });
+    }
+    exitExamFullscreen();
+    onExit();
+  };
+
+  const proctoring = useExamProctoring({
+    enabled: config.mode === 'mock' && !submitted,
+    maxLeaves: 2,
+    onAutoSubmit: (reason) => handleSubmit(reason)
+  });
+
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -89,10 +131,10 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={onExit}
+            onClick={handleSaveAndExit}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           >
-            <ArrowLeft className="w-4 h-4" /> Thoát
+            <ArrowLeft className="w-4 h-4" /> {!submitted ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
@@ -102,27 +144,31 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
-          <Clock className="w-4 h-4 text-accent-500" />
-          {config.durationMinutes === 0 ? 'Không giới hạn' : `${formatTime(secondsLeft)} còn lại`}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
+            <Clock className="w-4 h-4 text-accent-500" />
+            {config.durationMinutes === 0 ? 'Không giới hạn' : `${formatTime(secondsLeft)} còn lại`}
+          </div>
+          {config.mode === 'mock' && !submitted && (
+            <span className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              proctoring.leaveCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+            }`}>
+              <ShieldAlert className="w-3.5 h-3.5" /> Rời màn hình: {proctoring.leaveCount}/{proctoring.maxLeaves}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
-          {config.showHints && !submitted && (
-            <button
-              onClick={() => setShowHints(!showHints)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-                showHints
-                  ? 'bg-amber-100 border-amber-400 text-amber-900'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Lightbulb className="w-3.5 h-3.5" /> Gợi ý dàn ý
-            </button>
-          )}
+          <button
+            onClick={proctoring.toggleFullscreen}
+            title={proctoring.isFullscreen ? 'Thu nhỏ màn hình' : 'Bật toàn màn hình'}
+            className="hidden sm:inline-flex p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+          >
+            {proctoring.isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           {!submitted ? (
             <button
-              onClick={handleSubmit}
+              onClick={() => handleSubmit()}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
@@ -131,6 +177,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
             <button
               onClick={() => {
                 setSubmitted(false);
+                setAutoSubmitNotice('');
                 setShowSample(false);
                 setSecondsLeft(config.durationMinutes * 60);
               }}
@@ -141,6 +188,19 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
           )}
         </div>
       </header>
+
+      <ProctoringWarningModal
+        open={proctoring.warningOpen}
+        leaveCount={proctoring.leaveCount}
+        maxLeaves={proctoring.maxLeaves}
+        onReturn={proctoring.dismissWarning}
+      />
+
+      {autoSubmitNotice && (
+        <div className="bg-rose-600 text-white px-6 py-2 text-xs font-bold text-center shrink-0">
+          {autoSubmitNotice}
+        </div>
+      )}
 
       {/* Split Screen */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
@@ -173,31 +233,6 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({ exam, config, onExit }) 
                 alt={currentTask.promptTitle}
                 className="w-full max-h-80 object-contain rounded-xl"
               />
-            </div>
-          )}
-
-          {/* Practice Hints */}
-          {showHints && config.showHints && (
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 space-y-3">
-              <div className="font-bold text-sm text-amber-900 flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-amber-600" />
-                Gợi ý dàn ý & Từ vựng ghi điểm
-              </div>
-              <ul className="space-y-1.5 text-xs text-amber-950 list-disc pl-4">
-                {currentTask.hints.outline.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-              <div className="pt-2 border-t border-amber-200/80">
-                <div className="text-xs font-bold text-amber-900 mb-1.5">Cụm từ học thuật gợi ý:</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {currentTask.hints.usefulVocab.map((v) => (
-                    <span key={v} className="px-2.5 py-1 rounded-md bg-white border border-amber-200 text-[11px] font-semibold text-amber-900">
-                      {v}
-                    </span>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
 

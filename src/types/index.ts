@@ -36,8 +36,21 @@ export type ExamMode = 'practice' | 'mock';
 export interface CBTConfig {
   mode: ExamMode;
   durationMinutes: number; // 0 = unlimited in practice mode
-  showHints: boolean;
+  showHints?: boolean;
   shuffleQuestions?: boolean;
+}
+
+export interface InProgressAttempt {
+  id: string; // `${skill}:${examId}`
+  skill: SkillType;
+  examId: string;
+  examTitle: string;
+  config: CBTConfig;
+  answers?: Record<number, string>;
+  essays?: Record<number, string>;
+  secondsLeft: number;
+  activePartIdx: number;
+  updatedAt: string;
 }
 
 // --- READING ---
