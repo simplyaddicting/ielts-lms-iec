@@ -1,0 +1,11 @@
+Word,POS,IPA,MeaningVi,Example
+Resilient,ADJ.,/rɪˈzɪl.jənt/,Kiên cường / có khả năng phục hồi nhanh,Coastal cities must build resilient infrastructure against rising tides.
+Alleviate,VERB,/əˈliː.vi.eɪt/,Làm dịu bớt / giảm nhẹ (khó khăn / tắc nghẽn),Expanding metro lines can significantly alleviate urban traffic congestion.
+Disparity,NOUN,/dɪˈspær.ə.ti/,Sự chênh lệch / bất bình đẳng,Targeted scholarships help narrow the educational disparity between regions.
+Pragmatic,ADJ.,/præɡˈmæt.ɪk/,Thực tế / thiết thực,Governments need a pragmatic balance between economic growth and conservation.
+Incentive,NOUN,/ɪnˈsen.tɪv/,Sự khuyến khích / ưu đãi,Tax incentives encourage homeowners to install rooftop solar panels.
+Proliferate,VERB,/prəˈlɪf.ə.reɪt/,Gia tăng nhanh chóng / sinh sôi mạnh,Online learning platforms have proliferated over the past decade.
+Scarcity,NOUN,/ˈskeə.sə.ti/,Sự khan hiếm,Freshwater scarcity is becoming a major challenge in arid climates.
+Detrimental,ADJ.,/ˌdet.rɪˈmen.təl/,Có hại / gây bất lợi,Prolonged exposure to loud urban noise has a detrimental effect on sleep.
+Viable,ADJ.,/ˈvaɪ.ə.bəl/,Khả thi / có thể thực hiện hiệu quả,Public transit is only a viable alternative when trains run punctually.
+Advocate,VERB,/ˈæd.və.keɪt/,Ủng hộ / đề xuất công khai,Many nutritionists advocate reducing processed sugar in school lunches.

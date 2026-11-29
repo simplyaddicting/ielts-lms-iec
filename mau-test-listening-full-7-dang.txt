@@ -1,0 +1,56 @@
+TITLE: [Test 7 Dạng] Eco-Park Visitor Centre & Guided Tour
+PART: Part 2
+
+[TRANSCRIPT]
+Guide: Welcome everyone to the Greenvale Eco-Park Visitor Centre. Before we walk outside, let me share a few essential details. The park opens daily at eight thirty in the morning, and guided shuttle buses depart every twenty minutes from the main plaza.
+Guide: If you look at the park map on your leaflet, the Solar Pavilion is directly opposite the Main Gate, while the Butterfly Conservatory is located beside the North Pond.
+Guide: Please note that we have recently redesigned our weekend workshops. The Photography Walk is led by Clara Bennett, who focuses on wildlife lighting. The Composting Workshop is run by Marcus Reid, and the Herb Gardening session is hosted by Lin Tran.
+Guide: Regarding safety and sustainability, visitors are reminded of two key rules: first, stay strictly on the timber boardwalks so we protect rare wetland plants; second, carry out all food packaging because the park operates as a zero-waste reserve.
+Guide: For families asking about lunch, the Riverside Café serves hot soup and sandwiches, whereas the Oak Terrace is a shaded picnic zone for visitors who bring their own food. Finally, emergency first-aid kits are stored behind the Information Desk, and the admission ticket costs twelve pounds for adults.
+
+[GROUP]
+TYPE: Gap Filling
+INSTRUCTION: Complete the visitor notes below. Write ONE WORD AND/OR A NUMBER for each answer.
+Q: Daily opening time: ________ a.m. | A: 8:30 | E: Hướng dẫn viên nói "opens daily at eight thirty in the morning".
+Q: Guided shuttle buses leave every ________ minutes. | A: 20 | E: "guided shuttle buses depart every twenty minutes".
+Q: Adult admission ticket price: £________ | A: 12 | E: Cuối đoạn: "admission ticket costs twelve pounds for adults".
+
+[GROUP]
+TYPE: Map, Diagram Label
+INSTRUCTION: Label the eco-park map notes below. Write ONE WORD ONLY from the recording.
+Q: The Solar Pavilion sits directly opposite the Main ________. | A: Gate | E: "the Solar Pavilion is directly opposite the Main Gate".
+Q: The Butterfly Conservatory is situated beside the North ________. | A: Pond | E: "located beside the North Pond".
+
+[GROUP]
+TYPE: Multiple Choice (One Answer)
+INSTRUCTION: Choose the correct letter, A, B, or C.
+Q: Where should visitors go if they brought their own picnic lunch? | OPTS: A. The Solar Pavilion; B. The Riverside Café; C. The Oak Terrace | A: C | E: "the Oak Terrace is a shaded picnic zone for visitors who bring their own food".
+
+[GROUP]
+TYPE: Matching Information
+INSTRUCTION: Match each facility (A, B, or C) with its correct description below.
+LEGEND: A. Riverside Café
+LEGEND: B. Oak Terrace
+LEGEND: C. Information Desk
+Q: Where emergency medical supplies are kept | A: C | E: "emergency first-aid kits are stored behind the Information Desk".
+Q: Where visitors can purchase warm meals | A: A | E: "the Riverside Café serves hot soup and sandwiches".
+
+[GROUP]
+TYPE: Multiple Choice (Many Answers)
+INSTRUCTION: Choose TWO letters, A–E.
+Q: Which TWO park rules are emphasised by the guide? | OPTS: A. Stay on the timber boardwalks; B. Feed the birds near the pond; C. Take all food packaging back with you; D. Park bicycles inside the conservatory; E. Book the shuttle bus two days ahead | A: A,C | E: Hai quy định được nhấn mạnh là đi đúng lối gỗ (boardwalks) và mang rác bao bì về (zero-waste).
+
+[GROUP]
+TYPE: Matching
+INSTRUCTION: Match each weekend workshop with the correct instructor (A, B, or C).
+LEGEND: A. Clara Bennett
+LEGEND: B. Marcus Reid
+LEGEND: C. Lin Tran
+Q: Photography Walk | A: A | E: "The Photography Walk is led by Clara Bennett".
+Q: Composting Workshop | A: B | E: "The Composting Workshop is run by Marcus Reid".
+Q: Herb Gardening | A: C | E: "the Herb Gardening session is hosted by Lin Tran".
+
+[GROUP]
+TYPE: Other Types
+INSTRUCTION: Answer the short-answer question below. Write NO MORE THAN TWO WORDS.
+Q: What type of reserve does Greenvale Eco-Park operate as? | A: zero-waste | E: "because the park operates as a zero-waste reserve".
