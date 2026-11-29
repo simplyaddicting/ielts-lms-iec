@@ -16,10 +16,24 @@ import { AdminCMS } from './components/AdminCMS';
 import { AuthModal } from './components/AuthModal';
 import { NavSection, SkillType, CBTConfig } from './types';
 
+const SECTION_ORDER: Record<NavSection, number> = {
+  dashboard: 0,
+  reading: 1,
+  listening: 2,
+  writing: 3,
+  review: 4,
+  vocabulary: 4,
+  paraphrase: 5,
+  dictation: 6,
+  videos: 7,
+  admin: 8
+};
+
 function AppShell() {
   const { user } = useAuth();
   const { readingExams, listeningExams, writingExams } = useApp();
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
@@ -31,7 +45,12 @@ function AppShell() {
   } | null>(null);
 
   const handleNavigate = (section: NavSection, videoId?: string) => {
-    setActiveSection(section);
+    if (section !== activeSection) {
+      const currIdx = SECTION_ORDER[activeSection] ?? 0;
+      const nextIdx = SECTION_ORDER[section] ?? 0;
+      setSlideDir(nextIdx >= currIdx ? 'up' : 'down');
+      setActiveSection(section);
+    }
     if (videoId) setPendingVideoId(videoId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -119,30 +138,35 @@ function AppShell() {
           </div>
         </header>
 
-        {/* Main Workspace */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1400px] w-full mx-auto">
-          {activeSection === 'dashboard' && <Dashboard onNavigate={handleNavigate} />}
-          {activeSection === 'reading' && (
-            <SkillLibrary skill="reading" onStartExam={handleStartExam} />
-          )}
-          {activeSection === 'listening' && (
-            <SkillLibrary skill="listening" onStartExam={handleStartExam} />
-          )}
-          {activeSection === 'writing' && (
-            <SkillLibrary skill="writing" onStartExam={handleStartExam} />
-          )}
-          {(activeSection === 'vocabulary' || activeSection === 'review') && (
-            <VocabularyPractice />
-          )}
-          {activeSection === 'paraphrase' && <ParaphrasePractice />}
-          {activeSection === 'dictation' && <DictationPractice />}
-          {activeSection === 'videos' && (
-            <VideoTutorials
-              initialVideoId={pendingVideoId}
-              onClearInitialVideo={() => setPendingVideoId(null)}
-            />
-          )}
-          {activeSection === 'admin' && <AdminCMS />}
+        {/* Main Workspace with TikTok-style vertical slide animation */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1400px] w-full mx-auto overflow-x-hidden">
+          <div
+            key={activeSection}
+            className={slideDir === 'up' ? 'animate-tiktok-up' : 'animate-tiktok-down'}
+          >
+            {activeSection === 'dashboard' && <Dashboard onNavigate={handleNavigate} />}
+            {activeSection === 'reading' && (
+              <SkillLibrary skill="reading" onStartExam={handleStartExam} />
+            )}
+            {activeSection === 'listening' && (
+              <SkillLibrary skill="listening" onStartExam={handleStartExam} />
+            )}
+            {activeSection === 'writing' && (
+              <SkillLibrary skill="writing" onStartExam={handleStartExam} />
+            )}
+            {(activeSection === 'vocabulary' || activeSection === 'review') && (
+              <VocabularyPractice />
+            )}
+            {activeSection === 'paraphrase' && <ParaphrasePractice />}
+            {activeSection === 'dictation' && <DictationPractice />}
+            {activeSection === 'videos' && (
+              <VideoTutorials
+                initialVideoId={pendingVideoId}
+                onClearInitialVideo={() => setPendingVideoId(null)}
+              />
+            )}
+            {activeSection === 'admin' && <AdminCMS />}
+          </div>
         </main>
       </div>
 

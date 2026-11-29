@@ -115,8 +115,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </button>
 
-          {skillsOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
+          <div
+            className={`grid transition-all duration-300 ease-out ${
+              skillsOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
               {[
                 { id: 'reading' as NavSection, label: 'Reading', icon: BookOpen },
                 { id: 'listening' as NavSection, label: 'Listening', icon: Headphones },
@@ -128,10 +132,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
                       active
-                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold'
-                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
+                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold translate-x-1'
+                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -140,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
 
         {/* Ôn tập */}
@@ -164,8 +168,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </button>
 
-          {reviewOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
+          <div
+            className={`grid transition-all duration-300 ease-out ${
+              reviewOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
               {[
                 { id: 'vocabulary' as NavSection, label: 'Từ vựng', icon: BookOpen },
                 { id: 'paraphrase' as NavSection, label: 'Paraphrase', icon: Repeat2 },
@@ -177,10 +185,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
                       active
-                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold'
-                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
+                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold translate-x-1'
+                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -189,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
 
         {/* Video hướng dẫn */}
