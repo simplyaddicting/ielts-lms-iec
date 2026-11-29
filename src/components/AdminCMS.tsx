@@ -33,6 +33,17 @@ import {
   VideoCategory
 } from '../types';
 import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder';
+import {
+  downloadTextFile,
+  READING_TEMPLATE,
+  LISTENING_TEMPLATE,
+  VOCAB_CSV_TEMPLATE,
+  DICTATION_TEMPLATE,
+  parseReadingImportText,
+  parseListeningImportText,
+  parseVocabCsv,
+  parseDictationImportText
+} from '../utils/bulkImport';
 
 export const AdminCMS: React.FC = () => {
   const { user, isCloudMode } = useAuth();
@@ -694,7 +705,41 @@ export const AdminCMS: React.FC = () => {
             onSubmit={handleSaveReading}
             className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
           >
-            <h2 className="font-extrabold text-base text-brand-950">Thêm đề Reading mới</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">Thêm đề Reading mới</h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadTextFile('mau-de-reading.txt', READING_TEMPLATE)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu (.txt)
+                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
+                  <FileUp className="w-3.5 h-3.5" /> Nhập từ file
+                  <input
+                    type="file"
+                    accept=".txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const parsed = parseReadingImportText(String(reader.result));
+                        if (parsed.title) setRTitle(parsed.title);
+                        if (parsed.passageLabel) setRPassage(parsed.passageLabel);
+                        if (parsed.paragraphsText) setRParagraphs(parsed.paragraphsText);
+                        if (parsed.groups.length > 0) setRGroups(parsed.groups);
+                        notify(`Đã nhập xong ${parsed.groups.length} nhóm câu hỏi Reading từ file!`);
+                      };
+                      reader.readAsText(f, 'UTF-8');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tên bài đọc</label>
@@ -799,7 +844,41 @@ export const AdminCMS: React.FC = () => {
             onSubmit={handleSaveListening}
             className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
           >
-            <h2 className="font-extrabold text-base text-brand-950">Thêm đề Listening mới (Hỗ trợ file MP3)</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">Thêm đề Listening mới (Hỗ trợ file MP3)</h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadTextFile('mau-de-listening.txt', LISTENING_TEMPLATE)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu (.txt)
+                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
+                  <FileUp className="w-3.5 h-3.5" /> Nhập từ file
+                  <input
+                    type="file"
+                    accept=".txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const parsed = parseListeningImportText(String(reader.result));
+                        if (parsed.title) setLTitle(parsed.title);
+                        if (parsed.partLabel) setLPartLabel(parsed.partLabel);
+                        if (parsed.transcriptText) setLTranscriptText(parsed.transcriptText);
+                        if (parsed.groups.length > 0) setLGroups(parsed.groups);
+                        notify(`Đã nhập xong ${parsed.groups.length} nhóm câu hỏi Listening từ file!`);
+                      };
+                      reader.readAsText(f, 'UTF-8');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tiêu đề bài nghe</label>
@@ -1052,7 +1131,42 @@ export const AdminCMS: React.FC = () => {
       {activeTab === 'vocabulary' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveVocab} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
-            <h2 className="font-extrabold text-base text-brand-950">Thêm chủ đề Từ vựng Flashcard mới</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">Thêm chủ đề Từ vựng Flashcard mới</h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadTextFile('mau-tu-vung.csv', VOCAB_CSV_TEMPLATE, true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu Excel (.csv)
+                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
+                  <FileUp className="w-3.5 h-3.5" /> Nhập CSV
+                  <input
+                    type="file"
+                    accept=".csv,.txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const cards = parseVocabCsv(String(reader.result));
+                        if (cards.length > 0) {
+                          setVCards((prev) => [...prev, ...cards]);
+                          notify(`Đã nhập thành công ${cards.length} thẻ từ vựng từ file!`);
+                        } else {
+                          notify('Không đọc được từ nào — vui lòng kiểm tra đúng định dạng file mẫu CSV.');
+                        }
+                      };
+                      reader.readAsText(f, 'UTF-8');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 value={vTopicTitle}
@@ -1130,7 +1244,44 @@ export const AdminCMS: React.FC = () => {
       {activeTab === 'dictation' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveDictation} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
-            <h2 className="font-extrabold text-base text-brand-950">Thêm bài Nghe chép chính tả đục lỗ</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">Thêm bài Nghe chép chính tả đục lỗ</h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadTextFile('mau-nghe-chinh-ta.txt', DICTATION_TEMPLATE)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu (.txt)
+                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
+                  <FileUp className="w-3.5 h-3.5" /> Nhập từ file
+                  <input
+                    type="file"
+                    accept=".txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const parsed = parseDictationImportText(String(reader.result));
+                        if (parsed.title) setDTitle(parsed.title);
+                        if (parsed.level) setDLevel(parsed.level);
+                        if (parsed.sentences.length > 0) {
+                          setDSentences((prev) => [...prev, ...parsed.sentences]);
+                          notify(`Đã nhập thành công ${parsed.sentences.length} câu nghe chính tả!`);
+                        } else {
+                          notify('Chưa thấy câu hợp lệ — nhớ bọc từ đục lỗ trong dấu [từ].');
+                        }
+                      };
+                      reader.readAsText(f, 'UTF-8');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input value={dTitle} onChange={(e) => setDTitle(e.target.value)} placeholder="Tên chủ đề (VD: Airport Announcements)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" required />
               <input value={dLevel} onChange={(e) => setDLevel(e.target.value)} placeholder="Trình độ (Band 6.0 – 7.0)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
