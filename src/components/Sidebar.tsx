@@ -41,6 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { user, signOut } = useAuth();
   const [skillsOpen, setSkillsOpen] = useState(true);
   const [reviewOpen, setReviewOpen] = useState(true);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const handleNav = (section: NavSection) => {
     onSelect(section);
@@ -266,7 +267,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
             <button
-              onClick={signOut}
+              onClick={() => setLogoutConfirmOpen(true)}
               title="Đăng xuất"
               className="p-1.5 rounded-lg text-slate-400 hover:bg-white hover:text-rose-600 transition-colors"
             >
@@ -299,6 +300,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
           />
           <div className="relative z-10 h-full">{content}</div>
+        </div>
+      )}
+
+      {/* Confirm Logout Popup */}
+      {logoutConfirmOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-brand-100 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <LogOut className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-brand-950">
+                Bạn muốn đăng xuất tài khoản?
+              </h3>
+              {user && (
+                <p className="text-xs text-slate-500 mt-1">
+                  Đang đăng nhập với <strong>{user.email}</strong>
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={async () => {
+                  setLogoutConfirmOpen(false);
+                  onCloseMobile();
+                  await signOut();
+                }}
+                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm"
+              >
+                Đăng xuất
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
