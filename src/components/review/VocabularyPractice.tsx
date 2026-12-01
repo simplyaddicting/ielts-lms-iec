@@ -227,10 +227,10 @@ export const VocabularyPractice: React.FC = () => {
                   {card.word}
                 </h3>
                 <div className="flex items-center gap-2.5 text-brand-200 text-sm">
-                  <span>{card.ipa}</span>
+                  {card.ipa && <span>{card.ipa}</span>}
                   <button
                     onClick={(e) => speakWord(card.word, e)}
-                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-accent-500 flex items-center justify-center transition-colors"
+                    className="w-9 h-9 rounded-full bg-white/15 hover:bg-accent-500 flex items-center justify-center transition-colors"
                     title="Nghe phát âm"
                   >
                     <Volume2 className="w-4 h-4 text-white" />
@@ -242,36 +242,80 @@ export const VocabularyPractice: React.FC = () => {
               </div>
 
               {/* Back Face */}
-              <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-white border-2 border-brand-200 p-7 flex flex-col justify-between shadow-card">
+              <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-white border-2 border-brand-200 p-6 sm:p-7 flex flex-col justify-between overflow-y-auto shadow-card">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-lg font-extrabold text-brand-900">{card.word}</span>
-                    <span className="text-xs font-bold text-accent-600 bg-accent-50 px-2.5 py-0.5 rounded-full">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-base sm:text-lg font-extrabold text-brand-900 leading-tight">{card.word}</span>
+                    <span className="text-[11px] font-bold text-accent-600 bg-accent-50 px-2.5 py-0.5 rounded-full shrink-0">
                       {card.pos}
                     </span>
                   </div>
-                  <div className="text-base font-bold text-brand-700 mb-2">{card.meaningVi}</div>
-                  <p className="text-xs text-slate-500 italic mb-3">{card.definitionEn}</p>
-                  <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3 text-xs text-slate-700 mb-3">
-                    <span className="font-bold text-brand-800">Ví dụ: </span>
-                    {card.example}
-                  </div>
+                  <div className="text-sm sm:text-base font-bold text-brand-700 mb-1.5">{card.meaningVi}</div>
+                  {card.definitionEn && card.definitionEn !== card.meaningVi && (
+                    <p className="text-xs text-slate-500 italic mb-2.5">{card.definitionEn}</p>
+                  )}
+                  {card.example && (
+                    <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-2.5 text-xs text-slate-700 mb-2.5">
+                      <span className="font-bold text-brand-800">Ví dụ: </span>
+                      {card.example}
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <div className="text-[11px] font-bold text-slate-400 uppercase mb-1.5">
-                    Collocations hay dùng
+
+                {card.synonyms || card.antonyms ? (
+                  <div className="space-y-2 pt-1">
+                    {card.synonyms && card.synonyms.length > 0 && (
+                      <div>
+                        <div className="text-[10px] font-extrabold text-emerald-700 uppercase mb-1">
+                          Từ đồng nghĩa (Synonyms)
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {card.synonyms.map((syn) => (
+                            <span
+                              key={syn}
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            >
+                              {syn}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {card.antonyms && card.antonyms.length > 0 && (
+                      <div>
+                        <div className="text-[10px] font-extrabold text-rose-700 uppercase mb-1">
+                          Từ trái nghĩa (Antonyms)
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {card.antonyms.map((ant) => (
+                            <span
+                              key={ant}
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200"
+                            >
+                              {ant}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {card.collocations.map((col) => (
-                      <span
-                        key={col}
-                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-accent-50 text-accent-700 border border-accent-200/70"
-                      >
-                        {col}
-                      </span>
-                    ))}
+                ) : (
+                  <div>
+                    <div className="text-[11px] font-bold text-slate-400 uppercase mb-1.5">
+                      Collocations hay dùng
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {card.collocations.map((col) => (
+                        <span
+                          key={col}
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-accent-50 text-accent-700 border border-accent-200/70"
+                        >
+                          {col}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </div>

@@ -235,6 +235,8 @@ export interface VocabCard {
   definitionEn: string;
   example: string;
   collocations: string[];
+  synonyms?: string[];
+  antonyms?: string[];
   bandLevel: string;
 }
 

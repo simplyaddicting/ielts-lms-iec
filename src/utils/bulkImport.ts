@@ -249,47 +249,106 @@ function splitCsvLine(line: string, sep: string): string[] {
   return result;
 }
 
-export function parseVocabCsv(raw: string): {
+export interface ParsedVocabCard {
   word: string;
   pos: string;
   ipa: string;
   meaningVi: string;
+  definitionEn?: string;
   example: string;
-}[] {
+  synonyms?: string[];
+  antonyms?: string[];
+}
+
+export function parseVocabCsv(raw: string): ParsedVocabCard[] {
   const lines = raw
     .replace(/^\uFEFF/, '')
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const cards: { word: string; pos: string; ipa: string; meaningVi: string; example: string }[] = [];
+  const cards: ParsedVocabCard[] = [];
+  let isCenterSheetFormat = false;
+
+  const hasVietnamese = (s: string) =>
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s);
 
   lines.forEach((line, idx) => {
-    // Skip header row if present
-    if (idx === 0 && /^(word|từ|vocabulary)\s*[\t,;|]/i.test(line)) return;
-    // Support Tab (direct copy-paste from Google Sheets / Excel), pipe, semicolon, or comma
     const sep = line.includes('\t')
       ? '\t'
       : line.includes('|')
       ? '|'
-      : line.includes(';')
+      : line.includes(';') && !line.includes(',')
       ? ';'
       : ',';
     const cols = splitCsvLine(line, sep);
-    if (cols.length >= 4 && cols[0] && cols[3]) {
+
+    // Detect header row & format
+    if (idx === 0) {
+      const joined = cols.join(' ').toLowerCase();
+      if (joined.includes('định nghĩa') || joined.includes('đồng nghĩa') || joined.includes('trái nghĩa')) {
+        isCenterSheetFormat = true;
+        return;
+      }
+      if (/^(word|từ vựng|từ|vocabulary)$/i.test(cols[0] || '')) {
+        return;
+      }
+    }
+
+    if (cols.length < 2 || !cols[0]) return;
+
+    // Auto-detect center Google Sheet format:
+    // [0] Từ vựng | [1] Định nghĩa tiếng Anh | [2] Nghĩa tiếng Việt (e.g. (coll) ...) | [3] Từ đồng nghĩa | [4] Từ trái nghĩa
+    const looksLikeCenterSheet =
+      isCenterSheetFormat ||
+      (cols.length >= 3 &&
+        (/^\((coll|np|n|v|adj|adv|phr|idiom)\)/i.test(cols[2]) ||
+          (!hasVietnamese(cols[1]) && cols[1].split(' ').length >= 3 && hasVietnamese(cols[2]))));
+
+    if (looksLikeCenterSheet) {
+      let rawVi = cols[2] || '';
+      let detectedPos = 'PHRASE';
+      const posMatch = rawVi.match(/^\(([^)]+)\)\s*/);
+      if (posMatch) {
+        detectedPos = posMatch[1].trim().toUpperCase();
+        rawVi = rawVi.slice(posMatch[0].length).trim();
+      }
+      const synonyms = (cols[3] || '')
+        .split(/[;,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const antonyms = (cols[4] || '')
+        .split(/[;,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      cards.push({
+        word: cols[0],
+        pos: detectedPos,
+        ipa: '',
+        definitionEn: cols[1] || '',
+        meaningVi: rawVi || cols[1],
+        example: '',
+        synonyms: synonyms.length > 0 ? synonyms : undefined,
+        antonyms: antonyms.length > 0 ? antonyms : undefined
+      });
+      return;
+    }
+
+    // Standard 5-column format: Word | POS | IPA | MeaningVi | Example
+    if (cols.length >= 4 && cols[3]) {
       cards.push({
         word: cols[0],
         pos: cols[1] || 'NOUN',
-        ipa: cols[2] || '/.../',
+        ipa: cols[2] || '',
         meaningVi: cols[3],
         example: cols[4] || ''
       });
-    } else if (cols.length >= 2 && cols[0] && cols[1]) {
-      // Flexible fallback for 2-column or 3-column Google Sheets (Word | Meaning | Example?)
+    } else if (cols.length >= 2 && cols[1]) {
       cards.push({
         word: cols[0],
         pos: 'WORD',
-        ipa: '/.../',
+        ipa: '',
         meaningVi: cols[1],
         example: cols[2] || ''
       });
@@ -297,6 +356,88 @@ export function parseVocabCsv(raw: string): {
   });
 
   return cards;
+}
+
+// ==================== FREE AUTO IPA LOOKUP ====================
+const COMMON_IPA: Record<string, string> = {
+  to: 'tuː',
+  a: 'ə',
+  an: 'ən',
+  the: 'ðə',
+  of: 'əv',
+  in: 'ɪn',
+  on: 'ɒn',
+  at: 'æt',
+  for: 'fɔː',
+  and: 'ænd',
+  or: 'ɔː',
+  with: 'wɪð',
+  from: 'frɒm',
+  by: 'baɪ',
+  as: 'æz',
+  our: 'aʊə',
+  your: 'jɔː',
+  their: 'ðeə',
+  be: 'biː',
+  have: 'hæv',
+  go: 'ɡəʊ',
+  see: 'siː',
+  get: 'ɡet',
+  make: 'meɪk',
+  take: 'teɪk',
+  play: 'pleɪ',
+  new: 'njuː',
+  more: 'mɔː',
+  high: 'haɪ',
+  wide: 'waɪd',
+  great: 'ɡreɪt',
+  way: 'weɪ'
+};
+
+const ipaMemoryCache = new Map<string, string>(Object.entries(COMMON_IPA));
+
+async function fetchWordIpa(rawWord: string): Promise<string> {
+  const clean = rawWord.toLowerCase().replace(/[^a-z'-]/g, '');
+  if (!clean) return '';
+  if (ipaMemoryCache.has(clean)) return ipaMemoryCache.get(clean)!;
+
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`);
+    if (!res.ok) {
+      ipaMemoryCache.set(clean, '');
+      return '';
+    }
+    const data = await res.json();
+    const entry = Array.isArray(data) ? data[0] : null;
+    const rawPhonetic: string =
+      entry?.phonetic ||
+      entry?.phonetics?.find((p: any) => p?.text)?.text ||
+      '';
+    const stripped = rawPhonetic.replace(/^\/|\/$/g, '').trim();
+    ipaMemoryCache.set(clean, stripped);
+    return stripped;
+  } catch {
+    return '';
+  }
+}
+
+export async function lookupPhraseIpa(phrase: string): Promise<string> {
+  // Handle slashes like "important/vital/crucial" by taking the first variant
+  const primary = phrase.replace(/\.\.\./g, '').trim();
+  const tokens = primary
+    .split(/\s+/)
+    .map((t) => t.split('/')[0])
+    .filter(Boolean);
+
+  if (tokens.length === 0) return '';
+
+  const parts: string[] = [];
+  for (const tk of tokens) {
+    const ipa = await fetchWordIpa(tk);
+    if (ipa) parts.push(ipa);
+  }
+  if (parts.length === 0) return '';
+  return `/${parts.join(' ')}/`;
 }
 
 export function parseDictationImportText(raw: string): {

@@ -42,7 +42,9 @@ import {
   parseReadingImportText,
   parseListeningImportText,
   parseVocabCsv,
-  parseDictationImportText
+  parseDictationImportText,
+  ParsedVocabCard,
+  lookupPhraseIpa
 } from '../utils/bulkImport';
 
 export const AdminCMS: React.FC = () => {
@@ -114,11 +116,11 @@ export const AdminCMS: React.FC = () => {
   const [vIpa, setVIpa] = useState('');
   const [vMeaning, setVMeaning] = useState('');
   const [vExample, setVExample] = useState('');
-  const [vCards, setVCards] = useState<
-    { word: string; pos: string; ipa: string; meaningVi: string; example: string }[]
-  >([]);
+  const [vCards, setVCards] = useState<ParsedVocabCard[]>([]);
   const [vSheetPasteOpen, setVSheetPasteOpen] = useState(false);
   const [vSheetRaw, setVSheetRaw] = useState('');
+  const [vIpaLoading, setVIpaLoading] = useState(false);
+  const [vIpaProgress, setVIpaProgress] = useState('');
   // Vocab Mini Quiz Builder
   const [vQuizPrompt, setVQuizPrompt] = useState('');
   const [vQuizOpts, setVQuizOpts] = useState(['', '', '', '']);
@@ -554,11 +556,13 @@ export const AdminCMS: React.FC = () => {
         id: `${topicId}-c${idx}`,
         word: c.word,
         pos: c.pos,
-        ipa: c.ipa || '/.../',
+        ipa: c.ipa || '',
         meaningVi: c.meaningVi,
-        definitionEn: c.meaningVi,
-        example: c.example || `Example sentence with ${c.word}.`,
-        collocations: [c.word.toLowerCase()],
+        definitionEn: c.definitionEn || c.meaningVi,
+        example: c.example || '',
+        collocations: c.synonyms && c.synonyms.length > 0 ? c.synonyms : [c.word.toLowerCase()],
+        synonyms: c.synonyms,
+        antonyms: c.antonyms,
         bandLevel: 'Band 7.0+'
       })),
       quiz: builtQuiz
@@ -1216,7 +1220,7 @@ export const AdminCMS: React.FC = () => {
                   Copy trực tiếp các dòng từ Google Sheets (Ctrl+C) rồi dán vào đây (Ctrl+V):
                 </div>
                 <div className="text-[11px] text-emerald-800">
-                  Hỗ trợ <strong>5 cột</strong> (<code>Word | POS | IPA | Nghĩa Việt | Ví dụ</code>) hoặc <strong>2–3 cột</strong> (<code>Word | Nghĩa Việt | Ví dụ</code>).
+                  Tự động nhận diện đúng bảng <strong>5 cột Google Sheets của bạn</strong> (<code>Từ vựng | Định nghĩa TA | Nghĩa TV | Đồng nghĩa | Trái nghĩa</code>) hoặc mẫu <code>Word | POS | IPA | Nghĩa | Ví dụ</code>.
                 </div>
                 <textarea
                   rows={4}
@@ -1273,7 +1277,39 @@ export const AdminCMS: React.FC = () => {
             </div>
 
             <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-4 space-y-2.5">
-              <div className="text-xs font-extrabold text-brand-900">Thêm thẻ từ vựng ({vCards.length} từ)</div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-brand-900">
+                  Thêm thẻ từ vựng ({vCards.length} từ)
+                </div>
+                {vCards.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={vIpaLoading}
+                    onClick={async () => {
+                      setVIpaLoading(true);
+                      const updated = [...vCards];
+                      let filled = 0;
+                      for (let i = 0; i < updated.length; i++) {
+                        if (!updated[i].ipa || updated[i].ipa === '/.../') {
+                          setVIpaProgress(`${i + 1}/${updated.length}`);
+                          const ipa = await lookupPhraseIpa(updated[i].word);
+                          if (ipa) {
+                            updated[i] = { ...updated[i], ipa };
+                            filled++;
+                          }
+                        }
+                      }
+                      setVCards(updated);
+                      setVIpaLoading(false);
+                      setVIpaProgress('');
+                      notify(`Đã tự động điền phiên âm IPA cho ${filled} từ/cụm từ!`);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold disabled:opacity-60"
+                  >
+                    {vIpaLoading ? `Đang tra IPA (${vIpaProgress})...` : 'Tự động lấy IPA'}
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <input value={vWord} onChange={(e) => setVWord(e.target.value)} placeholder="Từ tiếng Anh" className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold" />
                 <input value={vPos} onChange={(e) => setVPos(e.target.value)} placeholder="Loại từ (ADJ.)" className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs" />
@@ -1298,9 +1334,13 @@ export const AdminCMS: React.FC = () => {
                 </button>
               </div>
               {vCards.map((c, i) => (
-                <div key={i} className="text-[11px] bg-white px-3 py-1.5 rounded-lg border border-brand-100 flex justify-between">
-                  <span><strong>{c.word}</strong> ({c.pos}) — {c.meaningVi}</span>
-                  <button type="button" onClick={() => setVCards((p) => p.filter((_, idx) => idx !== i))} className="text-rose-500">×</button>
+                <div key={i} className="text-[11px] bg-white px-3 py-1.5 rounded-lg border border-brand-100 flex justify-between gap-2">
+                  <span className="truncate">
+                    <strong>{c.word}</strong> ({c.pos})
+                    {c.ipa && <span className="text-brand-600 font-mono mx-1">{c.ipa}</span>}
+                    — {c.meaningVi}
+                  </span>
+                  <button type="button" onClick={() => setVCards((p) => p.filter((_, idx) => idx !== i))} className="text-rose-500 shrink-0">×</button>
                 </div>
               ))}
             </div>
