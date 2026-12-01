@@ -225,6 +225,30 @@ export function parseListeningImportText(raw: string): {
   };
 }
 
+function splitCsvLine(line: string, sep: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === sep && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
 export function parseVocabCsv(raw: string): {
   word: string;
   pos: string;
@@ -241,11 +265,17 @@ export function parseVocabCsv(raw: string): {
   const cards: { word: string; pos: string; ipa: string; meaningVi: string; example: string }[] = [];
 
   lines.forEach((line, idx) => {
-    // Skip header row
-    if (idx === 0 && /^word\s*[,;|]/i.test(line)) return;
-    // Support comma, semicolon or pipe delimiter
-    const sep = line.includes('|') ? '|' : line.includes(';') ? ';' : ',';
-    const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ''));
+    // Skip header row if present
+    if (idx === 0 && /^(word|từ|vocabulary)\s*[\t,;|]/i.test(line)) return;
+    // Support Tab (direct copy-paste from Google Sheets / Excel), pipe, semicolon, or comma
+    const sep = line.includes('\t')
+      ? '\t'
+      : line.includes('|')
+      ? '|'
+      : line.includes(';')
+      ? ';'
+      : ',';
+    const cols = splitCsvLine(line, sep);
     if (cols.length >= 4 && cols[0] && cols[3]) {
       cards.push({
         word: cols[0],
@@ -253,6 +283,15 @@ export function parseVocabCsv(raw: string): {
         ipa: cols[2] || '/.../',
         meaningVi: cols[3],
         example: cols[4] || ''
+      });
+    } else if (cols.length >= 2 && cols[0] && cols[1]) {
+      // Flexible fallback for 2-column or 3-column Google Sheets (Word | Meaning | Example?)
+      cards.push({
+        word: cols[0],
+        pos: 'WORD',
+        ipa: '/.../',
+        meaningVi: cols[1],
+        example: cols[2] || ''
       });
     }
   });

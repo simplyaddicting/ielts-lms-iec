@@ -117,6 +117,16 @@ export const AdminCMS: React.FC = () => {
   const [vCards, setVCards] = useState<
     { word: string; pos: string; ipa: string; meaningVi: string; example: string }[]
   >([]);
+  const [vSheetPasteOpen, setVSheetPasteOpen] = useState(false);
+  const [vSheetRaw, setVSheetRaw] = useState('');
+  // Vocab Mini Quiz Builder
+  const [vQuizPrompt, setVQuizPrompt] = useState('');
+  const [vQuizOpts, setVQuizOpts] = useState(['', '', '', '']);
+  const [vQuizCorrect, setVQuizCorrect] = useState(0);
+  const [vQuizExplain, setVQuizExplain] = useState('');
+  const [vQuizItems, setVQuizItems] = useState<
+    { question: string; options: string[]; correctIndex: number; explanation: string }[]
+  >([]);
 
   // --- DICTATION FORM STATE ---
   const [dTitle, setDTitle] = useState('');
@@ -503,6 +513,36 @@ export const AdminCMS: React.FC = () => {
       return;
     }
     const topicId = `vocab-custom-${Date.now()}`;
+
+    // Use teacher's custom quiz questions if provided; otherwise smart-generate distractors from other cards
+    const builtQuiz =
+      vQuizItems.length > 0
+        ? vQuizItems.map((q, idx) => ({
+            id: `${topicId}-q${idx}`,
+            ...q
+          }))
+        : vCards.slice(0, Math.min(5, vCards.length)).map((c, idx) => {
+            const distractors = vCards
+              .filter((_, i) => i !== idx)
+              .map((other) => other.meaningVi)
+              .slice(0, 3);
+            while (distractors.length < 3) {
+              distractors.push(`Nghĩa khác ${distractors.length + 1}`);
+            }
+            const opts = [c.meaningVi, ...distractors];
+            // Deterministic rotation so correct answer isn't always A
+            const shift = idx % opts.length;
+            const rotated = [...opts.slice(shift), ...opts.slice(0, shift)];
+            const correctIdx = rotated.indexOf(c.meaningVi);
+            return {
+              id: `${topicId}-q${idx}`,
+              question: `Nghĩa tiếng Việt chính xác của từ "${c.word}" (${c.pos}) là gì?`,
+              options: rotated,
+              correctIndex: correctIdx,
+              explanation: `${c.word} (${c.pos}) có nghĩa là: ${c.meaningVi}.`
+            };
+          });
+
     const newTopic: VocabTopic = {
       id: topicId,
       title: vTopicTitle.trim(),
@@ -521,19 +561,14 @@ export const AdminCMS: React.FC = () => {
         collocations: [c.word.toLowerCase()],
         bandLevel: 'Band 7.0+'
       })),
-      quiz: vCards.slice(0, 3).map((c, idx) => ({
-        id: `${topicId}-q${idx}`,
-        question: `Nghĩa tiếng Việt chính xác của từ "${c.word}" là gì?`,
-        options: [c.meaningVi, 'Không liên quan', 'Đáp án nhiễu A', 'Đáp án nhiễu B'],
-        correctIndex: 0,
-        explanation: `${c.word} (${c.pos}) có nghĩa là: ${c.meaningVi}.`
-      }))
+      quiz: builtQuiz
     };
     await saveContentItem('vocabulary', newTopic);
     setVTopicTitle('');
     setVSubtitle('');
     setVCards([]);
-    notify('Đã thêm bộ Từ vựng mới thành công!');
+    setVQuizItems([]);
+    notify(`Đã thêm bộ Từ vựng (${vCards.length} thẻ + ${builtQuiz.length} câu bài tập)!`);
   };
 
   const handleSaveDictation = async (e: React.FormEvent) => {
@@ -1133,13 +1168,20 @@ export const AdminCMS: React.FC = () => {
           <form onSubmit={handleSaveVocab} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-extrabold text-base text-brand-950">Thêm chủ đề Từ vựng Flashcard mới</h2>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setVSheetPasteOpen((o) => !o)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold"
+                >
+                  Dán từ Google Sheets
+                </button>
                 <button
                   type="button"
                   onClick={() => downloadTextFile('mau-tu-vung.csv', VOCAB_CSV_TEMPLATE, true)}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
                 >
-                  <Download className="w-3.5 h-3.5" /> Tải mẫu Excel (.csv)
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu (.csv)
                 </button>
                 <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
                   <FileUp className="w-3.5 h-3.5" /> Nhập CSV
@@ -1157,7 +1199,7 @@ export const AdminCMS: React.FC = () => {
                           setVCards((prev) => [...prev, ...cards]);
                           notify(`Đã nhập thành công ${cards.length} thẻ từ vựng từ file!`);
                         } else {
-                          notify('Không đọc được từ nào — vui lòng kiểm tra đúng định dạng file mẫu CSV.');
+                          notify('Không đọc được từ nào — vui lòng kiểm tra định dạng CSV.');
                         }
                       };
                       reader.readAsText(f, 'UTF-8');
@@ -1167,6 +1209,53 @@ export const AdminCMS: React.FC = () => {
                 </label>
               </div>
             </div>
+
+            {vSheetPasteOpen && (
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-2">
+                <div className="text-xs font-extrabold text-emerald-900">
+                  Copy trực tiếp các dòng từ Google Sheets (Ctrl+C) rồi dán vào đây (Ctrl+V):
+                </div>
+                <div className="text-[11px] text-emerald-800">
+                  Hỗ trợ <strong>5 cột</strong> (<code>Word | POS | IPA | Nghĩa Việt | Ví dụ</code>) hoặc <strong>2–3 cột</strong> (<code>Word | Nghĩa Việt | Ví dụ</code>).
+                </div>
+                <textarea
+                  rows={4}
+                  value={vSheetRaw}
+                  onChange={(e) => setVSheetRaw(e.target.value)}
+                  placeholder="Dán dữ liệu bảng Google Sheets tại đây..."
+                  className="w-full rounded-lg border border-emerald-200 bg-white p-2.5 text-xs font-mono"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVSheetPasteOpen(false);
+                      setVSheetRaw('');
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white"
+                  >
+                    Đóng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cards = parseVocabCsv(vSheetRaw);
+                      if (cards.length > 0) {
+                        setVCards((prev) => [...prev, ...cards]);
+                        setVSheetRaw('');
+                        setVSheetPasteOpen(false);
+                        notify(`Đã dán thành công ${cards.length} từ từ Google Sheets!`);
+                      } else {
+                        notify('Không nhận diện được dòng nào — hãy copy ít nhất 2 cột (Từ + Nghĩa).');
+                      }
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                  >
+                    Nhập ngay
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 value={vTopicTitle}
@@ -1212,6 +1301,95 @@ export const AdminCMS: React.FC = () => {
                 <div key={i} className="text-[11px] bg-white px-3 py-1.5 rounded-lg border border-brand-100 flex justify-between">
                   <span><strong>{c.word}</strong> ({c.pos}) — {c.meaningVi}</span>
                   <button type="button" onClick={() => setVCards((p) => p.filter((_, idx) => idx !== i))} className="text-rose-500">×</button>
+                </div>
+              ))}
+            </div>
+
+            {/* Mini Quiz Builder for Vocabulary */}
+            <div className="rounded-xl bg-accent-50/60 border border-accent-200 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-accent-900">
+                  Thêm câu bài tập ngắn — Mini Quiz ({vQuizItems.length} câu)
+                </div>
+                <span className="text-[10px] text-slate-500">
+                  (Nếu bỏ trống, hệ thống tự tạo trắc nghiệm từ danh sách từ ở trên)
+                </span>
+              </div>
+              <input
+                value={vQuizPrompt}
+                onChange={(e) => setVQuizPrompt(e.target.value)}
+                placeholder="Câu hỏi bài tập (VD: Governments need policies to ________ climate risks.)"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {['A', 'B', 'C', 'D'].map((lbl, idx) => (
+                  <div key={lbl} className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVQuizCorrect(idx)}
+                      title="Chọn làm đáp án đúng"
+                      className={`w-7 h-7 rounded-lg text-xs font-extrabold shrink-0 border ${
+                        vQuizCorrect === idx
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                    <input
+                      value={vQuizOpts[idx]}
+                      onChange={(e) =>
+                        setVQuizOpts((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
+                      }
+                      placeholder={`Đáp án ${lbl}`}
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={vQuizExplain}
+                  onChange={(e) => setVQuizExplain(e.target.value)}
+                  placeholder="Giải thích đáp án (tùy chọn)"
+                  className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanOpts = vQuizOpts.map((o) => o.trim());
+                    if (!vQuizPrompt.trim() || cleanOpts.some((o) => !o)) {
+                      notify('Vui lòng nhập câu hỏi và đủ 4 đáp án A, B, C, D.');
+                      return;
+                    }
+                    setVQuizItems((p) => [
+                      ...p,
+                      {
+                        question: vQuizPrompt.trim(),
+                        options: cleanOpts,
+                        correctIndex: vQuizCorrect,
+                        explanation: vQuizExplain.trim() || `Đáp án đúng là ${cleanOpts[vQuizCorrect]}.`
+                      }
+                    ]);
+                    setVQuizPrompt('');
+                    setVQuizOpts(['', '', '', '']);
+                    setVQuizCorrect(0);
+                    setVQuizExplain('');
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shrink-0"
+                >
+                  + Thêm câu bài tập
+                </button>
+              </div>
+              {vQuizItems.map((q, i) => (
+                <div key={i} className="text-[11px] bg-white px-3 py-1.5 rounded-lg border border-accent-200 flex justify-between items-center gap-2">
+                  <span className="truncate">
+                    <strong>Câu {i + 1}:</strong> {q.question} →{' '}
+                    <strong className="text-emerald-700">
+                      {String.fromCharCode(65 + q.correctIndex)}. {q.options[q.correctIndex]}
+                    </strong>
+                  </span>
+                  <button type="button" onClick={() => setVQuizItems((p) => p.filter((_, idx) => idx !== i))} className="text-rose-500 font-bold">×</button>
                 </div>
               ))}
             </div>
