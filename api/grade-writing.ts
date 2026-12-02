@@ -1,11 +1,62 @@
-import {
-  VercelReq,
-  VercelRes,
-  GeminiPart,
-  callGeminiJson,
-  imageUrlToInlinePart,
-  roundIeltsBand
-} from './_gemini';
+interface VercelReq {
+  method?: string;
+  body?: any;
+}
+
+interface VercelRes {
+  status: (code: number) => VercelRes;
+  json: (data: any) => void;
+  setHeader: (name: string, value: string) => void;
+  end: () => void;
+}
+
+interface GeminiPart {
+  text?: string;
+  inlineData?: { mimeType: string; data: string };
+}
+
+function roundIeltsBand(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 5.0;
+  return Math.round(Math.max(0, Math.min(9, num)) * 2) / 2;
+}
+
+function extractJson(raw: string): any {
+  const trimmed = raw.trim();
+  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fence ? fence[1].trim() : trimmed;
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const first = candidate.indexOf('{');
+    const last = candidate.lastIndexOf('}');
+    if (first >= 0 && last > first) {
+      return JSON.parse(candidate.slice(first, last + 1));
+    }
+    throw new Error('AI trả về định dạng JSON không hợp lệ.');
+  }
+}
+
+async function imageUrlToInlinePart(imageUrl?: string): Promise<GeminiPart | null> {
+  if (!imageUrl || typeof imageUrl !== 'string') return null;
+  const dataMatch = imageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (dataMatch) {
+    return { inlineData: { mimeType: dataMatch[1], data: dataMatch[2] } };
+  }
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+    try {
+      const resp = await fetch(imageUrl);
+      if (!resp.ok) return null;
+      const contentType = resp.headers.get('content-type') || 'image/png';
+      const arrayBuf = await resp.arrayBuffer();
+      const base64 = Buffer.from(arrayBuf).toString('base64');
+      return { inlineData: { mimeType: contentType.split(';')[0], data: base64 } };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 const SYSTEM_PROMPT = `You are a certified, strict, experienced IELTS Writing Examiner (British Council / IDP standard).
 Evaluate the candidate's IELTS Writing essay strictly according to the official IELTS Public Band Descriptors:
@@ -15,54 +66,35 @@ Evaluate the candidate's IELTS Writing essay strictly according to the official 
 STRICT RULES:
 1. Do NOT inflate scores or flatter the candidate. Be realistic and calibrated like an official examiner.
 2. Check word count strictly: if Task 1 < 150 words or Task 2 < 250 words, penalize TA/TR appropriately.
-3. For Task 1, if chart data or a chart image is provided, verify every number, trend, comparison, and whether there is a clear Overview paragraph.
+3. For Task 1, if chart data or a chart image is provided, verify numbers, main trends, comparisons, and whether there is a clear Overview.
 4. Quote exact phrases/sentences from the candidate's essay when listing corrections.
-5. Write all explanations, comments, summaries, and action plans in clear, natural, academic Vietnamese suitable for Vietnamese IELTS learners. Keep English examples/corrections in English.
+5. Write all explanations, comments, summaries, and action plans in clear, natural, academic Vietnamese. Keep English corrections/samples in English.
 6. Return ONLY valid JSON matching this exact schema:
 {
   "criteria": {
     "taskResponse": {
       "band": 6.5,
       "commentVi": "Nhận xét chi tiết bằng tiếng Việt...",
-      "strengths": ["Điểm mạnh 1", "Điểm mạnh 2"],
-      "weaknesses": ["Điểm cần khắc phục 1", "Điểm cần khắc phục 2"]
+      "strengths": ["Điểm mạnh 1"],
+      "weaknesses": ["Điểm cần khắc phục 1"]
     },
-    "coherenceCohesion": {
-      "band": 6.5,
-      "commentVi": "...",
-      "strengths": ["..."],
-      "weaknesses": ["..."]
-    },
-    "lexicalResource": {
-      "band": 6.0,
-      "commentVi": "...",
-      "strengths": ["..."],
-      "weaknesses": ["..."]
-    },
-    "grammaticalRange": {
-      "band": 6.0,
-      "commentVi": "...",
-      "strengths": ["..."],
-      "weaknesses": ["..."]
-    }
+    "coherenceCohesion": { "band": 6.5, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "lexicalResource": { "band": 6.0, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "grammaticalRange": { "band": 6.0, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] }
   },
   "overallSummaryVi": "Tóm tắt tổng quan trình độ bài viết bằng tiếng Việt (2-4 câu)...",
-  "actionPlanVi": [
-    "Việc cần ưu tiên cải thiện 1",
-    "Việc cần ưu tiên cải thiện 2",
-    "Việc cần ưu tiên cải thiện 3"
-  ],
+  "actionPlanVi": ["Ưu tiên 1", "Ưu tiên 2", "Ưu tiên 3"],
   "corrections": [
     {
-      "original": "Exact sentence or phrase from student's essay containing error or weak phrasing",
+      "original": "Exact sentence/phrase from student's essay",
       "improved": "Band 7.5-8.0 corrected and upgraded version in English",
-      "issueVi": "Giải thích ngắn gọn lỗi sai & lý do nâng cấp bằng tiếng Việt",
+      "issueVi": "Giải thích ngắn gọn lỗi sai bằng tiếng Việt",
       "category": "Grammar"
     }
   ],
-  "upgradedParagraph": "Rewrite ONE key body paragraph (or overview + intro) based on the student's own ideas upgraded to Band 8.0+ in English."
+  "upgradedParagraph": "Rewrite ONE key paragraph based on the student's own ideas upgraded to Band 8.0+ in English."
 }
-Category in corrections must be one of: "Grammar", "Vocabulary", "Coherence", "Task". Provide 4 to 7 high-value corrections.`;
+Category must be one of: "Grammar", "Vocabulary", "Coherence", "Task". Provide 4 to 6 high-value corrections.`;
 
 export default async function handler(req: VercelReq, res: VercelRes) {
   if (req.method === 'OPTIONS') {
@@ -78,11 +110,12 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   if (!apiKey) {
     return res.status(503).json({
       error:
-        'Chưa cấu hình biến môi trường GEMINI_API_KEY trên Vercel. Vui lòng thêm GEMINI_API_KEY trong Vercel -> Settings -> Environment Variables rồi Redeploy.'
+        'Chưa cấu hình biến GEMINI_API_KEY trên Vercel (Settings -> Environment Variables).'
     });
   }
 
   try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const {
       taskNumber = 2,
       category = '',
@@ -91,14 +124,14 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       essay = '',
       chartSummary = '',
       chartImageUrl = ''
-    } = req.body || {};
+    } = body;
 
     const cleanEssay = String(essay || '').trim();
     const wordCount = cleanEssay ? cleanEssay.split(/\s+/).length : 0;
 
     if (wordCount < 30) {
       return res.status(400).json({
-        error: 'Bài viết quá ngắn (tối thiểu 30 từ) để AI có thể chấm điểm chính xác.'
+        error: 'Bài viết quá ngắn (tối thiểu 30 từ) để AI chấm điểm chính xác.'
       });
     }
 
@@ -115,40 +148,82 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       .join('\n');
 
     const parts: GeminiPart[] = [{ text: userText }];
-
     if (taskNumber === 1 && chartImageUrl) {
       const imgPart = await imageUrlToInlinePart(chartImageUrl);
-      if (imgPart) {
-        parts.unshift(imgPart);
+      if (imgPart) parts.unshift(imgPart);
+    }
+
+    const modelsToTry = Array.from(
+      new Set([
+        process.env.AI_WRITING_MODEL || 'gemini-2.5-pro',
+        process.env.AI_FAST_MODEL || 'gemini-2.5-flash',
+        'gemini-2.0-flash'
+      ])
+    );
+
+    let parsed: any = null;
+    let modelUsed = '';
+    let lastError = 'Không thể kết nối tới Gemini API.';
+
+    for (const model of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const payload: any = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          lastError = `${model}: ${payload?.error?.message || `HTTP ${response.status}`}`;
+          if ([400, 404, 429, 500, 503].includes(response.status)) continue;
+          throw new Error(lastError);
+        }
+
+        const text: string =
+          payload?.candidates?.[0]?.content?.parts
+            ?.map((p: any) => p?.text || '')
+            .join('') || '';
+        if (!text) {
+          lastError = `${model}: Phản hồi rỗng từ AI.`;
+          continue;
+        }
+        parsed = extractJson(text);
+        modelUsed = model;
+        break;
+      } catch (e: any) {
+        lastError = e?.message || lastError;
       }
     }
 
-    const primaryModel = process.env.AI_WRITING_MODEL || 'gemini-2.5-pro';
-    const fallbackModel = process.env.AI_FAST_MODEL || 'gemini-2.5-flash';
+    if (!parsed) {
+      return res.status(502).json({ error: lastError });
+    }
 
-    const { data, modelUsed } = await callGeminiJson({
-      apiKey,
-      primaryModel,
-      fallbackModel,
-      systemInstruction: SYSTEM_PROMPT,
-      parts,
-      temperature: 0.2
-    });
-
-    const c = data?.criteria || {};
-    const normalizeCriterion = (obj: any) => ({
+    const c = parsed?.criteria || {};
+    const norm = (obj: any) => ({
       band: roundIeltsBand(obj?.band ?? 5.5),
       commentVi: String(obj?.commentVi || 'Chưa có nhận xét chi tiết.'),
       strengths: Array.isArray(obj?.strengths) ? obj.strengths.map(String) : [],
       weaknesses: Array.isArray(obj?.weaknesses) ? obj.weaknesses.map(String) : []
     });
 
-    const taskResponse = normalizeCriterion(c.taskResponse);
-    const coherenceCohesion = normalizeCriterion(c.coherenceCohesion);
-    const lexicalResource = normalizeCriterion(c.lexicalResource);
-    const grammaticalRange = normalizeCriterion(c.grammaticalRange);
+    const taskResponse = norm(c.taskResponse);
+    const coherenceCohesion = norm(c.coherenceCohesion);
+    const lexicalResource = norm(c.lexicalResource);
+    const grammaticalRange = norm(c.grammaticalRange);
 
-    // Official IELTS Writing Overall rounding to nearest 0.5 calculated deterministically in code
     const overallBand = roundIeltsBand(
       (taskResponse.band +
         coherenceCohesion.band +
@@ -158,8 +233,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     );
 
     const validCategories = new Set(['Grammar', 'Vocabulary', 'Coherence', 'Task']);
-    const corrections = Array.isArray(data?.corrections)
-      ? data.corrections
+    const corrections = Array.isArray(parsed?.corrections)
+      ? parsed.corrections
           .filter((item: any) => item?.original && item?.improved)
           .map((item: any) => ({
             original: String(item.original),
@@ -178,17 +253,17 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         lexicalResource,
         grammaticalRange
       },
-      overallSummaryVi: String(data?.overallSummaryVi || ''),
-      actionPlanVi: Array.isArray(data?.actionPlanVi)
-        ? data.actionPlanVi.map(String)
+      overallSummaryVi: String(parsed?.overallSummaryVi || ''),
+      actionPlanVi: Array.isArray(parsed?.actionPlanVi)
+        ? parsed.actionPlanVi.map(String)
         : [],
       corrections,
-      upgradedParagraph: String(data?.upgradedParagraph || ''),
+      upgradedParagraph: String(parsed?.upgradedParagraph || ''),
       gradedAt: new Date().toISOString()
     });
   } catch (err: any) {
     return res.status(500).json({
-      error: err?.message || 'Đã xảy ra lỗi khi AI chấm bài. Vui lòng thử lại sau giây lát.'
+      error: err?.message || 'Lỗi khi AI chấm bài. Vui lòng thử lại.'
     });
   }
 }
