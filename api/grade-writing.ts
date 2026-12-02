@@ -153,23 +153,56 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       if (imgPart) parts.unshift(imgPart);
     }
 
-    const modelsToTry = Array.from(
-      new Set([
-        process.env.AI_WRITING_MODEL || 'gemini-2.5-pro',
-        process.env.AI_FAST_MODEL || 'gemini-2.5-flash',
-        'gemini-2.0-flash'
-      ])
+    const initialModels = Array.from(
+      new Set(
+        [
+          process.env.AI_WRITING_MODEL,
+          'gemini-2.5-pro',
+          'gemini-3.8-flash',
+          process.env.AI_FAST_MODEL,
+          'gemini-2.5-flash',
+          'gemini-flash-latest'
+        ].filter(Boolean) as string[]
+      )
     );
 
-    let parsed: any = null;
-    let modelUsed = '';
-    let lastError = 'Không thể kết nối tới Gemini API.';
+    // Helper: discover live generateContent models from user's API key if hardcoded ones fail
+    const discoverLiveModels = async (): Promise<string[]> => {
+      try {
+        const listRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+        );
+        if (!listRes.ok) return [];
+        const listJson: any = await listRes.json();
+        const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
+        return models
+          .filter(
+            (m) =>
+              typeof m?.name === 'string' &&
+              m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('imagen') &&
+              !m.name.includes('veo') &&
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent')
+          )
+          .map((m) => String(m.name).replace(/^models\//, ''))
+          .sort((a, b) => {
+            // Prefer pro/flash latest versions
+            const score = (n: string) =>
+              (n.includes('flash') ? 20 : 0) + (n.includes('pro') ? 15 : 0) + (n.includes('3.') ? 10 : 0);
+            return score(b) - score(a);
+          })
+          .slice(0, 4);
+      } catch {
+        return [];
+      }
+    };
 
-    for (const model of modelsToTry) {
+    const tryModel = async (model: string): Promise<{ parsed?: any; error?: string }> => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -183,32 +216,57 @@ export default async function handler(req: VercelReq, res: VercelRes) {
             }
           })
         });
-
         const payload: any = await response.json().catch(() => ({}));
         if (!response.ok) {
-          lastError = `${model}: ${payload?.error?.message || `HTTP ${response.status}`}`;
-          if ([400, 404, 429, 500, 503].includes(response.status)) continue;
-          throw new Error(lastError);
+          return { error: `${model}: ${payload?.error?.message || `HTTP ${response.status}`}` };
         }
-
         const text: string =
           payload?.candidates?.[0]?.content?.parts
             ?.map((p: any) => p?.text || '')
             .join('') || '';
-        if (!text) {
-          lastError = `${model}: Phản hồi rỗng từ AI.`;
-          continue;
-        }
-        parsed = extractJson(text);
+        if (!text) return { error: `${model}: Phản hồi rỗng từ AI.` };
+        return { parsed: extractJson(text) };
+      } catch (e: any) {
+        return { error: `${model}: ${e?.message || 'Lỗi mạng'}` };
+      }
+    };
+
+    let parsed: any = null;
+    let modelUsed = '';
+    const errors: string[] = [];
+    const tried = new Set<string>();
+
+    for (const model of initialModels) {
+      tried.add(model);
+      const resTry = await tryModel(model);
+      if (resTry.parsed) {
+        parsed = resTry.parsed;
         modelUsed = model;
         break;
-      } catch (e: any) {
-        lastError = e?.message || lastError;
+      }
+      if (resTry.error) errors.push(resTry.error);
+    }
+
+    // Auto-discover available models from API key if none of initialModels worked
+    if (!parsed) {
+      const liveModels = await discoverLiveModels();
+      for (const model of liveModels) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        const resTry = await tryModel(model);
+        if (resTry.parsed) {
+          parsed = resTry.parsed;
+          modelUsed = model;
+          break;
+        }
+        if (resTry.error) errors.push(resTry.error);
       }
     }
 
     if (!parsed) {
-      return res.status(502).json({ error: lastError });
+      return res.status(502).json({
+        error: errors[0] || 'Không thể kết nối tới Gemini API.'
+      });
     }
 
     const c = parsed?.criteria || {};
