@@ -9,6 +9,7 @@ import {
   BookOpen,
   Headphones,
   PenTool,
+  Mic,
   Sliders,
   ShieldCheck,
   X,
@@ -21,7 +22,8 @@ import {
   CBTConfig,
   ReadingExam,
   ListeningExam,
-  WritingExam
+  WritingExam,
+  SpeakingExam
 } from '../types';
 import { useApp } from '../context/AppContext';
 import { WritingChart } from './cbt/WritingChart';
@@ -33,7 +35,7 @@ interface SkillLibraryProps {
 }
 
 export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }) => {
-  const { readingExams, listeningExams, writingExams } = useApp();
+  const { readingExams, listeningExams, writingExams, speakingExams } = useApp();
   const [formatFilter, setFormatFilter] = useState<'all' | ExamFormat>('all');
   const [subPartFilter, setSubPartFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -106,10 +108,19 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       subPartOptions: ['Task 1', 'Task 2'],
       typeLabel: 'Dạng đề',
       typeOptions: ['Line Graph', 'Bar Chart', 'Pie Chart', 'Opinion', 'Discussion', 'Problem & Solution']
+    },
+    speaking: {
+      title: 'Luyện thi IELTS Speaking',
+      subtitle: 'Ghi âm trực tiếp Part 1, Cue Card Part 2 (60s chuẩn bị), Part 3 & AI chấm phát âm chuẩn IELTS.',
+      icon: Mic,
+      subPartLabel: 'Part',
+      subPartOptions: ['Part 1', 'Part 2', 'Part 3'],
+      typeLabel: 'Chủ đề / Tag',
+      typeOptions: ['Đề thường gặp', 'Đề mới quý này', 'Thảo luận chuyên sâu', 'Full Test CBT']
     }
   }[skill];
 
-  const sources = ['Đề trung tâm Cô Hòa', 'Simulation Q4', 'Bộ đề chuẩn Cô Hòa 2026'];
+  const sources = ['Đề trung tâm Cô Hòa', 'Forecast Quý 4 / Cô Hòa', 'Simulation Q4', 'Bộ đề chuẩn Cô Hòa 2026'];
 
   const filteredReading = useMemo(() => {
     if (skill !== 'reading') return [];
@@ -149,7 +160,25 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
     });
   }, [skill, writingExams, formatFilter, subPartFilter, typeFilter, sourceFilter, searchQuery]);
 
-  const openModeModal = (exam: ReadingExam | ListeningExam | WritingExam, label: string) => {
+  const filteredSpeaking = useMemo(() => {
+    if (skill !== 'speaking') return [];
+    return speakingExams.filter((e) => {
+      if (formatFilter !== 'all' && e.format !== formatFilter) return false;
+      if (subPartFilter !== 'all' && e.partLabel !== subPartFilter) return false;
+      if (typeFilter !== 'all' && e.tag !== typeFilter) return false;
+      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false;
+      if (
+        searchQuery &&
+        !e.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !e.questions.some((q) => q.question.toLowerCase().includes(searchQuery.toLowerCase()))
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [skill, speakingExams, formatFilter, subPartFilter, typeFilter, sourceFilter, searchQuery]);
+
+  const openModeModal = (exam: ReadingExam | ListeningExam | WritingExam | SpeakingExam, label: string) => {
     setSelectedExam({
       id: exam.id,
       title: exam.title,
@@ -490,6 +519,78 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
               )}
             </div>
           )}
+
+          {/* SPEAKING CARDS */}
+          {skill === 'speaking' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredSpeaking.map((exam) => (
+                <div
+                  key={exam.id}
+                  className="rounded-2xl bg-white border border-brand-100 shadow-card hover:shadow-glow-purple hover:border-brand-300 transition-all p-5 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-600 to-accent-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                          <Mic className="w-4 h-4" />
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-brand-900 text-white text-xs font-bold">
+                          {exam.partLabel}
+                        </span>
+                        {exam.tag && (
+                          <span className="px-2.5 py-1 rounded-lg bg-accent-100 text-accent-700 text-xs font-bold">
+                            {exam.tag}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-slate-400 font-medium inline-flex items-center gap-1 shrink-0">
+                        <Users className="w-3.5 h-3.5" /> {exam.attemptsCount.toLocaleString()}
+                      </span>
+                    </div>
+
+                    <h3 className="font-bold text-brand-950 text-base leading-snug mb-1">
+                      {exam.title}
+                    </h3>
+                    <div className="text-xs text-slate-400 mb-3">{exam.source}</div>
+
+                    {/* Preview of up to 3 questions */}
+                    <div className="space-y-1.5 bg-brand-50/50 border border-brand-100/80 rounded-xl p-3">
+                      {exam.questions.slice(0, 3).map((q) => (
+                        <div key={q.id} className="flex items-start gap-2 text-xs text-slate-600">
+                          <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 shrink-0 mt-0.5">
+                            P{q.partNumber}
+                          </span>
+                          <span className="line-clamp-1 leading-relaxed">{q.question}</span>
+                        </div>
+                      ))}
+                      {exam.questions.length > 3 && (
+                        <div className="text-[11px] font-semibold text-brand-600 pl-7">
+                          +{exam.questions.length - 3} câu hỏi khác trong đề này
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <span className="text-xs font-semibold text-slate-500 inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-brand-600" /> {exam.defaultMinutes} phút · {exam.questions.length} câu hỏi
+                    </span>
+                    <button
+                      onClick={() => openModeModal(exam, exam.partLabel)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white text-xs font-bold shadow-sm hover:opacity-95 transition-opacity"
+                    >
+                      Luyện nói <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {filteredSpeaking.length === 0 && (
+                <div className="col-span-full rounded-2xl bg-white p-10 text-center text-slate-400 border border-brand-100">
+                  Không tìm thấy đề Speaking phù hợp với bộ lọc hiện tại.
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -572,7 +673,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     Tùy chỉnh thời gian làm bài
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {[0, 15, 20, 30, 40, 60].map((m) => (
+                    {(skill === 'speaking' ? [0, 5, 10, 14, 20] : [0, 15, 20, 30, 40, 60]).map((m) => (
                       <button
                         key={m}
                         type="button"
@@ -589,7 +690,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                   </div>
                 </div>
 
-                {skill !== 'writing' && (
+                {skill !== 'writing' && skill !== 'speaking' && (
                   <label className="flex items-center justify-between pt-2 border-t border-slate-200 cursor-pointer">
                     <span className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                       <Sliders className="w-4 h-4 text-brand-600" />
@@ -610,7 +711,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 <div className="space-y-1">
                   <div className="font-extrabold">Quy định phòng thi thử chuẩn CBT:</div>
                   <p>
-                    • Thời gian cố định <strong>{selectedExam.defaultMinutes} phút</strong>, tự động bật <strong>Toàn màn hình</strong> và khóa tua audio (với Listening).
+                    • Thời gian cố định <strong>{selectedExam.defaultMinutes} phút</strong>, tự động bật <strong>Toàn màn hình</strong>, khóa tua audio (Listening) và khóa ghi âm lại (Speaking).
                   </p>
                   <p>
                     • Hệ thống sẽ <strong>đếm số lượt rời màn hình / chuyển tab</strong>. Nếu rời màn hình <strong>quá 2 lần</strong>, hệ thống sẽ <strong>tự động nộp bài thi</strong>!

@@ -1,0 +1,333 @@
+interface VercelReq {
+  method?: string;
+  body?: any;
+}
+
+interface VercelRes {
+  status: (code: number) => VercelRes;
+  json: (data: any) => void;
+  setHeader: (name: string, value: string) => void;
+  end: () => void;
+}
+
+function roundWholeBand(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 5;
+  return Math.max(0, Math.min(9, Math.round(num)));
+}
+
+function calcIeltsOverall(a: number, b: number, c: number, d: number): number {
+  const avg = (a + b + c + d) / 4;
+  return Math.floor(avg * 2) / 2;
+}
+
+function extractJson(raw: string): any {
+  const trimmed = raw.trim();
+  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fence ? fence[1].trim() : trimmed;
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const first = candidate.indexOf('{');
+    const last = candidate.lastIndexOf('}');
+    if (first >= 0 && last > first) {
+      return JSON.parse(candidate.slice(first, last + 1));
+    }
+    throw new Error('AI trả về định dạng JSON không hợp lệ.');
+  }
+}
+
+const SYSTEM_PROMPT = `You are a certified, strict, experienced IELTS Speaking Examiner (British Council / IDP standard).
+You are listening DIRECTLY to the candidate's audio recording. Evaluate BOTH the audio delivery (fluency, pauses, intonation, word stress, final consonants, vowel/consonant clarity) AND the spoken language content.
+
+Evaluate strictly according to official IELTS Speaking Band Descriptors:
+1. Fluency & Coherence (FC)
+2. Lexical Resource (LR)
+3. Grammatical Range & Accuracy (GRA)
+4. Pronunciation (PR)
+
+STRICT RULES:
+1. WHOLE BANDS ONLY FOR CRITERIA: Each of the 4 criteria MUST be an INTEGER whole number from 0 to 9 (e.g., 5, 6, 7, 8). NEVER award half-bands like 6.5 or 7.5 for individual criteria.
+2. STRICT CALIBRATION (NO INFLATION): Be realistic like an official examiner. If the recording is silent, mostly noise, or only 1-2 words, give Band 0-3 and explain clearly. If a Part 2 answer is under 45 seconds, penalize FC appropriately.
+3. TRANSCRIPTION: Transcribe accurately what the candidate actually said (including noticeable hesitations like "uhm/ah" if frequent).
+4. PRONUNCIATION FEEDBACK FROM AUDIO: Listen closely for dropped ending sounds (-s, -ed, -t, -d), flat/monotone intonation, misplaced word stress, or unclear phonemes typical for Vietnamese speakers. List concrete words/phrases heard in the audio with practical pronunciation tips in Vietnamese.
+5. Write all explanations, summaries, pronunciation tips, and action plans in clear, encouraging Vietnamese. Keep English transcript, corrections, and upgraded answer in natural English.
+6. Return ONLY valid JSON matching this exact schema:
+{
+  "transcript": "Verbatim transcript of what the candidate said in English...",
+  "criteria": {
+    "fluencyCoherence": {
+      "band": 6,
+      "commentVi": "Nhận xét chi tiết về tốc độ nói, độ trôi chảy, ngập ngừng và cách nối ý...",
+      "strengths": ["Điểm mạnh 1"],
+      "weaknesses": ["Điểm cần cải thiện 1"]
+    },
+    "lexicalResource": { "band": 6, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "grammaticalRange": { "band": 6, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "pronunciation": { "band": 6, "commentVi": "Nhận xét trực tiếp về ngữ điệu, trọng âm, âm đuôi từ bản ghi âm...", "strengths": ["..."], "weaknesses": ["..."] }
+  },
+  "overallSummaryVi": "Nhận xét tổng quan 2-3 câu bằng tiếng Việt...",
+  "actionPlanVi": ["Việc ưu tiên cải thiện 1", "Việc ưu tiên cải thiện 2", "Việc ưu tiên cải thiện 3"],
+  "pronunciationNotes": [
+    {
+      "wordOrPhrase": "environment / worked / ...",
+      "issueVi": "Mô tả lỗi phát âm hoặc trọng âm/ngữ điệu nghe được trong audio",
+      "tipVi": "Mẹo chỉnh khẩu hình / trọng âm dễ áp dụng"
+    }
+  ],
+  "corrections": [
+    {
+      "original": "Exact spoken sentence/phrase with grammar or vocab issue",
+      "improved": "Natural spoken Band 7.5-8.0 version in English",
+      "issueVi": "Giải thích ngắn gọn bằng tiếng Việt"
+    }
+  ],
+  "upgradedAnswer": "A natural, spoken-style Band 8.0+ version built directly from the candidate's own ideas."
+}`;
+
+export default async function handler(req: VercelReq, res: VercelRes) {
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return res.status(200).end();
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({
+      error:
+        'Chưa cấu hình biến GEMINI_API_KEY trên Vercel (Settings -> Environment Variables).'
+    });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    const {
+      partNumber = 1,
+      topicTitle = '',
+      question = '',
+      cueBullets = [],
+      audioBase64 = '',
+      audioMimeType = 'audio/webm',
+      durationSeconds = 0
+    } = body;
+
+    if (!audioBase64 || typeof audioBase64 !== 'string' || audioBase64.length < 200) {
+      return res.status(400).json({
+        error: 'Bản ghi âm quá ngắn hoặc trống. Vui lòng ghi âm câu trả lời trước khi chấm.'
+      });
+    }
+
+    const cleanMime = String(audioMimeType || 'audio/webm').split(';')[0].trim();
+
+    const promptText = [
+      `IELTS SPEAKING PART ${partNumber}`,
+      `TOPIC: ${topicTitle}`,
+      `EXAMINER QUESTION: ${question}`,
+      Array.isArray(cueBullets) && cueBullets.length > 0
+        ? `CUE CARD BULLETS:\n${cueBullets.map((b: string) => `- ${b}`).join('\n')}`
+        : '',
+      `RECORDING DURATION: ${Math.round(Number(durationSeconds) || 0)} seconds`,
+      'Listen carefully to the attached audio recording and return the strict JSON evaluation.'
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const parts = [
+      {
+        inlineData: {
+          mimeType: cleanMime,
+          data: audioBase64
+        }
+      },
+      { text: promptText }
+    ];
+
+    const initialModels = Array.from(
+      new Set(
+        [
+          process.env.AI_SPEAKING_MODEL,
+          'gemini-2.5-flash',
+          'gemini-3.1-flash-lite',
+          process.env.AI_FAST_MODEL
+        ].filter(Boolean) as string[]
+      )
+    );
+
+    const discoverLiveModels = async (): Promise<string[]> => {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const listRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+          { signal: ctrl.signal }
+        );
+        clearTimeout(timer);
+        if (!listRes.ok) return [];
+        const listJson: any = await listRes.json();
+        const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
+        return models
+          .filter(
+            (m) =>
+              typeof m?.name === 'string' &&
+              m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('imagen') &&
+              !m.name.includes('veo') &&
+              !m.name.includes('2.0-flash') &&
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent')
+          )
+          .map((m) => String(m.name).replace(/^models\//, ''))
+          .sort((a, b) => {
+            const score = (n: string) =>
+              (n.includes('flash') ? 30 : 0) + (n.includes('3.') ? 15 : 0) + (n.includes('2.5') ? 10 : 0);
+            return score(b) - score(a);
+          })
+          .slice(0, 3);
+      } catch {
+        return [];
+      }
+    };
+
+    const tryModel = async (model: string): Promise<{ parsed?: any; error?: string }> => {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 22000);
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        clearTimeout(timer);
+        const payload: any = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          return { error: `${model}: ${payload?.error?.message || `HTTP ${response.status}`}` };
+        }
+        const text: string =
+          payload?.candidates?.[0]?.content?.parts
+            ?.map((p: any) => p?.text || '')
+            .join('') || '';
+        if (!text) return { error: `${model}: Phản hồi rỗng từ AI.` };
+        return { parsed: extractJson(text) };
+      } catch (e: any) {
+        clearTimeout(timer);
+        if (e?.name === 'AbortError') return { error: `${model}: Quá thời gian phản hồi (timeout)` };
+        return { error: `${model}: ${e?.message || 'Lỗi mạng'}` };
+      }
+    };
+
+    let parsed: any = null;
+    let modelUsed = '';
+    const errors: string[] = [];
+    const tried = new Set<string>();
+
+    for (const model of initialModels) {
+      tried.add(model);
+      const r = await tryModel(model);
+      if (r.parsed) {
+        parsed = r.parsed;
+        modelUsed = model;
+        break;
+      }
+      if (r.error) errors.push(r.error);
+    }
+
+    if (!parsed) {
+      const liveModels = await discoverLiveModels();
+      for (const model of liveModels) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        const r = await tryModel(model);
+        if (r.parsed) {
+          parsed = r.parsed;
+          modelUsed = model;
+          break;
+        }
+        if (r.error) errors.push(r.error);
+      }
+    }
+
+    if (!parsed) {
+      return res.status(502).json({ error: errors[0] || 'Không thể kết nối AI chấm Speaking.' });
+    }
+
+    const c = parsed?.criteria || {};
+    const norm = (obj: any) => ({
+      band: roundWholeBand(obj?.band ?? 5),
+      commentVi: String(obj?.commentVi || 'Chưa có nhận xét chi tiết.'),
+      strengths: Array.isArray(obj?.strengths) ? obj.strengths.map(String) : [],
+      weaknesses: Array.isArray(obj?.weaknesses) ? obj.weaknesses.map(String) : []
+    });
+
+    const fluencyCoherence = norm(c.fluencyCoherence);
+    const lexicalResource = norm(c.lexicalResource);
+    const grammaticalRange = norm(c.grammaticalRange);
+    const pronunciation = norm(c.pronunciation);
+
+    const overallBand = calcIeltsOverall(
+      fluencyCoherence.band,
+      lexicalResource.band,
+      grammaticalRange.band,
+      pronunciation.band
+    );
+
+    const pronunciationNotes = Array.isArray(parsed?.pronunciationNotes)
+      ? parsed.pronunciationNotes
+          .filter((n: any) => n?.wordOrPhrase)
+          .map((n: any) => ({
+            wordOrPhrase: String(n.wordOrPhrase),
+            issueVi: String(n.issueVi || ''),
+            tipVi: String(n.tipVi || '')
+          }))
+      : [];
+
+    const corrections = Array.isArray(parsed?.corrections)
+      ? parsed.corrections
+          .filter((item: any) => item?.original && item?.improved)
+          .map((item: any) => ({
+            original: String(item.original),
+            improved: String(item.improved),
+            issueVi: String(item.issueVi || '')
+          }))
+      : [];
+
+    return res.status(200).json({
+      overallBand,
+      modelUsed,
+      transcript: String(parsed?.transcript || ''),
+      criteria: {
+        fluencyCoherence,
+        lexicalResource,
+        grammaticalRange,
+        pronunciation
+      },
+      overallSummaryVi: String(parsed?.overallSummaryVi || ''),
+      actionPlanVi: Array.isArray(parsed?.actionPlanVi)
+        ? parsed.actionPlanVi.map(String)
+        : [],
+      pronunciationNotes,
+      corrections,
+      upgradedAnswer: String(parsed?.upgradedAnswer || ''),
+      gradedAt: new Date().toISOString()
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      error: err?.message || 'Lỗi khi AI chấm Speaking. Vui lòng thử lại.'
+    });
+  }
+}

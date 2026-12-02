@@ -29,7 +29,8 @@ const CATEGORIES: { key: VideoCategory; label: string; desc: string }[] = [
   { key: 'Introduction', label: 'Introduction', desc: 'Tổng quan lộ trình & hướng dẫn thao tác phòng thi CBT' },
   { key: 'Reading', label: 'Reading', desc: 'Chiến thuật xử lý các dạng câu hỏi đọc hiểu IELTS' },
   { key: 'Listening', label: 'Listening', desc: 'Mẹo tránh bẫy & kỹ năng bắt từ khóa khi nghe' },
-  { key: 'Writing', label: 'Writing', desc: 'Tư duy lập dàn ý, Paraphrase & viết bài chuẩn Band 7.5+' }
+  { key: 'Writing', label: 'Writing', desc: 'Tư duy lập dàn ý, Paraphrase & viết bài chuẩn Band 7.5+' },
+  { key: 'Speaking', label: 'Speaking', desc: 'Chiến thuật phát âm, mở rộng ý Part 1–3 & Cue Card Part 2' }
 ];
 
 export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
@@ -104,6 +105,11 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
 
               {!isClosed && (
                 <div className="px-6 pb-6 pt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {items.length === 0 && (
+                    <div className="col-span-full rounded-xl bg-slate-50 border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
+                      Chưa có video hướng dẫn trong mục {cat.label}. Giáo viên có thể đăng video mới tại Quản trị CMS.
+                    </div>
+                  )}
                   {items.map((vid) => {
                     const watched = watchedVideoIds.includes(vid.id);
                     return (

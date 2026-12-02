@@ -5,6 +5,7 @@ import {
   ReadingExam,
   ListeningExam,
   WritingExam,
+  SpeakingExam,
   VocabTopic,
   DictationTopic,
   VideoLesson,
@@ -16,6 +17,7 @@ import {
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
 import { WRITING_EXAMS } from '../data/writingExams';
+import { SPEAKING_EXAMS } from '../data/speakingExams';
 import { VOCAB_TOPICS } from '../data/vocabularyData';
 import { DICTATION_TOPICS } from '../data/dictationData';
 import { VIDEO_LESSONS } from '../data/videoData';
@@ -38,6 +40,7 @@ interface ContentLibraryState {
   readingExams: ReadingExam[];
   listeningExams: ListeningExam[];
   writingExams: WritingExam[];
+  speakingExams: SpeakingExam[];
   vocabTopics: VocabTopic[];
   dictationTopics: DictationTopic[];
   videoLessons: VideoLesson[];
@@ -75,6 +78,7 @@ const createDefaultProgress = (isDemoStudent: boolean): UserProgressState => ({
     reading: 8.0,
     listening: 8.0,
     writing: 7.0,
+    speaking: 7.0,
     examDate: '2027-03-15'
   },
   streakDays: isDemoStudent ? 7 : 1,
@@ -104,6 +108,7 @@ const DEFAULT_CONTENT: ContentLibraryState = {
   readingExams: READING_EXAMS,
   listeningExams: LISTENING_EXAMS,
   writingExams: WRITING_EXAMS,
+  speakingExams: SPEAKING_EXAMS,
   vocabTopics: VOCAB_TOPICS,
   dictationTopics: DICTATION_TOPICS,
   videoLessons: VIDEO_LESSONS
@@ -113,6 +118,7 @@ const KIND_TO_KEY: Record<ContentKind, keyof ContentLibraryState> = {
   reading: 'readingExams',
   listening: 'listeningExams',
   writing: 'writingExams',
+  speaking: 'speakingExams',
   vocabulary: 'vocabTopics',
   dictation: 'dictationTopics',
   video: 'videoLessons'
@@ -363,6 +369,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             reading: [],
             listening: [],
             writing: [],
+            speaking: [],
             vocabulary: [],
             dictation: [],
             video: []
@@ -376,6 +383,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             readingExams: mergeById(READING_EXAMS, grouped.reading, []),
             listeningExams: mergeById(LISTENING_EXAMS, grouped.listening, []),
             writingExams: mergeById(WRITING_EXAMS, grouped.writing, []),
+            speakingExams: mergeById(SPEAKING_EXAMS, grouped.speaking, []),
             vocabTopics: mergeById(VOCAB_TOPICS, grouped.vocabulary, []),
             dictationTopics: mergeById(DICTATION_TOPICS, grouped.dictation, []),
             videoLessons: mergeById(VIDEO_LESSONS, grouped.video, [])
@@ -396,6 +404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             readingExams: mergeById(READING_EXAMS, saved.overrides?.readingExams || [], del),
             listeningExams: mergeById(LISTENING_EXAMS, saved.overrides?.listeningExams || [], del),
             writingExams: mergeById(WRITING_EXAMS, saved.overrides?.writingExams || [], del),
+            speakingExams: mergeById(SPEAKING_EXAMS, saved.overrides?.speakingExams || [], del),
             vocabTopics: mergeById(VOCAB_TOPICS, saved.overrides?.vocabTopics || [], del),
             dictationTopics: mergeById(DICTATION_TOPICS, saved.overrides?.dictationTopics || [], del),
             videoLessons: mergeById(VIDEO_LESSONS, saved.overrides?.videoLessons || [], del)
@@ -473,6 +482,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         readingExams: parsed.readingExams || content.readingExams,
         listeningExams: parsed.listeningExams || content.listeningExams,
         writingExams: parsed.writingExams || content.writingExams,
+        speakingExams: parsed.speakingExams || content.speakingExams,
         vocabTopics: parsed.vocabTopics || content.vocabTopics,
         dictationTopics: parsed.dictationTopics || content.dictationTopics,
         videoLessons: parsed.videoLessons || content.videoLessons

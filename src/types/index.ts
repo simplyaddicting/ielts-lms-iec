@@ -3,6 +3,7 @@ export type NavSection =
   | 'reading'
   | 'listening'
   | 'writing'
+  | 'speaking'
   | 'review'
   | 'vocabulary'
   | 'paraphrase'
@@ -23,11 +24,12 @@ export type ContentKind =
   | 'reading'
   | 'listening'
   | 'writing'
+  | 'speaking'
   | 'vocabulary'
   | 'dictation'
   | 'video';
 
-export type SkillType = 'reading' | 'listening' | 'writing';
+export type SkillType = 'reading' | 'listening' | 'writing' | 'speaking';
 
 export type ExamFormat = 'single' | 'full';
 
@@ -279,7 +281,7 @@ export interface DictationTopic {
 }
 
 // --- VIDEO TUTORIALS ---
-export type VideoCategory = 'Introduction' | 'Reading' | 'Listening' | 'Writing';
+export type VideoCategory = 'Introduction' | 'Reading' | 'Listening' | 'Writing' | 'Speaking';
 
 export interface VideoLesson {
   id: string;
@@ -311,7 +313,57 @@ export interface UserGoals {
   reading: number;
   listening: number;
   writing: number;
+  speaking?: number;
   examDate: string; // YYYY-MM-DD
+}
+
+// --- SPEAKING ---
+export type SpeakingPartLabel = 'Part 1' | 'Part 2' | 'Part 3' | 'Full 3 Parts';
+
+export interface SpeakingQuestionItem {
+  id: number;
+  partNumber: 1 | 2 | 3;
+  question: string;
+  cueBullets?: string[]; // For Part 2 Cue Card ("You should say:")
+  prepSeconds?: number; // e.g., 60 for Part 2
+  speakSeconds: number; // e.g., 45 for Part 1, 120 for Part 2, 60 for Part 3
+  sampleAnswer: string;
+}
+
+export interface SpeakingExam {
+  id: string;
+  title: string;
+  format: ExamFormat;
+  source: string;
+  partLabel: SpeakingPartLabel;
+  tag: string; // e.g., "Đề thường gặp", "Đề mới quý này", "Full Test"
+  defaultMinutes: number;
+  attemptsCount: number;
+  questions: SpeakingQuestionItem[];
+}
+
+export interface SpeakingPronunciationNote {
+  wordOrPhrase: string;
+  issueVi: string;
+  tipVi: string;
+}
+
+export interface SpeakingAIFeedback {
+  overallBand: number;
+  modelUsed: string;
+  transcript: string;
+  criteria: {
+    fluencyCoherence: WritingCriterionScore;
+    lexicalResource: WritingCriterionScore;
+    grammaticalRange: WritingCriterionScore;
+    pronunciation: WritingCriterionScore;
+  };
+  overallSummaryVi: string;
+  actionPlanVi: string[];
+  pronunciationNotes: SpeakingPronunciationNote[];
+  corrections: { original: string; improved: string; issueVi: string }[];
+  upgradedAnswer: string;
+  gradedAt: string;
 }
 
 // --- STEP 3A: AI GRADING & FEEDBACK ---

@@ -1,6 +1,7 @@
 import {
   WritingAIFeedback,
   ParaphraseAIFeedback,
+  SpeakingAIFeedback,
   WritingChartData
 } from '../types';
 
@@ -101,4 +102,61 @@ export async function reviewParaphraseWithAI(
   }
 
   return data as ParaphraseAIFeedback;
+}
+
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Không thể đọc dữ liệu file ghi âm.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export interface GradeSpeakingParams {
+  partNumber: 1 | 2 | 3;
+  topicTitle: string;
+  question: string;
+  cueBullets?: string[];
+  audioBlob: Blob;
+  durationSeconds: number;
+}
+
+export async function gradeSpeakingWithAI(
+  params: GradeSpeakingParams
+): Promise<SpeakingAIFeedback> {
+  const audioBase64 = await blobToBase64(params.audioBlob);
+
+  const response = await fetch('/api/grade-speaking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      partNumber: params.partNumber,
+      topicTitle: params.topicTitle,
+      question: params.question,
+      cueBullets: params.cueBullets || [],
+      audioBase64,
+      audioMimeType: params.audioBlob.type || 'audio/webm',
+      durationSeconds: params.durationSeconds
+    })
+  });
+
+  if (response.status === 404) {
+    throw new Error(
+      'API chấm Speaking (/api/grade-speaking) cần chạy trên Vercel (đã cấu hình GEMINI_API_KEY) hoặc chạy "vercel dev".'
+    );
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(
+      data?.error || `Lỗi chấm Speaking AI (HTTP ${response.status}). Vui lòng thử lại.`
+    );
+  }
+
+  return data as SpeakingAIFeedback;
 }

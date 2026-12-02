@@ -4,6 +4,7 @@ import {
   BookOpen,
   Headphones,
   PenTool,
+  Mic,
   Layers,
   Sparkles,
   Repeat2,
@@ -48,7 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onCloseMobile();
   };
 
-  const isSkillActive = ['reading', 'listening', 'writing'].includes(activeSection);
+  const isSkillActive = ['reading', 'listening', 'writing', 'speaking'].includes(activeSection);
   const isReviewActive = ['review', 'vocabulary', 'paraphrase', 'dictation'].includes(activeSection);
 
   const content = (
@@ -125,7 +126,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {[
                 { id: 'reading' as NavSection, label: 'Reading', icon: BookOpen },
                 { id: 'listening' as NavSection, label: 'Listening', icon: Headphones },
-                { id: 'writing' as NavSection, label: 'Writing', icon: PenTool }
+                { id: 'writing' as NavSection, label: 'Writing', icon: PenTool },
+                { id: 'speaking' as NavSection, label: 'Speaking', icon: Mic }
               ].map((item) => {
                 const Icon = item.icon;
                 const active = activeSection === item.id;

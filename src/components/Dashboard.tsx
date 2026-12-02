@@ -10,6 +10,7 @@ import {
   BookOpen,
   Headphones,
   PenTool,
+  Mic,
   Sparkles,
   TrendingUp,
   X,
@@ -73,11 +74,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
     if (chartFilter === 'reading') return goals.reading;
     if (chartFilter === 'listening') return goals.listening;
     if (chartFilter === 'writing') return goals.writing;
+    if (chartFilter === 'speaking') return goals.speaking ?? 7.0;
     return goals.overall;
   }, [chartFilter, goals]);
 
   const openModal = () => {
-    setDraftGoals(goals);
+    setDraftGoals({ ...goals, speaking: goals.speaking ?? 7.0 });
     setGoalModalOpen(true);
   };
 
@@ -123,6 +125,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
   const skillColor = (skill: SkillType) => {
     if (skill === 'reading') return '#6D28D9';
     if (skill === 'listening') return '#F97316';
+    if (skill === 'speaking') return '#EC4899';
     return '#0EA5E9';
   };
 
@@ -237,7 +240,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 {goals.overall.toFixed(1)}
               </span>
               <span className="text-xs font-medium text-slate-500">
-                R {goals.reading.toFixed(1)} · L {goals.listening.toFixed(1)} · W {goals.writing.toFixed(1)}
+                R {goals.reading.toFixed(1)} · L {goals.listening.toFixed(1)} · W {goals.writing.toFixed(1)} · S {(goals.speaking ?? 7.0).toFixed(1)}
               </span>
             </div>
           </div>
@@ -335,14 +338,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               </p>
             </div>
 
-            {/* Filter tabs L | R | W | Tất cả */}
+            {/* Filter tabs L | R | W | S | Tất cả */}
             <div className="inline-flex bg-brand-50 p-1 rounded-xl border border-brand-100 self-start">
               {(
                 [
                   { id: 'all', label: 'Tất cả' },
                   { id: 'listening', label: 'L' },
                   { id: 'reading', label: 'R' },
-                  { id: 'writing', label: 'W' }
+                  { id: 'writing', label: 'W' },
+                  { id: 'speaking', label: 'S' }
                 ] as { id: ChartFilter; label: string }[]
               ).map((tab) => (
                 <button
@@ -498,6 +502,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Writing
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> Speaking
+            </span>
             <span className="ml-auto text-[11px] text-slate-400">
               Tổng cộng {scoreHistory.length} bài đã hoàn thành
             </span>
@@ -532,9 +539,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 {
                   id: 'writing' as NavSection,
                   title: 'Luyện Writing CBT',
-                  desc: 'Task 1 biểu đồ & Task 2 đếm từ trực tiếp',
+                  desc: 'Task 1 biểu đồ & Task 2 chấm AI chuẩn IELTS',
                   icon: PenTool,
                   bg: 'bg-purple-50 text-purple-700'
+                },
+                {
+                  id: 'speaking' as NavSection,
+                  title: 'Luyện Speaking AI',
+                  desc: 'Ghi âm Part 1–3, Cue Card & chấm phát âm AI',
+                  icon: Mic,
+                  bg: 'bg-pink-50 text-pink-600'
                 },
                 {
                   id: 'vocabulary' as NavSection,
@@ -674,18 +688,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               <div className="grid grid-cols-2 gap-3">
                 {(
                   [
-                    { key: 'overall', label: 'Overall Target' },
-                    { key: 'reading', label: 'Reading Target' },
-                    { key: 'listening', label: 'Listening Target' },
-                    { key: 'writing', label: 'Writing Target' }
+                    { key: 'overall', label: 'Overall Target', span: 'col-span-2' },
+                    { key: 'reading', label: 'Reading Target', span: '' },
+                    { key: 'listening', label: 'Listening Target', span: '' },
+                    { key: 'writing', label: 'Writing Target', span: '' },
+                    { key: 'speaking', label: 'Speaking Target', span: '' }
                   ] as const
                 ).map((field) => (
-                  <div key={field.key}>
+                  <div key={field.key} className={field.span}>
                     <label className="block text-xs font-bold text-slate-600 mb-1">
                       {field.label}
                     </label>
                     <select
-                      value={draftGoals[field.key]}
+                      value={draftGoals[field.key] ?? 7.0}
                       onChange={(e) =>
                         setDraftGoals({
                           ...draftGoals,

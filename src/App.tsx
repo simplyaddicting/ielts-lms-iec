@@ -8,6 +8,7 @@ import { SkillLibrary } from './components/SkillLibrary';
 import { ReadingCBT } from './components/cbt/ReadingCBT';
 import { ListeningCBT } from './components/cbt/ListeningCBT';
 import { WritingCBT } from './components/cbt/WritingCBT';
+import { SpeakingCBT } from './components/cbt/SpeakingCBT';
 import { VocabularyPractice } from './components/review/VocabularyPractice';
 import { ParaphrasePractice } from './components/review/ParaphrasePractice';
 import { DictationPractice } from './components/review/DictationPractice';
@@ -21,17 +22,18 @@ const SECTION_ORDER: Record<NavSection, number> = {
   reading: 1,
   listening: 2,
   writing: 3,
-  review: 4,
-  vocabulary: 4,
-  paraphrase: 5,
-  dictation: 6,
-  videos: 7,
-  admin: 8
+  speaking: 4,
+  review: 5,
+  vocabulary: 5,
+  paraphrase: 6,
+  dictation: 7,
+  videos: 8,
+  admin: 9
 };
 
 function AppShell() {
   const { user } = useAuth();
-  const { readingExams, listeningExams, writingExams } = useApp();
+  const { readingExams, listeningExams, writingExams, speakingExams } = useApp();
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -109,6 +111,18 @@ function AppShell() {
         );
       }
     }
+    if (activeSession.skill === 'speaking') {
+      const exam = speakingExams.find((e) => e.id === activeSession.examId);
+      if (exam) {
+        return (
+          <SpeakingCBT
+            exam={exam}
+            config={activeSession.config}
+            onExit={() => setActiveSession(null)}
+          />
+        );
+      }
+    }
   }
 
   return (
@@ -168,6 +182,9 @@ function AppShell() {
             )}
             {activeSection === 'writing' && (
               <SkillLibrary skill="writing" onStartExam={handleStartExam} />
+            )}
+            {activeSection === 'speaking' && (
+              <SkillLibrary skill="speaking" onStartExam={handleStartExam} />
             )}
             {(activeSection === 'vocabulary' || activeSection === 'review') && (
               <VocabularyPractice />

@@ -4,6 +4,7 @@ import {
   BookOpen,
   Headphones,
   PenTool,
+  Mic,
   Layers,
   Mic2,
   PlaySquare,
@@ -24,6 +25,9 @@ import {
   ReadingExam,
   ListeningExam,
   WritingExam,
+  SpeakingExam,
+  SpeakingPartLabel,
+  SpeakingQuestionItem,
   VocabTopic,
   DictationTopic,
   VideoLesson,
@@ -53,6 +57,7 @@ export const AdminCMS: React.FC = () => {
     readingExams,
     listeningExams,
     writingExams,
+    speakingExams,
     vocabTopics,
     dictationTopics,
     videoLessons,
@@ -107,6 +112,18 @@ export const AdminCMS: React.FC = () => {
   const [wFullTitle, setWFullTitle] = useState('');
   const [wFullT1, setWFullT1] = useState('');
   const [wFullT2, setWFullT2] = useState('');
+
+  // --- SPEAKING FORM STATE ---
+  const [sTitle, setSTitle] = useState('');
+  const [sPartLabel, setSPartLabel] = useState<SpeakingPartLabel>('Part 1');
+  const [sTag, setSTag] = useState('Đề thường gặp');
+  const [sSource, setSSource] = useState('Đề trung tâm Cô Hòa');
+  const [sMinutes, setSMinutes] = useState<number>(5);
+  const [sqPart, setSqPart] = useState<1 | 2 | 3>(1);
+  const [sqText, setSqText] = useState('');
+  const [sqCueBullets, setSqCueBullets] = useState('');
+  const [sqSample, setSqSample] = useState('');
+  const [sQuestions, setSQuestions] = useState<Omit<SpeakingQuestionItem, 'id'>[]>([]);
 
   // --- VOCAB FORM STATE ---
   const [vTopicTitle, setVTopicTitle] = useState('');
@@ -508,6 +525,35 @@ export const AdminCMS: React.FC = () => {
     notify('Đã tạo Full đề Writing (Task 1 + Task 2) thành công!');
   };
 
+  const handleSaveSpeaking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sTitle.trim() || sQuestions.length === 0) {
+      notify('Vui lòng nhập tên đề Speaking và thêm ít nhất 1 câu hỏi.');
+      return;
+    }
+    const newExam: SpeakingExam = {
+      id: `speak-custom-${Date.now()}`,
+      title: sTitle.trim(),
+      format: sPartLabel === 'Full 3 Parts' ? 'full' : 'single',
+      source: sSource.trim() || 'Đề trung tâm Cô Hòa',
+      partLabel: sPartLabel,
+      tag: sTag.trim() || 'Đề thường gặp',
+      defaultMinutes: sMinutes || 5,
+      attemptsCount: 1,
+      questions: sQuestions.map((q, idx) => ({
+        id: idx + 1,
+        ...q
+      }))
+    };
+    await saveContentItem('speaking', newExam);
+    setSTitle('');
+    setSQuestions([]);
+    setSqText('');
+    setSqCueBullets('');
+    setSqSample('');
+    notify('Đã đăng đề Speaking mới lên hệ thống!');
+  };
+
   const handleSaveVocab = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vTopicTitle.trim() || vCards.length === 0) {
@@ -650,6 +696,7 @@ export const AdminCMS: React.FC = () => {
     { id: 'reading', label: 'Reading', icon: BookOpen, count: readingExams.length },
     { id: 'listening', label: 'Listening', icon: Headphones, count: listeningExams.length },
     { id: 'writing', label: 'Writing', icon: PenTool, count: writingExams.length },
+    { id: 'speaking', label: 'Speaking', icon: Mic, count: speakingExams.length },
     { id: 'vocabulary', label: 'Từ vựng', icon: Layers, count: vocabTopics.length },
     { id: 'dictation', label: 'Nghe chính tả', icon: Mic2, count: dictationTopics.length },
     { id: 'video', label: 'Video', icon: PlaySquare, count: videoLessons.length }
@@ -1166,6 +1213,225 @@ export const AdminCMS: React.FC = () => {
         </div>
       )}
 
+      {/* TAB 3B: SPEAKING */}
+      {activeTab === 'speaking' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveSpeaking}
+            className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
+          >
+            <h2 className="font-extrabold text-base text-brand-950">Thêm đề Speaking mới (Part 1 / Part 2 / Part 3 / Full)</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                value={sTitle}
+                onChange={(e) => setSTitle(e.target.value)}
+                placeholder="Tên chủ đề (VD: Hobbies & Free Time)"
+                className="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                required
+              />
+              <select
+                value={sPartLabel}
+                onChange={(e) => {
+                  const val = e.target.value as SpeakingPartLabel;
+                  setSPartLabel(val);
+                  if (val === 'Part 1') {
+                    setSqPart(1);
+                    setSMinutes(5);
+                  } else if (val === 'Part 2') {
+                    setSqPart(2);
+                    setSMinutes(4);
+                  } else if (val === 'Part 3') {
+                    setSqPart(3);
+                    setSMinutes(6);
+                  } else {
+                    setSMinutes(14);
+                  }
+                }}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold"
+              >
+                <option value="Part 1">Part 1</option>
+                <option value="Part 2">Part 2 (Cue Card)</option>
+                <option value="Part 3">Part 3</option>
+                <option value="Full 3 Parts">Full 3 Parts</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select
+                value={sTag}
+                onChange={(e) => setSTag(e.target.value)}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="Đề thường gặp">Đề thường gặp</option>
+                <option value="Đề mới quý này">Đề mới quý này</option>
+                <option value="Thảo luận chuyên sâu">Thảo luận chuyên sâu</option>
+                <option value="Full Test CBT">Full Test CBT</option>
+              </select>
+              <input
+                value={sSource}
+                onChange={(e) => setSSource(e.target.value)}
+                placeholder="Nguồn đề (VD: Forecast Quý 4 / Cô Hòa)"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                min={2}
+                max={30}
+                value={sMinutes}
+                onChange={(e) => setSMinutes(Number(e.target.value) || 5)}
+                placeholder="Thời lượng (phút)"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+
+            {/* Question Builder */}
+            <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-brand-900">
+                  Thêm câu hỏi vào đề ({sQuestions.length} câu đã thêm)
+                </div>
+                <select
+                  value={sqPart}
+                  onChange={(e) => setSqPart(Number(e.target.value) as 1 | 2 | 3)}
+                  className="rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-bold text-brand-800"
+                >
+                  <option value={1}>Part 1 (45s)</option>
+                  <option value={2}>Part 2 — Cue Card (60s prep + 2m)</option>
+                  <option value={3}>Part 3 (60s)</option>
+                </select>
+              </div>
+
+              <textarea
+                rows={2}
+                value={sqText}
+                onChange={(e) => setSqText(e.target.value)}
+                placeholder={
+                  sqPart === 2
+                    ? 'Đề Cue Card (VD: Describe a book that had a strong influence on you.)'
+                    : 'Nhập câu hỏi tiếng Anh của giám khảo...'
+                }
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+
+              {sqPart === 2 && (
+                <textarea
+                  rows={4}
+                  value={sqCueBullets}
+                  onChange={(e) => setSqCueBullets(e.target.value)}
+                  placeholder={'Các ý gợi ý trên Cue Card (You should say — mỗi ý 1 dòng):\nWhat the book was\nWhen you read it\nWhat it was about\nAnd explain why it influenced you'}
+                  className="w-full rounded-lg border border-accent-200 bg-white px-3 py-2 text-xs"
+                />
+              )}
+
+              <textarea
+                rows={2}
+                value={sqSample}
+                onChange={(e) => setSqSample(e.target.value)}
+                placeholder="Bài nói mẫu tham khảo Band 8.0+ (tùy chọn)..."
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!sqText.trim()) {
+                    notify('Vui lòng nhập nội dung câu hỏi trước khi thêm.');
+                    return;
+                  }
+                  const bullets =
+                    sqPart === 2
+                      ? sqCueBullets
+                          .split(/\n+/)
+                          .map((b) => b.trim())
+                          .filter(Boolean)
+                      : undefined;
+                  setSQuestions((prev) => [
+                    ...prev,
+                    {
+                      partNumber: sqPart,
+                      question: sqText.trim(),
+                      cueBullets: bullets && bullets.length > 0 ? bullets : undefined,
+                      prepSeconds: sqPart === 2 ? 60 : undefined,
+                      speakSeconds: sqPart === 2 ? 120 : sqPart === 3 ? 60 : 45,
+                      sampleAnswer: sqSample.trim() || 'Bài nói mẫu tham khảo đang được giáo viên cập nhật.'
+                    }
+                  ]);
+                  setSqText('');
+                  setSqCueBullets('');
+                  setSqSample('');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Thêm câu hỏi này
+              </button>
+
+              {sQuestions.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-brand-100">
+                  {sQuestions.map((q, idx) => (
+                    <div
+                      key={idx}
+                      className="text-[11px] bg-white px-3 py-2 rounded-lg border border-brand-100 flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-brand-700 mr-1.5">
+                          Q{idx + 1} (Part {q.partNumber}):
+                        </span>
+                        <span className="text-slate-700">{q.question}</span>
+                        {q.cueBullets && q.cueBullets.length > 0 && (
+                          <div className="text-[10px] text-accent-700 mt-0.5">
+                            Cue Card: {q.cueBullets.length} gợi ý
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-rose-500 font-bold shrink-0"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple"
+            >
+              Đăng đề Speaking lên hệ thống
+            </button>
+          </form>
+
+          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
+            <h3 className="font-bold text-sm text-brand-950">Kho đề Speaking ({speakingExams.length})</h3>
+            <div className="space-y-2 max-h-[520px] overflow-y-auto">
+              {speakingExams.map((e) => (
+                <div
+                  key={e.id}
+                  className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {e.partLabel} · {e.questions.length} câu hỏi · {e.defaultMinutes} phút
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => deleteContentItem('speaking', e.id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB 4: VOCABULARY */}
       {activeTab === 'vocabulary' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1612,6 +1878,7 @@ export const AdminCMS: React.FC = () => {
                 <option value="Reading">Reading</option>
                 <option value="Listening">Listening</option>
                 <option value="Writing">Writing</option>
+                <option value="Speaking">Speaking</option>
               </select>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
