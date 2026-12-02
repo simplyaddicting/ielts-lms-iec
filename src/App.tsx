@@ -118,6 +118,7 @@ function AppShell() {
           <SpeakingCBT
             exam={exam}
             config={activeSession.config}
+            initialDraft={activeSession.initialDraft}
             onExit={() => setActiveSession(null)}
           />
         );

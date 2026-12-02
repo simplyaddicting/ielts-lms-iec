@@ -50,6 +50,8 @@ export interface InProgressAttempt {
   config: CBTConfig;
   answers?: Record<number, string>;
   essays?: Record<number, string>;
+  speakingNotes?: Record<number, string>;
+  speakingFeedbacks?: Record<number, SpeakingAIFeedback>;
   secondsLeft: number;
   activePartIdx: number;
   updatedAt: string;
@@ -295,10 +297,24 @@ export interface VideoLesson {
   embedUrl?: string;
 }
 
-// --- USER PROGRESS (LocalStorage for Step 1) ---
+// --- USER PROGRESS & REVIEW HISTORY ---
+export interface ScoreRecordDetails {
+  essay?: string;
+  taskNumber?: 1 | 2;
+  promptTitle?: string;
+  writingFeedback?: WritingAIFeedback;
+  speakingItems?: {
+    questionId: number;
+    partNumber: 1 | 2 | 3;
+    question: string;
+    feedback: SpeakingAIFeedback;
+  }[];
+}
+
 export interface ScoreRecord {
   id: string;
   skill: SkillType;
+  examId?: string;
   examTitle: string;
   band: number;
   correctCount?: number;
@@ -306,6 +322,7 @@ export interface ScoreRecord {
   wordCount?: number;
   date: string; // YYYY-MM-DD
   mode: ExamMode;
+  details?: ScoreRecordDetails;
 }
 
 export interface UserGoals {

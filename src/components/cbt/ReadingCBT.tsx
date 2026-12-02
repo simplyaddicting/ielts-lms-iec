@@ -20,19 +20,13 @@ import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ReadingCBTProps {
   exam: ReadingExam;
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
   onExit: () => void;
-}
-
-function estimateIeltsBand(correct: number, total: number): number {
-  if (total === 0) return 5.0;
-  const ratio = correct / total;
-  const raw = 4.0 + ratio * 5.0;
-  return Math.round(raw * 2) / 2;
 }
 
 export const ReadingCBT: React.FC<ReadingCBTProps> = ({
@@ -138,7 +132,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
   const scoreSummary = useMemo(() => {
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
-    const band = estimateIeltsBand(correctCount, allQuestions.length);
+    const band = estimateIeltsSkillBand('reading', correctCount, allQuestions.length, exam.format);
     return { correctCount, total: allQuestions.length, band };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, allQuestions]);
@@ -149,9 +143,10 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
-    const band = estimateIeltsBand(correctCount, allQuestions.length);
+    const band = estimateIeltsSkillBand('reading', correctCount, allQuestions.length, exam.format);
     addScoreRecord({
       skill: 'reading',
+      examId: rawExam.id,
       examTitle: exam.title,
       band,
       correctCount,

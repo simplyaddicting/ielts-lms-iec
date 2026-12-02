@@ -125,13 +125,20 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
 
       addScoreRecord({
         skill: 'writing',
+        examId: exam.id,
         examTitle:
           exam.tasks.length > 1
             ? `${exam.title} (Task ${task.taskNumber})`
             : exam.title,
         band: feedback.overallBand,
         wordCount: wc,
-        mode: config.mode
+        mode: config.mode,
+        details: {
+          essay: essayText,
+          taskNumber: task.taskNumber,
+          promptTitle: task.promptTitle,
+          writingFeedback: feedback
+        }
       });
     } catch (err: any) {
       setAiErrorByTask((prev) => ({

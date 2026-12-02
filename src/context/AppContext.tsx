@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   ScoreRecord,
   UserGoals,
@@ -147,13 +147,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [content, setContent] = useState<ContentLibraryState>(DEFAULT_CONTENT);
   const [inProgressAttempts, setInProgressAttempts] = useState<InProgressAttempt[]>([]);
+  const inProgressRef = useRef<InProgressAttempt[]>([]);
+  useEffect(() => {
+    inProgressRef.current = inProgressAttempts;
+  }, [inProgressAttempts]);
+
+  const syncDraftsToCloud = useCallback(
+    (nextDrafts: InProgressAttempt[]) => {
+      try {
+        localStorage.setItem(draftsStorageKey, JSON.stringify(nextDrafts));
+      } catch {
+        // ignore
+      }
+      if (supabase && user) {
+        supabase
+          .from('user_progress')
+          .update({
+            in_progress_attempts: nextDrafts,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', user.id)
+          .then(() => {});
+      }
+    },
+    [draftsStorageKey, user]
+  );
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftsStorageKey);
-      if (raw) setInProgressAttempts(JSON.parse(raw) as InProgressAttempt[]);
-      else setInProgressAttempts([]);
+      if (raw) {
+        const parsed = JSON.parse(raw) as InProgressAttempt[];
+        inProgressRef.current = parsed;
+        setInProgressAttempts(parsed);
+      } else {
+        inProgressRef.current = [];
+        setInProgressAttempts([]);
+      }
     } catch {
+      inProgressRef.current = [];
       setInProgressAttempts([]);
     }
   }, [draftsStorageKey]);
@@ -162,30 +194,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (attempt: InProgressAttempt) => {
       setInProgressAttempts((prev) => {
         const next = [attempt, ...prev.filter((a) => a.id !== attempt.id)];
-        try {
-          localStorage.setItem(draftsStorageKey, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
+        inProgressRef.current = next;
+        syncDraftsToCloud(next);
         return next;
       });
     },
-    [draftsStorageKey]
+    [syncDraftsToCloud]
   );
 
   const removeInProgressAttempt = useCallback(
     (id: string) => {
       setInProgressAttempts((prev) => {
         const next = prev.filter((a) => a.id !== id);
-        try {
-          localStorage.setItem(draftsStorageKey, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
+        inProgressRef.current = next;
+        syncDraftsToCloud(next);
         return next;
       });
     },
-    [draftsStorageKey]
+    [syncDraftsToCloud]
   );
 
   // 1. Load per-user progress whenever user changes
@@ -234,10 +260,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .upsert({
             ...basePayload,
             ai_usage: p.aiUsage,
-            writing_reviews: p.writingReviews
+            writing_reviews: p.writingReviews,
+            in_progress_attempts: inProgressRef.current
           })
           .then(({ error }) => {
-            // Fallback if Step 3A SQL migration hasn't been run yet
+            // Fallback if SQL migration columns haven't been added yet
             if (error) {
               supabase?.from('user_progress').upsert(basePayload).then(() => {});
             }
@@ -277,6 +304,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             };
             const { next, changed } = applyDailyStreak(loaded);
             setProgress(next);
+            if (Array.isArray(data.in_progress_attempts)) {
+              const cloudDrafts = data.in_progress_attempts as InProgressAttempt[];
+              inProgressRef.current = cloudDrafts;
+              setInProgressAttempts(cloudDrafts);
+              try {
+                localStorage.setItem(draftsStorageKey, JSON.stringify(cloudDrafts));
+              } catch {
+                // ignore
+              }
+            }
             if (changed) syncProgressToCloud(next);
           } else {
             const fresh = createDefaultProgress(false);
@@ -321,40 +358,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [user, progressStorageKey]);
 
-  // Persist user progress whenever it changes
-  const persistProgress = useCallback(
-    (next: UserProgressState) => {
-      setProgress(next);
-      try {
-        localStorage.setItem(progressStorageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      if (supabase && user) {
-        const basePayload = {
-          user_id: user.id,
-          goals: next.goals,
-          streak_days: next.streakDays,
-          last_study_date: next.lastStudyDate,
-          score_history: next.scoreHistory,
-          watched_video_ids: next.watchedVideoIds,
-          learned_vocab_ids: next.learnedVocabIds,
-          review_vocab_ids: next.reviewVocabIds,
-          updated_at: new Date().toISOString()
-        };
-        supabase
-          .from('user_progress')
-          .upsert({
-            ...basePayload,
-            ai_usage: next.aiUsage,
-            writing_reviews: next.writingReviews
-          })
-          .then(({ error }) => {
-            if (error) {
-              supabase?.from('user_progress').upsert(basePayload).then(() => {});
-            }
-          });
-      }
+  // Persist user progress using functional updater to avoid stale-closure overwrites
+  const updateProgress = useCallback(
+    (updater: (prev: UserProgressState) => UserProgressState) => {
+      setProgress((prev) => {
+        const next = updater(prev);
+        try {
+          localStorage.setItem(progressStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        if (supabase && user) {
+          const basePayload = {
+            user_id: user.id,
+            goals: next.goals,
+            streak_days: next.streakDays,
+            last_study_date: next.lastStudyDate,
+            score_history: next.scoreHistory,
+            watched_video_ids: next.watchedVideoIds,
+            learned_vocab_ids: next.learnedVocabIds,
+            review_vocab_ids: next.reviewVocabIds,
+            updated_at: new Date().toISOString()
+          };
+          supabase
+            .from('user_progress')
+            .upsert({
+              ...basePayload,
+              ai_usage: next.aiUsage,
+              writing_reviews: next.writingReviews,
+              in_progress_attempts: inProgressRef.current
+            })
+            .then(({ error }) => {
+              if (error) {
+                supabase?.from('user_progress').upsert(basePayload).then(() => {});
+              }
+            });
+        }
+        return next;
+      });
     },
     [progressStorageKey, user]
   );
@@ -497,7 +538,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Progress mutators
   const updateGoals = (goals: UserGoals) => {
-    persistProgress({ ...progress, goals });
+    updateProgress((prev) => ({ ...prev, goals }));
   };
 
   const addScoreRecord = (record: Omit<ScoreRecord, 'id' | 'date'>) => {
@@ -506,70 +547,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `rec-${Date.now()}`,
       date: getTodayStr()
     };
-    persistProgress({
-      ...progress,
+    updateProgress((prev) => ({
+      ...prev,
       lastStudyDate: getTodayStr(),
-      scoreHistory: [...progress.scoreHistory, newRec]
-    });
+      scoreHistory: [...prev.scoreHistory, newRec]
+    }));
   };
 
   const toggleWatchedVideo = (videoId: string) => {
-    const exists = progress.watchedVideoIds.includes(videoId);
-    persistProgress({
-      ...progress,
-      watchedVideoIds: exists
-        ? progress.watchedVideoIds.filter((id) => id !== videoId)
-        : [...progress.watchedVideoIds, videoId]
+    updateProgress((prev) => {
+      const exists = prev.watchedVideoIds.includes(videoId);
+      return {
+        ...prev,
+        watchedVideoIds: exists
+          ? prev.watchedVideoIds.filter((id) => id !== videoId)
+          : [...prev.watchedVideoIds, videoId]
+      };
     });
   };
 
   const markVideoWatched = (videoId: string) => {
-    if (progress.watchedVideoIds.includes(videoId)) return;
-    persistProgress({
-      ...progress,
-      watchedVideoIds: [...progress.watchedVideoIds, videoId]
+    updateProgress((prev) => {
+      if (prev.watchedVideoIds.includes(videoId)) return prev;
+      return {
+        ...prev,
+        watchedVideoIds: [...prev.watchedVideoIds, videoId]
+      };
     });
   };
 
   const markVocabStatus = (cardId: string, status: 'learned' | 'review') => {
-    const learned = progress.learnedVocabIds.filter((id) => id !== cardId);
-    const review = progress.reviewVocabIds.filter((id) => id !== cardId);
-    if (status === 'learned') learned.push(cardId);
-    else review.push(cardId);
-    persistProgress({
-      ...progress,
-      learnedVocabIds: learned,
-      reviewVocabIds: review
+    updateProgress((prev) => {
+      const learned = prev.learnedVocabIds.filter((id) => id !== cardId);
+      const review = prev.reviewVocabIds.filter((id) => id !== cardId);
+      if (status === 'learned') learned.push(cardId);
+      else review.push(cardId);
+      return {
+        ...prev,
+        learnedVocabIds: learned,
+        reviewVocabIds: review
+      };
     });
   };
 
   const recordAIUsage = () => {
     const today = getTodayStr();
-    const prevUsedToday = progress.aiUsage?.date === today ? progress.aiUsage.usedToday : 0;
-    persistProgress({
-      ...progress,
-      aiUsage: {
-        date: today,
-        usedToday: prevUsedToday + 1,
-        totalUsed: (progress.aiUsage?.totalUsed || 0) + 1
-      }
+    updateProgress((prev) => {
+      const prevUsedToday = prev.aiUsage?.date === today ? prev.aiUsage.usedToday : 0;
+      return {
+        ...prev,
+        aiUsage: {
+          date: today,
+          usedToday: prevUsedToday + 1,
+          totalUsed: (prev.aiUsage?.totalUsed || 0) + 1
+        }
+      };
     });
   };
 
   const saveWritingReview = (reviewKey: string, feedback: WritingAIFeedback) => {
     const today = getTodayStr();
-    const prevUsedToday = progress.aiUsage?.date === today ? progress.aiUsage.usedToday : 0;
-    persistProgress({
-      ...progress,
-      aiUsage: {
-        date: today,
-        usedToday: prevUsedToday + 1,
-        totalUsed: (progress.aiUsage?.totalUsed || 0) + 1
-      },
-      writingReviews: {
-        ...progress.writingReviews,
-        [reviewKey]: feedback
-      }
+    updateProgress((prev) => {
+      const prevUsedToday = prev.aiUsage?.date === today ? prev.aiUsage.usedToday : 0;
+      return {
+        ...prev,
+        aiUsage: {
+          date: today,
+          usedToday: prevUsedToday + 1,
+          totalUsed: (prev.aiUsage?.totalUsed || 0) + 1
+        },
+        writingReviews: {
+          ...prev.writingReviews,
+          [reviewKey]: feedback
+        }
+      };
     });
   };
 

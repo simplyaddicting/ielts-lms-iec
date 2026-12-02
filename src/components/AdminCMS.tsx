@@ -10,6 +10,8 @@ import {
   PlaySquare,
   Plus,
   Trash2,
+  Pencil,
+  X,
   Upload,
   Download,
   Cloud,
@@ -43,10 +45,12 @@ import {
   LISTENING_TEMPLATE,
   VOCAB_CSV_TEMPLATE,
   DICTATION_TEMPLATE,
+  SPEAKING_TEMPLATE,
   parseReadingImportText,
   parseListeningImportText,
   parseVocabCsv,
   parseDictationImportText,
+  parseSpeakingImportText,
   ParsedVocabCard,
   lookupPhraseIpa
 } from '../utils/bulkImport';
@@ -77,6 +81,7 @@ export const AdminCMS: React.FC = () => {
   };
 
   // --- READING FORM STATE ---
+  const [rEditingExam, setREditingExam] = useState<ReadingExam | null>(null);
   const [rTitle, setRTitle] = useState('');
   const [rFormat] = useState<'single' | 'full'>('single');
   const [rPassage, setRPassage] = useState('Passage 1');
@@ -89,6 +94,7 @@ export const AdminCMS: React.FC = () => {
   const [rFullP3, setRFullP3] = useState('');
 
   // --- LISTENING FORM STATE ---
+  const [lEditingExam, setLEditingExam] = useState<ListeningExam | null>(null);
   const [lTitle, setLTitle] = useState('');
   const [lPartLabel, setLPartLabel] = useState('Part 1');
   const [lAudioUrl, setLAudioUrl] = useState('');
@@ -99,6 +105,7 @@ export const AdminCMS: React.FC = () => {
   const [lFullParts, setLFullParts] = useState<string[]>(['', '', '', '']);
 
   // --- WRITING FORM STATE ---
+  const [wEditingExam, setWEditingExam] = useState<WritingExam | null>(null);
   const [wTitle, setWTitle] = useState('');
   const [wTaskNum, setWTaskNum] = useState<1 | 2>(1);
   const [wCategory, setWCategory] = useState<WritingCategory>('Line Graph');
@@ -114,6 +121,7 @@ export const AdminCMS: React.FC = () => {
   const [wFullT2, setWFullT2] = useState('');
 
   // --- SPEAKING FORM STATE ---
+  const [sEditingExam, setSEditingExam] = useState<SpeakingExam | null>(null);
   const [sTitle, setSTitle] = useState('');
   const [sPartLabel, setSPartLabel] = useState<SpeakingPartLabel>('Part 1');
   const [sTag, setSTag] = useState('Đề thường gặp');
@@ -124,8 +132,14 @@ export const AdminCMS: React.FC = () => {
   const [sqCueBullets, setSqCueBullets] = useState('');
   const [sqSample, setSqSample] = useState('');
   const [sQuestions, setSQuestions] = useState<Omit<SpeakingQuestionItem, 'id'>[]>([]);
+  // Full Speaking Builder
+  const [sFullTitle, setSFullTitle] = useState('');
+  const [sFullP1, setSFullP1] = useState('');
+  const [sFullP2, setSFullP2] = useState('');
+  const [sFullP3, setSFullP3] = useState('');
 
   // --- VOCAB FORM STATE ---
+  const [vEditingTopic, setVEditingTopic] = useState<VocabTopic | null>(null);
   const [vTopicTitle, setVTopicTitle] = useState('');
   const [vSubtitle, setVSubtitle] = useState('');
   const [vWord, setVWord] = useState('');
@@ -148,6 +162,7 @@ export const AdminCMS: React.FC = () => {
   >([]);
 
   // --- DICTATION FORM STATE ---
+  const [dEditingTopic, setDEditingTopic] = useState<DictationTopic | null>(null);
   const [dTitle, setDTitle] = useState('');
   const [dLevel, setDLevel] = useState('Band 6.0 – 7.0');
   const [dSentenceText, setDSentenceText] = useState('');
@@ -159,6 +174,7 @@ export const AdminCMS: React.FC = () => {
   >([]);
 
   // --- VIDEO FORM STATE ---
+  const [vidEditingLesson, setVidEditingLesson] = useState<VideoLesson | null>(null);
   const [vidTitle, setVidTitle] = useState('');
   const [vidCategory, setVidCategory] = useState<VideoCategory>('Reading');
   const [vidDuration, setVidDuration] = useState('15:00');
@@ -197,6 +213,225 @@ export const AdminCMS: React.FC = () => {
     }
   };
 
+  // --- EDIT HELPERS ---
+  const resetReadingForm = () => {
+    setREditingExam(null);
+    setRTitle('');
+    setRPassage('Passage 1');
+    setRParagraphs('');
+    setRGroups([]);
+  };
+
+  const startEditReading = (exam: ReadingExam) => {
+    const p = exam.parts[0];
+    setREditingExam(exam);
+    setRTitle(exam.title);
+    setRPassage(exam.passageLabel || 'Passage 1');
+    setRParagraphs(p ? p.paragraphs.join('\n\n') : '');
+    setRGroups(
+      p
+        ? p.questionGroups.map((g, gIdx) => ({
+            id: `edit-rg-${Date.now()}-${gIdx}`,
+            type: g.type,
+            instruction: g.instruction,
+            legend: g.legend,
+            imageUrl: g.imageUrl,
+            questions: g.questions.map((q) => ({
+              prompt: q.prompt,
+              options: q.options,
+              maxSelect: q.maxSelect,
+              answer: q.answer,
+              explanation: q.explanation
+            }))
+          }))
+        : []
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetListeningForm = () => {
+    setLEditingExam(null);
+    setLTitle('');
+    setLPartLabel('Part 1');
+    setLAudioUrl('');
+    setLTranscriptText('');
+    setLGroups([]);
+  };
+
+  const startEditListening = (exam: ListeningExam) => {
+    const p = exam.parts[0];
+    setLEditingExam(exam);
+    setLTitle(exam.title);
+    setLPartLabel(exam.partLabel || 'Part 1');
+    setLAudioUrl(p?.audioUrl || '');
+    setLTranscriptText(
+      p ? p.transcript.map((line) => `${line.speaker}: ${line.text}`).join('\n') : ''
+    );
+    setLGroups(
+      p
+        ? p.questionGroups.map((g, gIdx) => ({
+            id: `edit-lg-${Date.now()}-${gIdx}`,
+            type: g.type,
+            instruction: g.instruction,
+            legend: g.legend,
+            imageUrl: g.imageUrl,
+            questions: g.questions.map((q) => ({
+              prompt: q.prompt,
+              options: q.options
+                ? q.options.map((o) =>
+                    o.key && o.key !== o.text ? `${o.key}. ${o.text}` : o.text
+                  )
+                : undefined,
+              maxSelect: q.maxSelect,
+              answer: q.answer,
+              explanation: q.explanation
+            }))
+          }))
+        : []
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetWritingForm = () => {
+    setWEditingExam(null);
+    setWTitle('');
+    setWTaskNum(1);
+    setWCategory('Line Graph');
+    setWPromptBody('');
+    setWChartImageUrl('');
+    setWOutlineText('');
+    setWSample('');
+    setWPara7('');
+    setWPara8('');
+  };
+
+  const startEditWriting = (exam: WritingExam) => {
+    const t = exam.tasks[0];
+    setWEditingExam(exam);
+    setWTitle(exam.title);
+    if (t) {
+      setWTaskNum(t.taskNumber);
+      setWCategory(t.category);
+      setWPromptBody(t.promptBody);
+      setWChartImageUrl(t.chartImageUrl || '');
+      setWOutlineText(t.hints.outline.join('\n'));
+      setWSample(t.sampleAnswer);
+      setWPara7(t.paraphraseModels.band7);
+      setWPara8(t.paraphraseModels.band8);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetSpeakingForm = () => {
+    setSEditingExam(null);
+    setSTitle('');
+    setSPartLabel('Part 1');
+    setSTag('Đề thường gặp');
+    setSSource('Đề trung tâm Cô Hòa');
+    setSMinutes(5);
+    setSqPart(1);
+    setSqText('');
+    setSqCueBullets('');
+    setSqSample('');
+    setSQuestions([]);
+  };
+
+  const startEditSpeaking = (exam: SpeakingExam) => {
+    setSEditingExam(exam);
+    setSTitle(exam.title);
+    setSPartLabel(exam.partLabel);
+    setSTag(exam.tag);
+    setSSource(exam.source);
+    setSMinutes(exam.defaultMinutes);
+    setSqPart(exam.partLabel === 'Part 2' ? 2 : exam.partLabel === 'Part 3' ? 3 : 1);
+    setSQuestions(exam.questions.map(({ id: _id, ...rest }) => rest));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetVocabForm = () => {
+    setVEditingTopic(null);
+    setVTopicTitle('');
+    setVSubtitle('');
+    setVCards([]);
+    setVQuizItems([]);
+  };
+
+  const startEditVocab = (topic: VocabTopic) => {
+    setVEditingTopic(topic);
+    setVTopicTitle(topic.title);
+    setVSubtitle(topic.subtitle);
+    setVCards(
+      topic.cards.map((c) => ({
+        word: c.word,
+        pos: c.pos,
+        ipa: c.ipa,
+        meaningVi: c.meaningVi,
+        definitionEn: c.definitionEn,
+        example: c.example,
+        synonyms: c.synonyms,
+        antonyms: c.antonyms
+      }))
+    );
+    setVQuizItems(
+      topic.quiz.map((q) => ({
+        question: q.question,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation
+      }))
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetDictationForm = () => {
+    setDEditingTopic(null);
+    setDTitle('');
+    setDLevel('Band 6.0 – 7.0');
+    setDSentenceText('');
+    setDSelectedBlanks([]);
+    setDTranslation('');
+    setDAudioUrl('');
+    setDSentences([]);
+  };
+
+  const startEditDictation = (topic: DictationTopic) => {
+    setDEditingTopic(topic);
+    setDTitle(topic.title);
+    setDLevel(topic.level);
+    setDSentences(
+      topic.sentences.map((s) => ({
+        fullText: s.fullText,
+        blanks: s.blanks,
+        translationVi: s.translationVi,
+        audioUrl: s.audioUrl
+      }))
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetVideoForm = () => {
+    setVidEditingLesson(null);
+    setVidTitle('');
+    setVidCategory('Reading');
+    setVidDuration('15:00');
+    setVidInstructor('Cô Hòa IELTS');
+    setVidUrl('');
+    setVidDesc('');
+    setVidTakeaways('');
+  };
+
+  const startEditVideo = (lesson: VideoLesson) => {
+    setVidEditingLesson(lesson);
+    setVidTitle(lesson.title);
+    setVidCategory(lesson.category);
+    setVidDuration(lesson.duration);
+    setVidInstructor(lesson.instructor);
+    setVidUrl(lesson.embedUrl || '');
+    setVidDesc(lesson.description);
+    setVidTakeaways(lesson.keyTakeaways.join('\n'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // --- SAVE HANDLERS ---
   const handleSaveReading = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,34 +463,39 @@ export const AdminCMS: React.FC = () => {
       };
     });
 
+    const firstPart = {
+      partNumber: 1,
+      title: rEditingExam?.parts[0]?.title || rTitle.trim(),
+      paragraphs: rParagraphs
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+      questionGroups
+    };
+    const extraParts = rEditingExam ? rEditingExam.parts.slice(1) : [];
     const newExam: ReadingExam = {
-      id: `read-custom-${Date.now()}`,
+      id: rEditingExam?.id || `read-custom-${Date.now()}`,
       title: rTitle.trim(),
-      format: rFormat,
-      source: 'Đề trung tâm Cô Hòa',
-      passageLabel: rFormat === 'full' ? 'Full 3 Passages' : rPassage,
+      format: rEditingExam?.format || rFormat,
+      source: rEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      passageLabel: rEditingExam
+        ? rEditingExam.format === 'full'
+          ? rEditingExam.passageLabel
+          : rPassage
+        : rFormat === 'full'
+        ? 'Full 3 Passages'
+        : rPassage,
       questionTypes: Array.from(new Set(rGroups.map((g) => g.type as ReadingQuestionType))),
-      defaultMinutes: rFormat === 'full' ? 60 : 20,
-      attemptsCount: 1,
-      coverGradient: 'from-brand-700 via-brand-600 to-accent-500',
-      tag: 'Đề mới đăng',
-      parts: [
-        {
-          partNumber: 1,
-          title: rTitle.trim(),
-          paragraphs: rParagraphs
-            .split(/\n+/)
-            .map((p) => p.trim())
-            .filter(Boolean),
-          questionGroups
-        }
-      ]
+      defaultMinutes: rEditingExam?.defaultMinutes || (rFormat === 'full' ? 60 : 20),
+      attemptsCount: rEditingExam?.attemptsCount || 1,
+      coverGradient: rEditingExam?.coverGradient || 'from-brand-700 via-brand-600 to-accent-500',
+      tag: rEditingExam?.tag || 'Đề mới đăng',
+      parts: [firstPart, ...extraParts]
     };
     await saveContentItem('reading', newExam);
-    setRTitle('');
-    setRParagraphs('');
-    setRGroups([]);
-    notify('Đã đăng đề Reading mới lên hệ thống!');
+    const wasEditing = Boolean(rEditingExam);
+    resetReadingForm();
+    notify(wasEditing ? 'Đã cập nhật đề Reading thành công!' : 'Đã đăng đề Reading mới lên hệ thống!');
   };
 
   const handleSaveListening = async (e: React.FormEvent) => {
@@ -308,33 +548,32 @@ export const AdminCMS: React.FC = () => {
       };
     });
 
+    const firstPart = {
+      partNumber: 1,
+      title: lEditingExam?.parts[0]?.title || lTitle.trim(),
+      context: lEditingExam?.parts[0]?.context || 'Audio bài nghe do trung tâm IELTS Cô Hòa đăng tải.',
+      audioUrl: lAudioUrl || undefined,
+      transcript: lines.length > 0 ? lines : [{ speaker: 'Audio', text: 'Nghe file MP3 đính kèm để trả lời câu hỏi.' }],
+      questionGroups
+    };
+    const extraParts = lEditingExam ? lEditingExam.parts.slice(1) : [];
+
     const newExam: ListeningExam = {
-      id: `list-custom-${Date.now()}`,
+      id: lEditingExam?.id || `list-custom-${Date.now()}`,
       title: lTitle.trim(),
-      format: 'single',
-      source: 'Đề trung tâm Cô Hòa',
-      partLabel: lPartLabel,
+      format: lEditingExam?.format || 'single',
+      source: lEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      partLabel: lEditingExam?.format === 'full' ? lEditingExam.partLabel : lPartLabel,
       questionTypes: Array.from(new Set(lGroups.map((g) => g.type as ListeningQuestionType))),
-      defaultMinutes: 10,
-      attemptsCount: 1,
-      tag: 'Đề mới đăng',
-      parts: [
-        {
-          partNumber: 1,
-          title: lTitle.trim(),
-          context: 'Audio bài nghe do trung tâm IELTS Cô Hòa đăng tải.',
-          audioUrl: lAudioUrl || undefined,
-          transcript: lines.length > 0 ? lines : [{ speaker: 'Audio', text: 'Nghe file MP3 đính kèm để trả lời câu hỏi.' }],
-          questionGroups
-        }
-      ]
+      defaultMinutes: lEditingExam?.defaultMinutes || 10,
+      attemptsCount: lEditingExam?.attemptsCount || 1,
+      tag: lEditingExam?.tag || 'Đề mới đăng',
+      parts: [firstPart, ...extraParts]
     };
     await saveContentItem('listening', newExam);
-    setLTitle('');
-    setLAudioUrl('');
-    setLTranscriptText('');
-    setLGroups([]);
-    notify('Đã đăng đề Listening mới lên hệ thống!');
+    const wasEditing = Boolean(lEditingExam);
+    resetListeningForm();
+    notify(wasEditing ? 'Đã cập nhật đề Listening thành công!' : 'Đã đăng đề Listening mới lên hệ thống!');
   };
 
   const handleSaveWriting = async (e: React.FormEvent) => {
@@ -343,50 +582,54 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tiêu đề và nội dung đề bài Writing.');
       return;
     }
-    const newExam: WritingExam = {
-      id: `write-custom-${Date.now()}`,
-      title: wTitle.trim(),
-      format: 'single',
-      source: 'Đề trung tâm Cô Hòa',
-      taskLabel: `Task ${wTaskNum}`,
-      taskType: wTaskNum === 1 ? 'Task 1' : 'Task 2',
+    const existingFirst = wEditingExam?.tasks[0];
+    const updatedFirst = {
+      taskNumber: wTaskNum,
+      minWords: wTaskNum === 1 ? 150 : 250,
+      recommendedMinutes: wTaskNum === 1 ? 20 : 40,
       category: wCategory,
-      defaultMinutes: wTaskNum === 1 ? 20 : 40,
-      attemptsCount: 1,
-      tag: wCategory,
-      tasks: [
-        {
-          taskNumber: wTaskNum,
-          minWords: wTaskNum === 1 ? 150 : 250,
-          recommendedMinutes: wTaskNum === 1 ? 20 : 40,
-          category: wCategory,
-          promptTitle: wTitle.trim(),
-          promptBody: wPromptBody.trim(),
-          chartImageUrl: wChartImageUrl || undefined,
-          hints: {
-            outline: wOutlineText
-              ? wOutlineText.split(/\n+/).filter(Boolean)
-              : ['Introduction: Paraphrase đề bài.', 'Body 1 & Body 2: Phân tích chi tiết.', 'Conclusion / Overview.'],
-            usefulVocab: ['illustrate', 'substantially', 'notable trend', 'in contrast']
-          },
-          sampleAnswer: wSample.trim() || 'Bài mẫu đang được giáo viên cập nhật.',
-          paraphraseModels: {
-            band7: wPara7.trim() || wPromptBody.trim(),
-            band8: wPara8.trim() || wPara7.trim() || wPromptBody.trim(),
-            keyUpgrades: [{ original: 'shows / believes', upgraded: 'illustrates / contends' }]
-          }
-        }
-      ]
+      promptTitle: wTitle.trim(),
+      promptBody: wPromptBody.trim(),
+      chart: existingFirst?.chart,
+      chartImageUrl: wChartImageUrl || undefined,
+      hints: {
+        outline: wOutlineText
+          ? wOutlineText.split(/\n+/).filter(Boolean)
+          : ['Introduction: Paraphrase đề bài.', 'Body 1 & Body 2: Phân tích chi tiết.', 'Conclusion / Overview.'],
+        usefulVocab: existingFirst?.hints?.usefulVocab || ['illustrate', 'substantially', 'notable trend', 'in contrast']
+      },
+      sampleAnswer: wSample.trim() || 'Bài mẫu đang được giáo viên cập nhật.',
+      paraphraseModels: {
+        band7: wPara7.trim() || wPromptBody.trim(),
+        band8: wPara8.trim() || wPara7.trim() || wPromptBody.trim(),
+        keyUpgrades: existingFirst?.paraphraseModels?.keyUpgrades || [
+          { original: 'shows / believes', upgraded: 'illustrates / contends' }
+        ]
+      }
+    };
+    const extraTasks = wEditingExam ? wEditingExam.tasks.slice(1) : [];
+
+    const newExam: WritingExam = {
+      id: wEditingExam?.id || `write-custom-${Date.now()}`,
+      title: wTitle.trim(),
+      format: wEditingExam?.format || 'single',
+      source: wEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      taskLabel: wEditingExam?.format === 'full' ? wEditingExam.taskLabel : `Task ${wTaskNum}`,
+      taskType: wEditingExam?.format === 'full' ? undefined : wTaskNum === 1 ? 'Task 1' : 'Task 2',
+      category: wCategory,
+      defaultMinutes: wEditingExam?.defaultMinutes || (wTaskNum === 1 ? 20 : 40),
+      attemptsCount: wEditingExam?.attemptsCount || 1,
+      tag: wEditingExam?.tag || wCategory,
+      tasks: [updatedFirst, ...extraTasks]
     };
     await saveContentItem('writing', newExam);
-    setWTitle('');
-    setWPromptBody('');
-    setWChartImageUrl('');
-    setWOutlineText('');
-    setWSample('');
-    setWPara7('');
-    setWPara8('');
-    notify('Đã đăng đề Writing (đồng bộ tự động sang mục Paraphrase)!');
+    const wasEditing = Boolean(wEditingExam);
+    resetWritingForm();
+    notify(
+      wasEditing
+        ? 'Đã cập nhật đề Writing thành công!'
+        : 'Đã đăng đề Writing (đồng bộ tự động sang mục Paraphrase)!'
+    );
   };
 
   // --- FULL TEST COMBINER HANDLERS ---
@@ -532,26 +775,62 @@ export const AdminCMS: React.FC = () => {
       return;
     }
     const newExam: SpeakingExam = {
-      id: `speak-custom-${Date.now()}`,
+      id: sEditingExam?.id || `speak-custom-${Date.now()}`,
       title: sTitle.trim(),
       format: sPartLabel === 'Full 3 Parts' ? 'full' : 'single',
       source: sSource.trim() || 'Đề trung tâm Cô Hòa',
       partLabel: sPartLabel,
       tag: sTag.trim() || 'Đề thường gặp',
       defaultMinutes: sMinutes || 5,
-      attemptsCount: 1,
+      attemptsCount: sEditingExam?.attemptsCount || 1,
       questions: sQuestions.map((q, idx) => ({
         id: idx + 1,
         ...q
       }))
     };
     await saveContentItem('speaking', newExam);
-    setSTitle('');
-    setSQuestions([]);
-    setSqText('');
-    setSqCueBullets('');
-    setSqSample('');
-    notify('Đã đăng đề Speaking mới lên hệ thống!');
+    const wasEditing = Boolean(sEditingExam);
+    resetSpeakingForm();
+    notify(wasEditing ? 'Đã cập nhật đề Speaking thành công!' : 'Đã đăng đề Speaking mới lên hệ thống!');
+  };
+
+  const handleCreateFullSpeaking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const chosenIds = [sFullP1, sFullP2, sFullP3].filter(Boolean);
+    if (!sFullTitle.trim() || chosenIds.length < 2) {
+      notify('Vui lòng nhập tên Full Test Speaking và chọn ít nhất 2 Part từ danh sách bài lẻ.');
+      return;
+    }
+    let qCounter = 1;
+    const combinedQuestions: SpeakingQuestionItem[] = [];
+    chosenIds.forEach((id) => {
+      const src = speakingExams.find((ex) => ex.id === id);
+      if (!src) return;
+      src.questions.forEach((q) => {
+        combinedQuestions.push({
+          ...q,
+          id: qCounter++
+        });
+      });
+    });
+
+    const fullExam: SpeakingExam = {
+      id: `speak-full-custom-${Date.now()}`,
+      title: sFullTitle.trim(),
+      format: 'full',
+      source: 'Đề trung tâm Cô Hòa',
+      partLabel: 'Full 3 Parts',
+      tag: 'Full Test CBT',
+      defaultMinutes: 14,
+      attemptsCount: 1,
+      questions: combinedQuestions
+    };
+    await saveContentItem('speaking', fullExam);
+    setSFullTitle('');
+    setSFullP1('');
+    setSFullP2('');
+    setSFullP3('');
+    notify(`Đã tạo Full đề Speaking (${combinedQuestions.length} câu hỏi) thành công!`);
   };
 
   const handleSaveVocab = async (e: React.FormEvent) => {
@@ -560,7 +839,7 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tên chủ đề và thêm ít nhất 1 thẻ từ vựng.');
       return;
     }
-    const topicId = `vocab-custom-${Date.now()}`;
+    const topicId = vEditingTopic?.id || `vocab-custom-${Date.now()}`;
 
     // Use teacher's custom quiz questions if provided; otherwise smart-generate distractors from other cards
     const builtQuiz =
@@ -578,7 +857,6 @@ export const AdminCMS: React.FC = () => {
               distractors.push(`Nghĩa khác ${distractors.length + 1}`);
             }
             const opts = [c.meaningVi, ...distractors];
-            // Deterministic rotation so correct answer isn't always A
             const shift = idx % opts.length;
             const rotated = [...opts.slice(shift), ...opts.slice(0, shift)];
             const correctIdx = rotated.indexOf(c.meaningVi);
@@ -595,9 +873,9 @@ export const AdminCMS: React.FC = () => {
       id: topicId,
       title: vTopicTitle.trim(),
       subtitle: vSubtitle.trim() || 'Bộ từ vựng học thuật do trung tâm biên soạn',
-      iconName: 'BookOpen',
-      color: 'from-brand-700 to-accent-500',
-      bandRange: 'Band 6.5 – 8.0',
+      iconName: vEditingTopic?.iconName || 'BookOpen',
+      color: vEditingTopic?.color || 'from-brand-700 to-accent-500',
+      bandRange: vEditingTopic?.bandRange || 'Band 6.5 – 8.0',
       cards: vCards.map((c, idx) => ({
         id: `${topicId}-c${idx}`,
         word: c.word,
@@ -614,11 +892,13 @@ export const AdminCMS: React.FC = () => {
       quiz: builtQuiz
     };
     await saveContentItem('vocabulary', newTopic);
-    setVTopicTitle('');
-    setVSubtitle('');
-    setVCards([]);
-    setVQuizItems([]);
-    notify(`Đã thêm bộ Từ vựng (${vCards.length} thẻ + ${builtQuiz.length} câu bài tập)!`);
+    const wasEditing = Boolean(vEditingTopic);
+    resetVocabForm();
+    notify(
+      wasEditing
+        ? 'Đã cập nhật chủ đề Từ vựng thành công!'
+        : `Đã thêm bộ Từ vựng (${vCards.length} thẻ + ${builtQuiz.length} câu bài tập)!`
+    );
   };
 
   const handleSaveDictation = async (e: React.FormEvent) => {
@@ -627,22 +907,22 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tên chủ đề và thêm ít nhất 1 câu nghe chính tả.');
       return;
     }
-    const topicId = `dict-custom-${Date.now()}`;
+    const topicId = dEditingTopic?.id || `dict-custom-${Date.now()}`;
     const newTopic: DictationTopic = {
       id: topicId,
       title: dTitle.trim(),
       level: dLevel,
-      accent: 'Center Audio / English',
-      description: 'Bài luyện nghe chép chính tả đục lỗ do trung tâm đăng tải.',
+      accent: dEditingTopic?.accent || 'Center Audio / English',
+      description: dEditingTopic?.description || 'Bài luyện nghe chép chính tả đục lỗ do trung tâm đăng tải.',
       sentences: dSentences.map((s, idx) => ({
         id: `${topicId}-s${idx}`,
         ...s
       }))
     };
     await saveContentItem('dictation', newTopic);
-    setDTitle('');
-    setDSentences([]);
-    notify('Đã đăng bài Nghe chính tả mới thành công!');
+    const wasEditing = Boolean(dEditingTopic);
+    resetDictationForm();
+    notify(wasEditing ? 'Đã cập nhật bài Nghe chính tả thành công!' : 'Đã đăng bài Nghe chính tả mới thành công!');
   };
 
   const handleSaveVideo = async (e: React.FormEvent) => {
@@ -652,24 +932,26 @@ export const AdminCMS: React.FC = () => {
       return;
     }
     const newVid: VideoLesson = {
-      id: `vid-custom-${Date.now()}`,
+      id: vidEditingLesson?.id || `vid-custom-${Date.now()}`,
       title: vidTitle.trim(),
       category: vidCategory,
       duration: vidDuration || '12:00',
       instructor: vidInstructor || 'Cô Hòa IELTS',
       description: vidDesc.trim() || 'Video hướng dẫn chiến thuật làm bài IELTS.',
-      thumbnailGradient: 'from-brand-800 via-brand-600 to-accent-500',
+      thumbnailGradient: vidEditingLesson?.thumbnailGradient || 'from-brand-800 via-brand-600 to-accent-500',
       keyTakeaways: vidTakeaways
         ? vidTakeaways.split(/\n+/).filter(Boolean)
         : ['Xem kỹ ví dụ minh họa và áp dụng ngay vào phòng thi CBT.'],
       embedUrl: vidUrl.trim() || undefined
     };
     await saveContentItem('video', newVid);
-    setVidTitle('');
-    setVidUrl('');
-    setVidDesc('');
-    setVidTakeaways('');
-    notify('Đã đăng Video hướng dẫn mới (hiện ngay ở Trang chủ & Video)!');
+    const wasEditing = Boolean(vidEditingLesson);
+    resetVideoForm();
+    notify(
+      wasEditing
+        ? 'Đã cập nhật Video hướng dẫn thành công!'
+        : 'Đã đăng Video hướng dẫn mới (hiện ngay ở Trang chủ & Video)!'
+    );
   };
 
   const handleExport = () => {
@@ -703,6 +985,43 @@ export const AdminCMS: React.FC = () => {
   ];
 
   const previewTokens = dSentenceText.trim() ? dSentenceText.trim().split(/\s+/) : [];
+
+  const renderEditingBanner = (title: string | undefined, onCancel: () => void) =>
+    title ? (
+      <div className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-900">
+        <span className="truncate font-bold">
+          Đang chỉnh sửa: <span className="text-brand-800">{title}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-[11px] font-bold shrink-0"
+        >
+          <X className="w-3.5 h-3.5" /> Hủy sửa
+        </button>
+      </div>
+    ) : null;
+
+  const renderItemActions = (onEdit: () => void, onDelete: () => void) => (
+    <div className="flex items-center gap-1 shrink-0">
+      <button
+        type="button"
+        onClick={onEdit}
+        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-700 hover:bg-brand-50"
+        title="Chỉnh sửa"
+      >
+        <Pencil className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+        title="Xóa"
+      >
+        <Trash2 className="w-4 h-4" />
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-6 pb-10">
@@ -792,7 +1111,9 @@ export const AdminCMS: React.FC = () => {
             className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-extrabold text-base text-brand-950">Thêm đề Reading mới</h2>
+              <h2 className="font-extrabold text-base text-brand-950">
+                {rEditingExam ? 'Chỉnh sửa đề Reading' : 'Thêm đề Reading mới'}
+              </h2>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -826,6 +1147,7 @@ export const AdminCMS: React.FC = () => {
                 </label>
               </div>
             </div>
+            {renderEditingBanner(rEditingExam?.title, resetReadingForm)}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tên bài đọc</label>
@@ -872,7 +1194,7 @@ export const AdminCMS: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple"
             >
-              Đăng đề Reading lên hệ thống
+              {rEditingExam ? 'Lưu thay đổi đề Reading' : 'Đăng đề Reading lên hệ thống'}
             </button>
           </form>
 
@@ -908,13 +1230,13 @@ export const AdminCMS: React.FC = () => {
                       <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
                       <div className="text-[11px] text-slate-400">{e.passageLabel} · {e.source}</div>
                     </div>
-                    <button
-                      onClick={() => deleteContentItem('reading', e.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                      title="Xóa đề"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {renderItemActions(
+                      () => startEditReading(e),
+                      () => {
+                        if (rEditingExam?.id === e.id) resetReadingForm();
+                        deleteContentItem('reading', e.id);
+                      }
+                    )}
                   </div>
                 ))}
               </div>
@@ -931,7 +1253,9 @@ export const AdminCMS: React.FC = () => {
             className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-extrabold text-base text-brand-950">Thêm đề Listening mới (Hỗ trợ file MP3)</h2>
+              <h2 className="font-extrabold text-base text-brand-950">
+                {lEditingExam ? 'Chỉnh sửa đề Listening' : 'Thêm đề Listening mới (Hỗ trợ file MP3)'}
+              </h2>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -965,6 +1289,7 @@ export const AdminCMS: React.FC = () => {
                 </label>
               </div>
             </div>
+            {renderEditingBanner(lEditingExam?.title, resetListeningForm)}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tiêu đề bài nghe</label>
@@ -1030,7 +1355,7 @@ export const AdminCMS: React.FC = () => {
             <QuestionGroupBuilder mode="listening" groups={lGroups} onChange={setLGroups} />
 
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">
-              Đăng đề Listening lên hệ thống
+              {lEditingExam ? 'Lưu thay đổi đề Listening' : 'Đăng đề Listening lên hệ thống'}
             </button>
           </form>
 
@@ -1068,9 +1393,13 @@ export const AdminCMS: React.FC = () => {
                       <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
                       <div className="text-[11px] text-slate-400">{e.partLabel} · {e.parts[0]?.audioUrl ? 'Có file MP3' : 'Giọng đọc tự động'}</div>
                     </div>
-                    <button onClick={() => deleteContentItem('listening', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {renderItemActions(
+                      () => startEditListening(e),
+                      () => {
+                        if (lEditingExam?.id === e.id) resetListeningForm();
+                        deleteContentItem('listening', e.id);
+                      }
+                    )}
                   </div>
                 ))}
               </div>
@@ -1083,7 +1412,10 @@ export const AdminCMS: React.FC = () => {
       {activeTab === 'writing' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveWriting} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
-            <h2 className="font-extrabold text-base text-brand-950">Thêm đề Writing (Tự động đồng bộ mục Paraphrase)</h2>
+            <h2 className="font-extrabold text-base text-brand-950">
+              {wEditingExam ? 'Chỉnh sửa đề Writing' : 'Thêm đề Writing (Tự động đồng bộ mục Paraphrase)'}
+            </h2>
+            {renderEditingBanner(wEditingExam?.title, resetWritingForm)}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 value={wTitle}
@@ -1167,7 +1499,7 @@ export const AdminCMS: React.FC = () => {
             </div>
 
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">
-              Đăng đề Writing lên hệ thống
+              {wEditingExam ? 'Lưu thay đổi đề Writing' : 'Đăng đề Writing lên hệ thống'}
             </button>
           </form>
 
@@ -1202,9 +1534,13 @@ export const AdminCMS: React.FC = () => {
                       <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
                       <div className="text-[11px] text-slate-400">{e.taskLabel} · {e.category}</div>
                     </div>
-                    <button onClick={() => deleteContentItem('writing', e.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {renderItemActions(
+                      () => startEditWriting(e),
+                      () => {
+                        if (wEditingExam?.id === e.id) resetWritingForm();
+                        deleteContentItem('writing', e.id);
+                      }
+                    )}
                   </div>
                 ))}
               </div>
@@ -1220,7 +1556,46 @@ export const AdminCMS: React.FC = () => {
             onSubmit={handleSaveSpeaking}
             className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4"
           >
-            <h2 className="font-extrabold text-base text-brand-950">Thêm đề Speaking mới (Part 1 / Part 2 / Part 3 / Full)</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">
+                {sEditingExam ? 'Chỉnh sửa đề Speaking' : 'Thêm đề Speaking mới (Part 1 / Part 2 / Part 3 / Full)'}
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadTextFile('mau-de-speaking.txt', SPEAKING_TEMPLATE)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Tải mẫu (.txt)
+                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-[11px] font-bold">
+                  <FileUp className="w-3.5 h-3.5" /> Nhập từ file
+                  <input
+                    type="file"
+                    accept=".txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const parsed = parseSpeakingImportText(String(reader.result));
+                        if (parsed.title) setSTitle(parsed.title);
+                        setSPartLabel(parsed.partLabel);
+                        setSTag(parsed.tag);
+                        setSSource(parsed.source);
+                        setSMinutes(parsed.defaultMinutes);
+                        if (parsed.questions.length > 0) setSQuestions(parsed.questions);
+                        notify(`Đã nhập xong ${parsed.questions.length} câu hỏi Speaking từ file!`);
+                      };
+                      reader.readAsText(f, 'UTF-8');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+            {renderEditingBanner(sEditingExam?.title, resetSpeakingForm)}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
@@ -1401,32 +1776,79 @@ export const AdminCMS: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple"
             >
-              Đăng đề Speaking lên hệ thống
+              {sEditingExam ? 'Lưu thay đổi đề Speaking' : 'Đăng đề Speaking lên hệ thống'}
             </button>
           </form>
 
-          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Kho đề Speaking ({speakingExams.length})</h3>
-            <div className="space-y-2 max-h-[520px] overflow-y-auto">
-              {speakingExams.map((e) => (
-                <div
-                  key={e.id}
-                  className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2"
+          <div className="xl:col-span-5 space-y-5">
+            <form
+              onSubmit={handleCreateFullSpeaking}
+              className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3"
+            >
+              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Speaking (14 phút)</h3>
+              <p className="text-[11px] text-slate-600">
+                Chọn các bài lẻ Part 1, Part 2 (Cue Card), Part 3 có sẵn để ghép thành 1 đề Full 3 Parts hoàn chỉnh.
+              </p>
+              <input
+                value={sFullTitle}
+                onChange={(e) => setSFullTitle(e.target.value)}
+                placeholder="Tên Full Test (VD: [Full Speaking 02] Education)"
+                className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold"
+                required
+              />
+              {[
+                { label: 'Part 1', val: sFullP1, set: setSFullP1, filterPart: 'Part 1' },
+                { label: 'Part 2 (Cue Card)', val: sFullP2, set: setSFullP2, filterPart: 'Part 2' },
+                { label: 'Part 3', val: sFullP3, set: setSFullP3, filterPart: 'Part 3' }
+              ].map((slot) => (
+                <select
+                  key={slot.label}
+                  value={slot.val}
+                  onChange={(e) => slot.set(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                    <div className="text-[11px] text-slate-400">
-                      {e.partLabel} · {e.questions.length} câu hỏi · {e.defaultMinutes} phút
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => deleteContentItem('speaking', e.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                  <option value="">-- Chọn {slot.label} --</option>
+                  {speakingExams
+                    .filter((x) => x.format === 'single' && x.partLabel === slot.filterPart)
+                    .map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title} ({ex.questions.length} câu)
+                      </option>
+                    ))}
+                </select>
               ))}
+              <button
+                type="submit"
+                className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold"
+              >
+                + Tạo Full đề Speaking
+              </button>
+            </form>
+
+            <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
+              <h3 className="font-bold text-sm text-brand-950">Kho đề Speaking ({speakingExams.length})</h3>
+              <div className="space-y-2 max-h-[380px] overflow-y-auto">
+                {speakingExams.map((e) => (
+                  <div
+                    key={e.id}
+                    className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {e.partLabel} · {e.questions.length} câu hỏi · {e.defaultMinutes} phút
+                      </div>
+                    </div>
+                    {renderItemActions(
+                      () => startEditSpeaking(e),
+                      () => {
+                        if (sEditingExam?.id === e.id) resetSpeakingForm();
+                        deleteContentItem('speaking', e.id);
+                      }
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -1437,7 +1859,9 @@ export const AdminCMS: React.FC = () => {
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveVocab} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-extrabold text-base text-brand-950">Thêm chủ đề Từ vựng Flashcard mới</h2>
+              <h2 className="font-extrabold text-base text-brand-950">
+                {vEditingTopic ? 'Chỉnh sửa chủ đề Từ vựng' : 'Thêm chủ đề Từ vựng Flashcard mới'}
+              </h2>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
@@ -1479,6 +1903,7 @@ export const AdminCMS: React.FC = () => {
                 </label>
               </div>
             </div>
+            {renderEditingBanner(vEditingTopic?.title, resetVocabForm)}
 
             {vSheetPasteOpen && (
               <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-2">
@@ -1701,7 +2126,7 @@ export const AdminCMS: React.FC = () => {
             </div>
 
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">
-              Lưu chủ đề Từ vựng
+              {vEditingTopic ? 'Lưu thay đổi chủ đề Từ vựng' : 'Lưu chủ đề Từ vựng'}
             </button>
           </form>
 
@@ -1709,14 +2134,18 @@ export const AdminCMS: React.FC = () => {
             <h3 className="font-bold text-sm text-brand-950">Chủ đề Từ vựng ({vocabTopics.length})</h3>
             <div className="space-y-2">
               {vocabTopics.map((t) => (
-                <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-brand-950">{t.title}</div>
+                <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-brand-950 truncate">{t.title}</div>
                     <div className="text-[11px] text-slate-400">{t.cards.length} flashcards · {t.quiz.length} câu quiz</div>
                   </div>
-                  <button onClick={() => deleteContentItem('vocabulary', t.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {renderItemActions(
+                    () => startEditVocab(t),
+                    () => {
+                      if (vEditingTopic?.id === t.id) resetVocabForm();
+                      deleteContentItem('vocabulary', t.id);
+                    }
+                  )}
                 </div>
               ))}
             </div>
@@ -1729,7 +2158,9 @@ export const AdminCMS: React.FC = () => {
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveDictation} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-extrabold text-base text-brand-950">Thêm bài Nghe chép chính tả đục lỗ</h2>
+              <h2 className="font-extrabold text-base text-brand-950">
+                {dEditingTopic ? 'Chỉnh sửa bài Nghe chính tả' : 'Thêm bài Nghe chép chính tả đục lỗ'}
+              </h2>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -1766,6 +2197,7 @@ export const AdminCMS: React.FC = () => {
                 </label>
               </div>
             </div>
+            {renderEditingBanner(dEditingTopic?.title, resetDictationForm)}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input value={dTitle} onChange={(e) => setDTitle(e.target.value)} placeholder="Tên chủ đề (VD: Airport Announcements)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" required />
               <input value={dLevel} onChange={(e) => setDLevel(e.target.value)} placeholder="Trình độ (Band 6.0 – 7.0)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
@@ -1840,10 +2272,32 @@ export const AdminCMS: React.FC = () => {
                   + Thêm câu
                 </button>
               </div>
+              {dSentences.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-brand-100 max-h-48 overflow-y-auto">
+                  {dSentences.map((s, idx) => (
+                    <div
+                      key={idx}
+                      className="text-[11px] bg-white px-3 py-1.5 rounded-lg border border-brand-100 flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">
+                        <strong>Câu {idx + 1}:</strong> {s.fullText}{' '}
+                        <span className="text-accent-600">[{s.blanks.join(', ')}]</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDSentences((p) => p.filter((_, i) => i !== idx))}
+                        className="text-rose-500 font-bold shrink-0"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">
-              Đăng chủ đề Nghe chính tả
+              {dEditingTopic ? 'Lưu thay đổi Nghe chính tả' : 'Đăng chủ đề Nghe chính tả'}
             </button>
           </form>
 
@@ -1851,14 +2305,18 @@ export const AdminCMS: React.FC = () => {
             <h3 className="font-bold text-sm text-brand-950">Chủ đề Nghe chính tả ({dictationTopics.length})</h3>
             <div className="space-y-2">
               {dictationTopics.map((t) => (
-                <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-brand-950">{t.title}</div>
+                <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-brand-950 truncate">{t.title}</div>
                     <div className="text-[11px] text-slate-400">{t.level} · {t.sentences.length} câu</div>
                   </div>
-                  <button onClick={() => deleteContentItem('dictation', t.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {renderItemActions(
+                    () => startEditDictation(t),
+                    () => {
+                      if (dEditingTopic?.id === t.id) resetDictationForm();
+                      deleteContentItem('dictation', t.id);
+                    }
+                  )}
                 </div>
               ))}
             </div>
@@ -1870,7 +2328,10 @@ export const AdminCMS: React.FC = () => {
       {activeTab === 'video' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveVideo} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
-            <h2 className="font-extrabold text-base text-brand-950">Thêm Video hướng dẫn mới (YouTube / MP4)</h2>
+            <h2 className="font-extrabold text-base text-brand-950">
+              {vidEditingLesson ? 'Chỉnh sửa Video hướng dẫn' : 'Thêm Video hướng dẫn mới (YouTube / MP4)'}
+            </h2>
+            {renderEditingBanner(vidEditingLesson?.title, resetVideoForm)}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input value={vidTitle} onChange={(e) => setVidTitle(e.target.value)} placeholder="Tiêu đề bài giảng" className="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" required />
               <select value={vidCategory} onChange={(e) => setVidCategory(e.target.value as VideoCategory)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
@@ -1894,7 +2355,7 @@ export const AdminCMS: React.FC = () => {
             <textarea rows={2} value={vidDesc} onChange={(e) => setVidDesc(e.target.value)} placeholder="Mô tả nội dung bài giảng..." className="w-full rounded-xl border border-slate-200 p-3 text-xs" />
             <textarea rows={2} value={vidTakeaways} onChange={(e) => setVidTakeaways(e.target.value)} placeholder="Điểm trọng tâm (mỗi ý 1 dòng)..." className="w-full rounded-xl border border-slate-200 p-3 text-xs" />
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">
-              Đăng Video hướng dẫn
+              {vidEditingLesson ? 'Lưu thay đổi Video' : 'Đăng Video hướng dẫn'}
             </button>
           </form>
 
@@ -1907,9 +2368,13 @@ export const AdminCMS: React.FC = () => {
                     <div className="text-xs font-bold text-brand-950 truncate">{v.title}</div>
                     <div className="text-[11px] text-slate-400">{v.category} · {v.duration}</div>
                   </div>
-                  <button onClick={() => deleteContentItem('video', v.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {renderItemActions(
+                    () => startEditVideo(v),
+                    () => {
+                      if (vidEditingLesson?.id === v.id) resetVideoForm();
+                      deleteContentItem('video', v.id);
+                    }
+                  )}
                 </div>
               ))}
             </div>

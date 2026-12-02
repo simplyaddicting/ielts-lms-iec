@@ -1,5 +1,10 @@
 import { BuiltQuestionGroup } from '../components/QuestionGroupBuilder';
-import { ReadingQuestionType, ListeningQuestionType } from '../types';
+import {
+  ReadingQuestionType,
+  ListeningQuestionType,
+  SpeakingPartLabel,
+  SpeakingQuestionItem
+} from '../types';
 
 export function downloadTextFile(filename: string, content: string, isCsv = false) {
   // Add UTF-8 BOM for CSV so Excel displays Vietnamese cleanly
@@ -82,6 +87,32 @@ LEVEL: Band 6.0 – 7.0
 
 S: Some [students] say that we should [reserve] study rooms online in [advance]. | VI: Một số sinh viên nói rằng chúng ta nên đặt trước phòng học trực tuyến.
 S: The sports [centre] offers a free [induction] session every [Thursday] morning. | VI: Trung tâm thể thao cung cấp một buổi hướng dẫn miễn phí vào mỗi sáng thứ Năm.
+`;
+
+export const SPEAKING_TEMPLATE = `TITLE: Daily Routine & Useful Technology
+PART: Full 3 Parts
+TAG: Đề mới quý này
+SOURCE: Đề trung tâm Cô Hòa
+MINUTES: 14
+
+[QUESTION]
+PART: 1
+Q: Do you prefer working or studying in the morning or in the afternoon?
+SAMPLE: Personally, I feel far more focused in the morning because my energy levels are at their peak and my surroundings are noticeably quieter.
+
+[QUESTION]
+PART: 2
+Q: Describe a piece of technology you find useful in your daily life.
+CUE: What the device or software is
+CUE: How long you have been using it
+CUE: What you normally use it for
+CUE: And explain why it is important to you
+SAMPLE: One indispensable piece of technology I rely on daily is my tablet with a digital stylus, which I started using about a year ago for university note-taking and reading academic articles.
+
+[QUESTION]
+PART: 3
+Q: How has modern technology changed the way people learn new skills?
+SAMPLE: Online platforms have democratised education by giving learners instant access to expert tutorials and interactive feedback, though self-discipline remains essential.
 `;
 
 // ==================== PARSERS ====================
@@ -473,5 +504,93 @@ export function parseDictationImportText(raw: string): {
     title: titleMatch ? titleMatch[1].trim() : '',
     level: levelMatch ? levelMatch[1].trim() : 'Band 6.0 – 7.0',
     sentences
+  };
+}
+
+export function parseSpeakingImportText(raw: string): {
+  title: string;
+  partLabel: SpeakingPartLabel;
+  tag: string;
+  source: string;
+  defaultMinutes: number;
+  questions: Omit<SpeakingQuestionItem, 'id'>[];
+} {
+  const headerPart = raw.split(/\[QUESTION\]/i)[0] || raw;
+  const titleMatch = headerPart.match(/^TITLE:\s*(.+)$/im);
+  const partHeaderMatch = headerPart.match(/^PART:\s*(.+)$/im);
+  const tagMatch = headerPart.match(/^TAG:\s*(.+)$/im);
+  const sourceMatch = headerPart.match(/^SOURCE:\s*(.+)$/im);
+  const minMatch = headerPart.match(/^MINUTES:\s*(\d+)/im);
+
+  const rawPartLabel = partHeaderMatch ? partHeaderMatch[1].trim() : 'Part 1';
+  const validParts: SpeakingPartLabel[] = ['Part 1', 'Part 2', 'Part 3', 'Full 3 Parts'];
+  const partLabel: SpeakingPartLabel =
+    validParts.find((p) => p.toLowerCase() === rawPartLabel.toLowerCase()) || 'Part 1';
+
+  const defaultPartNum: 1 | 2 | 3 =
+    partLabel === 'Part 2' ? 2 : partLabel === 'Part 3' ? 3 : 1;
+
+  const blocks = /\[QUESTION\]/i.test(raw)
+    ? raw.split(/\[QUESTION\]/i).slice(1)
+    : raw
+        .split(/(?=^Q:\s*)/im)
+        .filter((b) => /^Q:\s*/im.test(b.trim()));
+
+  const questions: Omit<SpeakingQuestionItem, 'id'>[] = [];
+
+  blocks.forEach((block) => {
+    const lines = block
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let partNumber: 1 | 2 | 3 = defaultPartNum;
+    let question = '';
+    const cueBullets: string[] = [];
+    let sampleAnswer = '';
+
+    lines.forEach((line) => {
+      if (/^PART:\s*/i.test(line)) {
+        const val = Number(line.replace(/^PART:\s*/i, '').replace(/part\s*/i, '').trim());
+        if (val === 1 || val === 2 || val === 3) partNumber = val;
+      } else if (/^Q:\s*/i.test(line)) {
+        question = line.replace(/^Q:\s*/i, '').trim();
+      } else if (/^CUE:\s*/i.test(line)) {
+        const c = line.replace(/^CUE:\s*/i, '').trim();
+        if (c) cueBullets.push(c);
+      } else if (/^-\s+/.test(line) && partNumber === 2) {
+        cueBullets.push(line.replace(/^-\s+/, '').trim());
+      } else if (/^SAMPLE:\s*/i.test(line)) {
+        sampleAnswer = line.replace(/^SAMPLE:\s*/i, '').trim();
+      }
+    });
+
+    if (question) {
+      questions.push({
+        partNumber,
+        question,
+        cueBullets: cueBullets.length > 0 ? cueBullets : undefined,
+        prepSeconds: partNumber === 2 ? 60 : undefined,
+        speakSeconds: partNumber === 2 ? 120 : partNumber === 3 ? 60 : 45,
+        sampleAnswer: sampleAnswer || 'Bài nói mẫu tham khảo đang được giáo viên cập nhật.'
+      });
+    }
+  });
+
+  return {
+    title: titleMatch ? titleMatch[1].trim() : '',
+    partLabel,
+    tag: tagMatch ? tagMatch[1].trim() : 'Đề thường gặp',
+    source: sourceMatch ? sourceMatch[1].trim() : 'Đề trung tâm Cô Hòa',
+    defaultMinutes: minMatch
+      ? Number(minMatch[1])
+      : partLabel === 'Full 3 Parts'
+      ? 14
+      : partLabel === 'Part 3'
+      ? 6
+      : partLabel === 'Part 2'
+      ? 4
+      : 5,
+    questions
   };
 }

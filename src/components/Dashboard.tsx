@@ -16,12 +16,17 @@ import {
   X,
   CheckCircle2,
   Clock,
-  Trash2
+  Trash2,
+  History,
+  Eye,
+  FileText
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { NavSection, SkillType, UserGoals, InProgressAttempt } from '../types';
+import { NavSection, SkillType, UserGoals, InProgressAttempt, ScoreRecord } from '../types';
 import { requestExamFullscreen } from '../hooks/useExamProctoring';
+import { WritingAIFeedbackPanel } from './cbt/WritingAIFeedbackPanel';
+import { SpeakingAIFeedbackPanel } from './cbt/SpeakingAIFeedbackPanel';
 
 interface DashboardProps {
   onNavigate: (section: NavSection, videoId?: string) => void;
@@ -45,6 +50,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [chartFilter, setChartFilter] = useState<ChartFilter>('all');
   const [draftGoals, setDraftGoals] = useState<UserGoals>(goals);
+  const [reviewRecord, setReviewRecord] = useState<ScoreRecord | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<'all' | SkillType>('all');
+
+  const recentHistory = useMemo(() => {
+    const list = [...scoreHistory].reverse();
+    if (historyFilter === 'all') return list;
+    return list.filter((s) => s.skill === historyFilter);
+  }, [scoreHistory, historyFilter]);
 
   // Days remaining until exam
   const daysLeft = useMemo(() => {
@@ -641,6 +654,177 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           </div>
         )}
       </div>
+
+      {/* Exam & AI Grading Review History (Mục 2.1) */}
+      <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-brand-950 flex items-center gap-2">
+              <History className="w-5 h-5 text-brand-600" />
+              Lịch sử bài đã làm & Xem lại
+              <span className="text-xs font-bold bg-brand-100 text-brand-700 px-2.5 py-0.5 rounded-full">
+                {recentHistory.length} bài
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Xem lại bảng điểm, bài viết Writing đã nộp và đánh giá phát âm Speaking AI trước đây.
+            </p>
+          </div>
+          <div className="inline-flex bg-brand-50 p-1 rounded-xl border border-brand-100 self-start">
+            {(
+              [
+                { id: 'all', label: 'Tất cả' },
+                { id: 'reading', label: 'Reading' },
+                { id: 'listening', label: 'Listening' },
+                { id: 'writing', label: 'Writing' },
+                { id: 'speaking', label: 'Speaking' }
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setHistoryFilter(t.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  historyFilter === t.id
+                    ? 'bg-brand-600 text-white shadow-sm'
+                    : 'text-brand-700 hover:bg-brand-100/70'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {recentHistory.length === 0 ? (
+          <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+            Chưa có bài thi nào được lưu cho kỹ năng này.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 max-h-[360px] overflow-y-auto pr-1">
+            {recentHistory.slice(0, 20).map((rec) => (
+              <div
+                key={rec.id}
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-brand-50/30 px-2 rounded-xl transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                      {rec.skill}
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                      {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
+                    </span>
+                    <span className="text-[11px] text-slate-400">{rec.date}</span>
+                    {typeof rec.correctCount === 'number' && typeof rec.totalQuestions === 'number' && (
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        · Đúng {rec.correctCount}/{rec.totalQuestions} câu
+                      </span>
+                    )}
+                    {typeof rec.wordCount === 'number' && (
+                      <span className="text-[11px] font-semibold text-sky-700">
+                        · {rec.wordCount} từ
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-brand-950 truncate">
+                    {rec.examTitle}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="px-3 py-1 rounded-xl bg-gradient-to-r from-brand-700 to-accent-500 text-white text-xs font-extrabold">
+                    Band {rec.band.toFixed(1)}
+                  </div>
+                  {rec.details ? (
+                    <button
+                      onClick={() => setReviewRecord(rec)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Xem bài & AI sửa
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-slate-400 italic px-2">Tóm tắt điểm</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Review Submitted Attempt Modal */}
+      {reviewRecord &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-brand-100">
+              <div className="px-6 py-4 border-b border-brand-100 flex items-center justify-between gap-3 bg-[#FCFBFF]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-700 text-white">
+                      {reviewRecord.skill}
+                    </span>
+                    <span className="text-xs font-bold text-accent-600">
+                      Band {reviewRecord.band.toFixed(1)}
+                    </span>
+                    <span className="text-xs text-slate-400">· {reviewRecord.date}</span>
+                  </div>
+                  <h3 className="text-base font-extrabold text-brand-950 truncate">
+                    {reviewRecord.examTitle}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setReviewRecord(null)}
+                  className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-6">
+                {reviewRecord.details?.essay && (
+                  <div className="rounded-2xl bg-brand-50/60 border border-brand-100 p-5 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-extrabold text-brand-900">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-accent-500" />
+                        Bài viết bạn đã nộp ({reviewRecord.wordCount || 0} từ)
+                      </span>
+                      {reviewRecord.details.taskNumber && (
+                        <span>Task {reviewRecord.details.taskNumber}</span>
+                      )}
+                    </div>
+                    <div className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-xl p-4 border border-brand-100">
+                      {reviewRecord.details.essay}
+                    </div>
+                  </div>
+                )}
+
+                {reviewRecord.details?.writingFeedback && reviewRecord.details.taskNumber && (
+                  <WritingAIFeedbackPanel
+                    taskNumber={reviewRecord.details.taskNumber}
+                    feedback={reviewRecord.details.writingFeedback}
+                  />
+                )}
+
+                {reviewRecord.details?.speakingItems &&
+                  reviewRecord.details.speakingItems.map((item, idx) => (
+                    <div key={idx} className="space-y-4">
+                      <div className="rounded-2xl bg-brand-50/70 border border-brand-100 p-4">
+                        <div className="text-[11px] font-extrabold text-brand-700 mb-1">
+                          Speaking Part {item.partNumber}
+                        </div>
+                        <div className="text-sm font-bold text-brand-950">{item.question}</div>
+                      </div>
+                      <SpeakingAIFeedbackPanel
+                        partNumber={item.partNumber}
+                        feedback={item.feedback}
+                      />
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Goal & Exam Date Popup Modal */}
       {goalModalOpen &&

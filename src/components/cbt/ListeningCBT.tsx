@@ -21,17 +21,13 @@ import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ListeningCBTProps {
   exam: ListeningExam;
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
   onExit: () => void;
-}
-
-function estimateBand(correct: number, total: number): number {
-  if (total === 0) return 5.0;
-  return Math.round((4.0 + (correct / total) * 5.0) * 2) / 2;
 }
 
 export const ListeningCBT: React.FC<ListeningCBTProps> = ({
@@ -191,7 +187,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     return {
       correctCount,
       total: allQuestions.length,
-      band: estimateBand(correctCount, allQuestions.length)
+      band: estimateIeltsSkillBand('listening', correctCount, allQuestions.length, exam.format)
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, allQuestions]);
@@ -205,8 +201,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
     addScoreRecord({
       skill: 'listening',
+      examId: rawExam.id,
       examTitle: exam.title,
-      band: estimateBand(correctCount, allQuestions.length),
+      band: estimateIeltsSkillBand('listening', correctCount, allQuestions.length, exam.format),
       correctCount,
       totalQuestions: allQuestions.length,
       mode: config.mode

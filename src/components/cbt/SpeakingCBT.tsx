@@ -17,7 +17,7 @@ import {
   ChevronLeft,
   CheckCircle2
 } from 'lucide-react';
-import { SpeakingExam, CBTConfig, SpeakingAIFeedback } from '../../types';
+import { SpeakingExam, CBTConfig, SpeakingAIFeedback, InProgressAttempt } from '../../types';
 import { SpeakingAIFeedbackPanel } from './SpeakingAIFeedbackPanel';
 import { useApp } from '../../context/AppContext';
 import { gradeSpeakingWithAI } from '../../lib/aiClient';
@@ -27,6 +27,7 @@ import { ProctoringWarningModal } from './ProctoringWarningModal';
 interface SpeakingCBTProps {
   exam: SpeakingExam;
   config: CBTConfig;
+  initialDraft?: InProgressAttempt;
   onExit: () => void;
 }
 
@@ -36,12 +37,30 @@ interface RecordedAudio {
   durationSec: number;
 }
 
-export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({ exam, config, onExit }) => {
-  const { addScoreRecord, recordAIUsage, aiUsage } = useApp();
+export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
+  exam,
+  config,
+  initialDraft,
+  onExit
+}) => {
+  const {
+    addScoreRecord,
+    recordAIUsage,
+    aiUsage,
+    saveInProgressAttempt,
+    removeInProgressAttempt
+  } = useApp();
 
-  const [qIdx, setQIdx] = useState(0);
+  const draftId = `speaking:${exam.id}`;
+  const [qIdx, setQIdx] = useState(
+    initialDraft && initialDraft.activePartIdx < exam.questions.length
+      ? initialDraft.activePartIdx
+      : 0
+  );
   const [recordings, setRecordings] = useState<Record<number, RecordedAudio>>({});
-  const [feedbackMap, setFeedbackMap] = useState<Record<number, SpeakingAIFeedback>>({});
+  const [feedbackMap, setFeedbackMap] = useState<Record<number, SpeakingAIFeedback>>(
+    initialDraft?.speakingFeedbacks || {}
+  );
   const [errorMap, setErrorMap] = useState<Record<number, string>>({});
   const [gradingQId, setGradingQId] = useState<number | null>(null);
   const [rightTab, setRightTab] = useState<'ai' | 'sample'>('ai');
@@ -49,7 +68,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({ exam, config, onExit }
   // Part 2 Cue Card prep timer & notes
   const [prepLeft, setPrepLeft] = useState<number>(0);
   const [prepRunning, setPrepRunning] = useState(false);
-  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [notes, setNotes] = useState<Record<number, string>>(initialDraft?.speakingNotes || {});
 
   // Recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -238,17 +257,32 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({ exam, config, onExit }
         audioBlob: rec.blob,
         durationSeconds: rec.durationSec
       });
-      setFeedbackMap((p) => ({ ...p, [currentQ.id]: fb }));
+      const nextFeedbackMap = { ...feedbackMap, [currentQ.id]: fb };
+      setFeedbackMap(nextFeedbackMap);
       recordAIUsage();
       addScoreRecord({
         skill: 'speaking',
+        examId: exam.id,
         examTitle:
           exam.questions.length > 1
-            ? `${exam.title} (Q${currentQ.id})`
+            ? `${exam.title} (Câu ${qIdx + 1})`
             : exam.title,
         band: fb.overallBand,
-        mode: config.mode
+        mode: config.mode,
+        details: {
+          speakingItems: [
+            {
+              questionId: currentQ.id,
+              partNumber: currentQ.partNumber,
+              question: currentQ.question,
+              feedback: fb
+            }
+          ]
+        }
       });
+      if (exam.questions.every((q) => Boolean(nextFeedbackMap[q.id]))) {
+        removeInProgressAttempt(draftId);
+      }
     } catch (err: any) {
       setErrorMap((p) => ({
         ...p,
@@ -259,9 +293,28 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({ exam, config, onExit }
     }
   };
 
+  const hasUnfinishedDraft =
+    !exam.questions.every((q) => Boolean(feedbackMap[q.id])) &&
+    (Object.values(notes).some((n) => n.trim().length > 0) ||
+      Object.keys(feedbackMap).length > 0);
+
   const handleExit = () => {
     stopRecordingCleanup();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (hasUnfinishedDraft) {
+      saveInProgressAttempt({
+        id: draftId,
+        skill: 'speaking',
+        examId: exam.id,
+        examTitle: exam.title,
+        config,
+        speakingNotes: notes,
+        speakingFeedbacks: feedbackMap,
+        secondsLeft: 0,
+        activePartIdx: qIdx,
+        updatedAt: new Date().toISOString()
+      });
+    }
     exitExamFullscreen();
     onExit();
   };
@@ -278,7 +331,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({ exam, config, onExit }
             onClick={handleExit}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           >
-            <ArrowLeft className="w-4 h-4" /> Thoát
+            <ArrowLeft className="w-4 h-4" /> {hasUnfinishedDraft ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
