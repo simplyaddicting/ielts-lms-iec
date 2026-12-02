@@ -98,7 +98,7 @@ export const WritingAIFeedbackPanel: React.FC<WritingAIFeedbackPanelProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-brand-950">{item.title}</span>
                 <span className="px-2.5 py-0.5 rounded-lg bg-brand-600 text-white text-xs font-extrabold">
-                  {item.data.band.toFixed(1)}
+                  Band {Math.round(item.data.band)}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-brand-50 overflow-hidden">

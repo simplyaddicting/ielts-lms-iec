@@ -100,18 +100,21 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       new Set(
         [
           process.env.AI_FAST_MODEL,
-          'gemini-3.8-flash',
           'gemini-2.5-flash',
-          'gemini-flash-latest'
+          'gemini-3.1-flash-lite'
         ].filter(Boolean) as string[]
       )
     );
 
     const discoverLiveModels = async (): Promise<string[]> => {
       try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
         const listRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+          { signal: ctrl.signal }
         );
+        clearTimeout(timer);
         if (!listRes.ok) return [];
         const listJson: any = await listRes.json();
         const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
@@ -123,12 +126,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
               !m.name.includes('embedding') &&
               !m.name.includes('imagen') &&
               !m.name.includes('veo') &&
+              !m.name.includes('2.0-flash') &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes('generateContent')
           )
           .map((m) => String(m.name).replace(/^models\//, ''))
           .sort((a, b) => (b.includes('flash') ? 1 : 0) - (a.includes('flash') ? 1 : 0))
-          .slice(0, 4);
+          .slice(0, 3);
       } catch {
         return [];
       }
@@ -138,10 +142,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 14000);
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ role: 'user', parts: [{ text: userText }] }],
@@ -151,6 +158,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
             }
           })
         });
+        clearTimeout(timer);
         const payload: any = await response.json().catch(() => ({}));
         if (!response.ok) {
           return { error: `${model}: ${payload?.error?.message || `HTTP ${response.status}`}` };
@@ -162,6 +170,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         if (!text) return { error: `${model}: Phản hồi rỗng từ AI.` };
         return { parsed: extractJson(text) };
       } catch (e: any) {
+        clearTimeout(timer);
+        if (e?.name === 'AbortError') return { error: `${model}: Timeout` };
         return { error: `${model}: ${e?.message || 'Lỗi mạng'}` };
       }
     };

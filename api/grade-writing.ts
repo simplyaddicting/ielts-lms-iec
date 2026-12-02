@@ -15,10 +15,16 @@ interface GeminiPart {
   inlineData?: { mimeType: string; data: string };
 }
 
-function roundIeltsBand(val: unknown): number {
+function roundWholeBand(val: unknown): number {
   const num = Number(val);
-  if (!Number.isFinite(num)) return 5.0;
-  return Math.round(Math.max(0, Math.min(9, num)) * 2) / 2;
+  if (!Number.isFinite(num)) return 5;
+  return Math.max(0, Math.min(9, Math.round(num)));
+}
+
+function calcIeltsWritingOverall(ta: number, cc: number, lr: number, gra: number): number {
+  // Official IELTS Writing rule: average of 4 whole-band criteria, rounded DOWN to nearest 0.5
+  const avg = (ta + cc + lr + gra) / 4;
+  return Math.floor(avg * 2) / 2;
 }
 
 function extractJson(raw: string): any {
@@ -64,23 +70,24 @@ Evaluate the candidate's IELTS Writing essay strictly according to the official 
 - For Task 2: Task Response (TR), Coherence & Cohesion (CC), Lexical Resource (LR), Grammatical Range & Accuracy (GRA).
 
 STRICT RULES:
-1. Do NOT inflate scores or flatter the candidate. Be realistic and calibrated like an official examiner.
-2. Check word count strictly: if Task 1 < 150 words or Task 2 < 250 words, penalize TA/TR appropriately.
-3. For Task 1, if chart data or a chart image is provided, verify numbers, main trends, comparisons, and whether there is a clear Overview.
-4. Quote exact phrases/sentences from the candidate's essay when listing corrections.
-5. Write all explanations, comments, summaries, and action plans in clear, natural, academic Vietnamese. Keep English corrections/samples in English.
-6. Return ONLY valid JSON matching this exact schema:
+1. WHOLE BANDS ONLY FOR CRITERIA: Each of the 4 criteria (taskResponse, coherenceCohesion, lexicalResource, grammaticalRange) MUST be an INTEGER whole number from 0 to 9 (e.g., 5, 6, 7, 8). NEVER give half-bands like 6.5 or 7.5 for individual criteria — official IELTS examiners only award whole integers for each criterion.
+2. STRICT CALIBRATION (NO SCORE INFLATION): Do NOT flatter or inflate scores. To award Band 7 on a criterion, the essay must meet ALL Band 7 descriptors (e.g., clear overview + well-supported comparisons for TA; varied complex structures with frequent error-free sentences for GRA; natural less-common academic lexis with rare collocation errors for LR). If an essay is good but has minor repetition, basic structures, or occasional awkwardness, award Band 6 (not 7).
+3. Check word count strictly: if Task 1 < 150 words or Task 2 < 250 words, cap TA/TR at Band 5.
+4. For Task 1, if chart data or a chart image is provided, verify numbers, main trends, comparisons, and whether there is a clear Overview.
+5. Quote exact phrases/sentences from the candidate's essay when listing corrections.
+6. Write all explanations, comments, summaries, and action plans in clear, natural, academic Vietnamese. Keep English corrections/samples in English.
+7. Return ONLY valid JSON matching this exact schema (notice integer bands 6, 7, etc.):
 {
   "criteria": {
     "taskResponse": {
-      "band": 6.5,
+      "band": 6,
       "commentVi": "Nhận xét chi tiết bằng tiếng Việt...",
       "strengths": ["Điểm mạnh 1"],
       "weaknesses": ["Điểm cần khắc phục 1"]
     },
-    "coherenceCohesion": { "band": 6.5, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
-    "lexicalResource": { "band": 6.0, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
-    "grammaticalRange": { "band": 6.0, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] }
+    "coherenceCohesion": { "band": 6, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "lexicalResource": { "band": 6, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] },
+    "grammaticalRange": { "band": 6, "commentVi": "...", "strengths": ["..."], "weaknesses": ["..."] }
   },
   "overallSummaryVi": "Tóm tắt tổng quan trình độ bài viết bằng tiếng Việt (2-4 câu)...",
   "actionPlanVi": ["Ưu tiên 1", "Ưu tiên 2", "Ưu tiên 3"],
@@ -153,25 +160,27 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       if (imgPart) parts.unshift(imgPart);
     }
 
+    // Fast, reliable model order to avoid Vercel 504 timeouts
     const initialModels = Array.from(
       new Set(
         [
           process.env.AI_WRITING_MODEL,
-          'gemini-2.5-pro',
-          'gemini-3.8-flash',
-          process.env.AI_FAST_MODEL,
           'gemini-2.5-flash',
-          'gemini-flash-latest'
+          'gemini-3.1-flash-lite',
+          process.env.AI_FAST_MODEL
         ].filter(Boolean) as string[]
       )
     );
 
-    // Helper: discover live generateContent models from user's API key if hardcoded ones fail
     const discoverLiveModels = async (): Promise<string[]> => {
       try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
         const listRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+          { signal: ctrl.signal }
         );
+        clearTimeout(timer);
         if (!listRes.ok) return [];
         const listJson: any = await listRes.json();
         const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
@@ -183,17 +192,20 @@ export default async function handler(req: VercelReq, res: VercelRes) {
               !m.name.includes('embedding') &&
               !m.name.includes('imagen') &&
               !m.name.includes('veo') &&
+              !m.name.includes('2.0-flash') &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes('generateContent')
           )
           .map((m) => String(m.name).replace(/^models\//, ''))
           .sort((a, b) => {
-            // Prefer pro/flash latest versions
             const score = (n: string) =>
-              (n.includes('flash') ? 20 : 0) + (n.includes('pro') ? 15 : 0) + (n.includes('3.') ? 10 : 0);
+              (n.includes('flash') ? 30 : 0) +
+              (n.includes('3.') ? 15 : 0) +
+              (n.includes('2.5') ? 10 : 0) +
+              (n.includes('lite') ? -2 : 0);
             return score(b) - score(a);
           })
-          .slice(0, 4);
+          .slice(0, 3);
       } catch {
         return [];
       }
@@ -203,19 +215,24 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const ctrl = new AbortController();
+      // Hard per-model timeout (18s) so fallback runs well before Vercel 504 timeout
+      const timer = setTimeout(() => ctrl.abort(), 18000);
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ role: 'user', parts }],
             generationConfig: {
-              temperature: 0.2,
+              temperature: 0.15,
               responseMimeType: 'application/json'
             }
           })
         });
+        clearTimeout(timer);
         const payload: any = await response.json().catch(() => ({}));
         if (!response.ok) {
           return { error: `${model}: ${payload?.error?.message || `HTTP ${response.status}`}` };
@@ -227,6 +244,10 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         if (!text) return { error: `${model}: Phản hồi rỗng từ AI.` };
         return { parsed: extractJson(text) };
       } catch (e: any) {
+        clearTimeout(timer);
+        if (e?.name === 'AbortError') {
+          return { error: `${model}: Quá thời gian phản hồi (timeout)` };
+        }
         return { error: `${model}: ${e?.message || 'Lỗi mạng'}` };
       }
     };
@@ -271,7 +292,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     const c = parsed?.criteria || {};
     const norm = (obj: any) => ({
-      band: roundIeltsBand(obj?.band ?? 5.5),
+      band: roundWholeBand(obj?.band ?? 6),
       commentVi: String(obj?.commentVi || 'Chưa có nhận xét chi tiết.'),
       strengths: Array.isArray(obj?.strengths) ? obj.strengths.map(String) : [],
       weaknesses: Array.isArray(obj?.weaknesses) ? obj.weaknesses.map(String) : []
@@ -282,12 +303,11 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     const lexicalResource = norm(c.lexicalResource);
     const grammaticalRange = norm(c.grammaticalRange);
 
-    const overallBand = roundIeltsBand(
-      (taskResponse.band +
-        coherenceCohesion.band +
-        lexicalResource.band +
-        grammaticalRange.band) /
-        4
+    const overallBand = calcIeltsWritingOverall(
+      taskResponse.band,
+      coherenceCohesion.band,
+      lexicalResource.band,
+      grammaticalRange.band
     );
 
     const validCategories = new Set(['Grammar', 'Vocabulary', 'Coherence', 'Task']);
