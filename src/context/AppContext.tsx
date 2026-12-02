@@ -9,7 +9,9 @@ import {
   DictationTopic,
   VideoLesson,
   ContentKind,
-  InProgressAttempt
+  InProgressAttempt,
+  AIUsageStats,
+  WritingAIFeedback
 } from '../types';
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
@@ -28,6 +30,8 @@ interface UserProgressState {
   watchedVideoIds: string[];
   learnedVocabIds: string[];
   reviewVocabIds: string[];
+  aiUsage: AIUsageStats;
+  writingReviews: Record<string, WritingAIFeedback>;
 }
 
 interface ContentLibraryState {
@@ -48,6 +52,9 @@ interface AppContextValue extends UserProgressState, ContentLibraryState {
   toggleWatchedVideo: (videoId: string) => void;
   markVideoWatched: (videoId: string) => void;
   markVocabStatus: (cardId: string, status: 'learned' | 'review') => void;
+  // Step 3A: AI Usage & Cached Writing Feedback
+  recordAIUsage: () => void;
+  saveWritingReview: (reviewKey: string, feedback: WritingAIFeedback) => void;
   // Admin CMS actions
   saveContentItem: (kind: ContentKind, item: any) => Promise<void>;
   deleteContentItem: (kind: ContentKind, id: string) => Promise<void>;
@@ -84,7 +91,13 @@ const createDefaultProgress = (isDemoStudent: boolean): UserProgressState => ({
     : [],
   watchedVideoIds: isDemoStudent ? ['vid-intro-1', 'vid-read-1'] : [],
   learnedVocabIds: isDemoStudent ? ['env-1', 'tech-1'] : [],
-  reviewVocabIds: isDemoStudent ? ['env-2'] : []
+  reviewVocabIds: isDemoStudent ? ['env-2'] : [],
+  aiUsage: {
+    date: getTodayStr(),
+    usedToday: 0,
+    totalUsed: 0
+  },
+  writingReviews: {}
 });
 
 const DEFAULT_CONTENT: ContentLibraryState = {
@@ -199,21 +212,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // ignore
       }
       if (supabase && user) {
+        const basePayload = {
+          user_id: user.id,
+          goals: p.goals,
+          streak_days: p.streakDays,
+          last_study_date: p.lastStudyDate,
+          score_history: p.scoreHistory,
+          watched_video_ids: p.watchedVideoIds,
+          learned_vocab_ids: p.learnedVocabIds,
+          review_vocab_ids: p.reviewVocabIds,
+          updated_at: new Date().toISOString()
+        };
         supabase
           .from('user_progress')
           .upsert({
-            user_id: user.id,
-            goals: p.goals,
-            streak_days: p.streakDays,
-            last_study_date: p.lastStudyDate,
-            score_history: p.scoreHistory,
-            watched_video_ids: p.watchedVideoIds,
-            learned_vocab_ids: p.learnedVocabIds,
-            review_vocab_ids: p.reviewVocabIds,
-            updated_at: new Date().toISOString()
+            ...basePayload,
+            ai_usage: p.aiUsage,
+            writing_reviews: p.writingReviews
           })
-          .then(() => {});
+          .then(({ error }) => {
+            // Fallback if Step 3A SQL migration hasn't been run yet
+            if (error) {
+              supabase?.from('user_progress').upsert(basePayload).then(() => {});
+            }
+          });
       }
+    };
+
+    const normalizeAIUsage = (usage?: AIUsageStats): AIUsageStats => {
+      const today = getTodayStr();
+      if (!usage) return { date: today, usedToday: 0, totalUsed: 0 };
+      return {
+        date: today,
+        usedToday: usage.date === today ? usage.usedToday || 0 : 0,
+        totalUsed: usage.totalUsed || 0
+      };
     };
 
     const loadProgress = async () => {
@@ -232,7 +265,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               scoreHistory: data.score_history || [],
               watchedVideoIds: data.watched_video_ids || [],
               learnedVocabIds: data.learned_vocab_ids || [],
-              reviewVocabIds: data.review_vocab_ids || []
+              reviewVocabIds: data.review_vocab_ids || [],
+              aiUsage: normalizeAIUsage(data.ai_usage),
+              writingReviews: data.writing_reviews || {}
             };
             const { next, changed } = applyDailyStreak(loaded);
             setProgress(next);
@@ -251,7 +286,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const raw = localStorage.getItem(progressStorageKey);
         if (raw) {
           const parsed = JSON.parse(raw) as UserProgressState;
-          const { next, changed } = applyDailyStreak({ ...createDefaultProgress(false), ...parsed });
+          const merged: UserProgressState = {
+            ...createDefaultProgress(false),
+            ...parsed,
+            aiUsage: normalizeAIUsage(parsed.aiUsage),
+            writingReviews: parsed.writingReviews || {}
+          };
+          const { next, changed } = applyDailyStreak(merged);
           if (!cancelled) {
             setProgress(next);
             if (changed) syncProgressToCloud(next);
@@ -284,20 +325,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // ignore
       }
       if (supabase && user) {
+        const basePayload = {
+          user_id: user.id,
+          goals: next.goals,
+          streak_days: next.streakDays,
+          last_study_date: next.lastStudyDate,
+          score_history: next.scoreHistory,
+          watched_video_ids: next.watchedVideoIds,
+          learned_vocab_ids: next.learnedVocabIds,
+          review_vocab_ids: next.reviewVocabIds,
+          updated_at: new Date().toISOString()
+        };
         supabase
           .from('user_progress')
           .upsert({
-            user_id: user.id,
-            goals: next.goals,
-            streak_days: next.streakDays,
-            last_study_date: next.lastStudyDate,
-            score_history: next.scoreHistory,
-            watched_video_ids: next.watchedVideoIds,
-            learned_vocab_ids: next.learnedVocabIds,
-            review_vocab_ids: next.reviewVocabIds,
-            updated_at: new Date().toISOString()
+            ...basePayload,
+            ai_usage: next.aiUsage,
+            writing_reviews: next.writingReviews
           })
-          .then(() => {});
+          .then(({ error }) => {
+            if (error) {
+              supabase?.from('user_progress').upsert(basePayload).then(() => {});
+            }
+          });
       }
     },
     [progressStorageKey, user]
@@ -483,6 +533,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const recordAIUsage = () => {
+    const today = getTodayStr();
+    const prevUsedToday = progress.aiUsage?.date === today ? progress.aiUsage.usedToday : 0;
+    persistProgress({
+      ...progress,
+      aiUsage: {
+        date: today,
+        usedToday: prevUsedToday + 1,
+        totalUsed: (progress.aiUsage?.totalUsed || 0) + 1
+      }
+    });
+  };
+
+  const saveWritingReview = (reviewKey: string, feedback: WritingAIFeedback) => {
+    const today = getTodayStr();
+    const prevUsedToday = progress.aiUsage?.date === today ? progress.aiUsage.usedToday : 0;
+    persistProgress({
+      ...progress,
+      aiUsage: {
+        date: today,
+        usedToday: prevUsedToday + 1,
+        totalUsed: (progress.aiUsage?.totalUsed || 0) + 1
+      },
+      writingReviews: {
+        ...progress.writingReviews,
+        [reviewKey]: feedback
+      }
+    });
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -496,6 +576,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleWatchedVideo,
         markVideoWatched,
         markVocabStatus,
+        recordAIUsage,
+        saveWritingReview,
         saveContentItem,
         deleteContentItem,
         exportContentJson,

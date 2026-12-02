@@ -313,3 +313,51 @@ export interface UserGoals {
   writing: number;
   examDate: string; // YYYY-MM-DD
 }
+
+// --- STEP 3A: AI GRADING & FEEDBACK ---
+export interface WritingCriterionScore {
+  band: number;
+  commentVi: string;
+  strengths: string[];
+  weaknesses: string[];
+}
+
+export interface WritingCorrectionItem {
+  original: string;
+  improved: string;
+  issueVi: string;
+  category: 'Grammar' | 'Vocabulary' | 'Coherence' | 'Task';
+}
+
+export interface WritingAIFeedback {
+  overallBand: number;
+  modelUsed: string;
+  criteria: {
+    taskResponse: WritingCriterionScore; // TA for Task 1, TR for Task 2
+    coherenceCohesion: WritingCriterionScore;
+    lexicalResource: WritingCriterionScore;
+    grammaticalRange: WritingCriterionScore;
+  };
+  overallSummaryVi: string;
+  actionPlanVi: string[];
+  corrections: WritingCorrectionItem[];
+  upgradedParagraph: string;
+  gradedAt: string;
+}
+
+export interface ParaphraseAIFeedback {
+  scoreOutOf10: number;
+  estimatedBand: number;
+  meaningPreserved: boolean;
+  modelUsed: string;
+  feedbackVi: string;
+  issues: { original: string; fix: string; reasonVi: string }[];
+  improvedFromYours: string;
+  alternativeBand8: string;
+}
+
+export interface AIUsageStats {
+  date: string; // YYYY-MM-DD (local date)
+  usedToday: number;
+  totalUsed: number;
+}
