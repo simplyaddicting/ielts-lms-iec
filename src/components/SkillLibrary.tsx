@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Search,
   Filter,
@@ -492,10 +493,11 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
         </div>
       </div>
 
-      {/* CBT Mode Selection Modal (Practice vs Mock Exam) */}
-      {selectedExam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-brand-100">
+      {/* CBT Mode Selection Modal (Practice vs Mock Exam) rendered via Portal to stay viewport-centered */}
+      {selectedExam &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-brand-100">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-accent-600 bg-accent-50 px-2.5 py-0.5 rounded-full mb-1">
@@ -631,9 +633,10 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 Bắt đầu làm bài <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

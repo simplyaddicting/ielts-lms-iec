@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play,
   ChevronDown,
@@ -151,9 +152,10 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
       </div>
 
       {/* Video Player Modal */}
-      {activeVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-950/70 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-brand-100 max-h-[90vh] flex flex-col">
+      {activeVideo &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/70 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-brand-100 max-h-[90vh] flex flex-col">
             {/* Player Viewport */}
             {(() => {
               const ytEmbed = toYoutubeEmbed(activeVideo.embedUrl);
@@ -256,9 +258,10 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                 </ul>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

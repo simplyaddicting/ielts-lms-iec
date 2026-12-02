@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Target,
   Calendar,
@@ -628,9 +629,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       </div>
 
       {/* Goal & Exam Date Popup Modal */}
-      {goalModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-950/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-brand-100 animate-in fade-in zoom-in-95 duration-150">
+      {goalModalOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/50 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-brand-100">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
@@ -718,9 +720,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -55,7 +55,7 @@
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -66,16 +66,17 @@
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
+/* Use backwards (not both/forwards) so transform clears after animation and never traps fixed modals */
 .animate-tiktok-up {
-  animation: tiktokSlideUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tiktokSlideUp 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-tiktok-down {
-  animation: tiktokSlideDown 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tiktokSlideDown 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
