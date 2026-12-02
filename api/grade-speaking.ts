@@ -150,7 +150,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       new Set(
         [
           process.env.AI_SPEAKING_MODEL,
-          'gemini-2.5-flash',
+          'gemini-3.8-flash',
+          'gemini-3.5-flash-lite',
           'gemini-3.1-flash-lite',
           process.env.AI_FAST_MODEL
         ].filter(Boolean) as string[]
@@ -169,36 +170,53 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         if (!listRes.ok) return [];
         const listJson: any = await listRes.json();
         const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
+        const excluded = [
+          'embedding',
+          'imagen',
+          'veo',
+          'tts',
+          '-image',
+          'live',
+          'robotics',
+          'computer-use',
+          'deep-research',
+          'aqa',
+          '2.0-flash'
+        ];
         return models
           .filter(
             (m) =>
               typeof m?.name === 'string' &&
               m.name.includes('gemini') &&
-              !m.name.includes('embedding') &&
-              !m.name.includes('imagen') &&
-              !m.name.includes('veo') &&
-              !m.name.includes('2.0-flash') &&
+              !excluded.some((ex) => m.name.toLowerCase().includes(ex)) &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes('generateContent')
           )
           .map((m) => String(m.name).replace(/^models\//, ''))
           .sort((a, b) => {
             const score = (n: string) =>
-              (n.includes('flash') ? 30 : 0) + (n.includes('3.') ? 15 : 0) + (n.includes('2.5') ? 10 : 0);
+              (n.includes('4.') ? 40 : 0) +
+              (n.includes('3.') ? 30 : 0) +
+              (n.includes('flash') ? 20 : 0) +
+              (n.includes('2.5') ? 5 : 0) +
+              (n.includes('lite') ? -2 : 0);
             return score(b) - score(a);
           })
-          .slice(0, 3);
+          .slice(0, 4);
       } catch {
         return [];
       }
     };
 
-    const tryModel = async (model: string): Promise<{ parsed?: any; error?: string }> => {
+    const tryModel = async (
+      model: string,
+      timeoutMs: number
+    ): Promise<{ parsed?: any; error?: string }> => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 22000);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -238,7 +256,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     for (const model of initialModels) {
       tried.add(model);
-      const r = await tryModel(model);
+      const isCustom = model === process.env.AI_SPEAKING_MODEL;
+      const r = await tryModel(model, isCustom ? 28000 : 18000);
       if (r.parsed) {
         parsed = r.parsed;
         modelUsed = model;
@@ -252,7 +271,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       for (const model of liveModels) {
         if (tried.has(model)) continue;
         tried.add(model);
-        const r = await tryModel(model);
+        const r = await tryModel(model, 16000);
         if (r.parsed) {
           parsed = r.parsed;
           modelUsed = model;
@@ -263,7 +282,9 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
 
     if (!parsed) {
-      return res.status(502).json({ error: errors[0] || 'Không thể kết nối AI chấm Speaking.' });
+      return res.status(502).json({
+        error: errors.slice(0, 3).join(' | ') || 'Không thể kết nối AI chấm Speaking.'
+      });
     }
 
     const c = parsed?.criteria || {};

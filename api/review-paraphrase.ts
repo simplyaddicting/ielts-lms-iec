@@ -100,7 +100,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       new Set(
         [
           process.env.AI_FAST_MODEL,
-          'gemini-2.5-flash',
+          'gemini-3.5-flash-lite',
+          'gemini-3.8-flash',
           'gemini-3.1-flash-lite'
         ].filter(Boolean) as string[]
       )
@@ -118,21 +119,38 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         if (!listRes.ok) return [];
         const listJson: any = await listRes.json();
         const models: any[] = Array.isArray(listJson?.models) ? listJson.models : [];
+        const excluded = [
+          'embedding',
+          'imagen',
+          'veo',
+          'tts',
+          '-image',
+          'live',
+          'robotics',
+          'computer-use',
+          'deep-research',
+          'aqa',
+          '2.0-flash'
+        ];
         return models
           .filter(
             (m) =>
               typeof m?.name === 'string' &&
               m.name.includes('gemini') &&
-              !m.name.includes('embedding') &&
-              !m.name.includes('imagen') &&
-              !m.name.includes('veo') &&
-              !m.name.includes('2.0-flash') &&
+              !excluded.some((ex) => m.name.toLowerCase().includes(ex)) &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes('generateContent')
           )
           .map((m) => String(m.name).replace(/^models\//, ''))
-          .sort((a, b) => (b.includes('flash') ? 1 : 0) - (a.includes('flash') ? 1 : 0))
-          .slice(0, 3);
+          .sort((a, b) => {
+            const score = (n: string) =>
+              (n.includes('4.') ? 40 : 0) +
+              (n.includes('3.') ? 30 : 0) +
+              (n.includes('flash') ? 20 : 0) +
+              (n.includes('2.5') ? 5 : 0);
+            return score(b) - score(a);
+          })
+          .slice(0, 4);
       } catch {
         return [];
       }
@@ -208,7 +226,9 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
 
     if (!parsed) {
-      return res.status(502).json({ error: errors[0] || 'Không thể kết nối tới Gemini API.' });
+      return res.status(502).json({
+        error: errors.slice(0, 3).join(' | ') || 'Không thể kết nối tới Gemini API.'
+      });
     }
 
     const rawScore = Number(parsed?.scoreOutOf10 ?? 6.5);
