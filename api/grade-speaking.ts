@@ -17,8 +17,25 @@ function roundWholeBand(val: unknown): number {
 }
 
 function calcIeltsOverall(a: number, b: number, c: number, d: number): number {
-  const avg = (a + b + c + d) / 4;
-  return Math.floor(avg * 2) / 2;
+  const scores = [a, b, c, d];
+  const total = scores.reduce((sum, score) => sum + score, 0);
+  const avg = total / 4;
+  const lowerHalfBand = Math.floor(avg * 2) / 2;
+
+  // On exact quarter-band ties, follow the majority when three criteria agree.
+  // A lone low score rounds up; a lone high score rounds down.
+  if (total % 2 !== 0) {
+    const majorityBand = scores.find(
+      (score) => scores.filter((candidate) => candidate === score).length === 3
+    );
+    if (majorityBand !== undefined) {
+      const outlier = scores.find((score) => score !== majorityBand)!;
+      return outlier > majorityBand ? lowerHalfBand : lowerHalfBand + 0.5;
+    }
+  }
+
+  // IELTS rounds .25 and .75 averages up when there is no 3-to-1 majority.
+  return Math.round(avg * 2) / 2;
 }
 
 function extractJson(raw: string): any {
