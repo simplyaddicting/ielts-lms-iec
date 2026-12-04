@@ -3,6 +3,7 @@ import { Highlighter, Eraser } from 'lucide-react';
 
 interface SelectionHighlighterProps {
   containerRef: React.RefObject<HTMLElement>;
+  enabled?: boolean;
 }
 
 const COLORS = [
@@ -25,11 +26,20 @@ export function clearAllHighlights(container: HTMLElement | null) {
   });
 }
 
-export const SelectionHighlighter: React.FC<SelectionHighlighterProps> = ({ containerRef }) => {
+export const SelectionHighlighter: React.FC<SelectionHighlighterProps> = ({
+  containerRef,
+  enabled = true
+}) => {
   const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(null);
   const [savedRange, setSavedRange] = useState<Range | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setToolbarPos(null);
+      setSavedRange(null);
+      return;
+    }
+
     const handleMouseUp = () => {
       const sel = window.getSelection();
       const container = containerRef.current;
@@ -84,7 +94,7 @@ export const SelectionHighlighter: React.FC<SelectionHighlighterProps> = ({ cont
       document.removeEventListener('mouseup', handleMouseUp);
       document.removeEventListener('click', handleClickMark);
     };
-  }, [containerRef]);
+  }, [containerRef, enabled]);
 
   const applyHighlight = (bgColor: string) => {
     if (!savedRange) return;

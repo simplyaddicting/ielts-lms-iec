@@ -19,6 +19,7 @@ import {
 import { ListeningExam, CBTConfig, InProgressAttempt } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
+import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
@@ -57,7 +58,13 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
-  const { addScoreRecord, saveInProgressAttempt, removeInProgressAttempt } = useApp();
+  const {
+    addScoreRecord,
+    saveInProgressAttempt,
+    removeInProgressAttempt,
+    savedVocabCards,
+    addSavedVocabCard
+  } = useApp();
   const draftId = `listening:${rawExam.id}`;
   const [activePartIdx, setActivePartIdx] = useState(initialDraft?.activePartIdx || 0);
   const [answers, setAnswers] = useState<Record<number, string>>(initialDraft?.answers || {});
@@ -71,6 +78,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   const [playbackRate, setPlaybackRate] = useState(1);
   const playingRef = useRef(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
 
   const [secondsLeft, setSecondsLeft] = useState(
     initialDraft
@@ -196,6 +204,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     if (submitted) return;
     stopAudio();
     setSubmitted(true);
+    setShowTranscript(true);
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
@@ -206,7 +215,23 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       band: estimateIeltsSkillBand('listening', correctCount, allQuestions.length, exam.format),
       correctCount,
       totalQuestions: allQuestions.length,
-      mode: config.mode
+      mode: config.mode,
+      details: {
+        questionItems: exam.parts.flatMap((part) =>
+          part.questionGroups.flatMap((group) =>
+            group.questions.map((question) => ({
+              questionId: question.id,
+              sectionTitle: `${part.title} — ${group.title}`,
+              prompt: question.prompt,
+              userAnswer: answers[question.id] || '',
+              correctAnswer: question.answer,
+              explanation: question.explanation,
+              correct: isCorrect(question.id, question.answer),
+              options: question.options?.map((option) => `${option.key}. ${option.text}`)
+            }))
+          )
+        )
+      }
     });
   };
 
@@ -440,7 +465,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
       {/* Main Content */}
       <div ref={workspaceRef} className="flex-1 overflow-y-auto p-6">
-        <SelectionHighlighter containerRef={workspaceRef} />
+        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
         <div className={`max-w-5xl mx-auto grid gap-6 ${showTranscript ? 'lg:grid-cols-12' : 'grid-cols-1 max-w-3xl'}`}>
           {/* Questions Area */}
           <div className={`${showTranscript ? 'lg:col-span-7' : ''} space-y-6`}>
@@ -646,7 +671,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                   <FileText className="w-4 h-4 text-brand-600" />
                   Audio Transcript — Part {currentPart.partNumber}
                 </div>
-                <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                <div ref={transcriptRef} className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
                   {currentPart.transcript.map((line, i) => (
                     <div
                       key={i}
@@ -660,10 +685,18 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                       }`}
                     >
                       <div className="font-bold text-brand-700 mb-0.5">{line.speaker}:</div>
-                      <div>{line.text}</div>
+                      <div data-vocab-source="true">{line.text}</div>
                     </div>
                   ))}
                 </div>
+                {submitted && (
+                  <VocabularySelectionSaver
+                    containerRef={transcriptRef}
+                    sourceTitle={`${exam.title} — Listening Part ${currentPart.partNumber}`}
+                    existingCards={savedVocabCards}
+                    onSave={addSavedVocabCard}
+                  />
+                )}
               </div>
             </div>
           )}

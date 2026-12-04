@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   Volume2,
@@ -15,9 +16,11 @@ import {
   Cpu,
   GraduationCap,
   Building2,
-  Shuffle
+  Shuffle,
+  Trash2,
+  Edit3
 } from 'lucide-react';
-import { VocabTopic } from '../../types';
+import { VocabCard, VocabTopic } from '../../types';
 import { useApp } from '../../context/AppContext';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
@@ -27,8 +30,18 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   Building2
 };
 
+const SAVED_PHRASES_TOPIC_ID = 'saved-vocabulary-phrases';
+
 export const VocabularyPractice: React.FC = () => {
-  const { vocabTopics, learnedVocabIds, reviewVocabIds, markVocabStatus } = useApp();
+  const {
+    vocabTopics,
+    savedVocabCards,
+    learnedVocabIds,
+    reviewVocabIds,
+    markVocabStatus,
+    deleteSavedVocabCard,
+    updateSavedVocabCard
+  } = useApp();
   const [activeTopic, setActiveTopic] = useState<VocabTopic | null>(null);
   const [tab, setTab] = useState<'flashcard' | 'quiz'>('flashcard');
   const [cardIdx, setCardIdx] = useState(0);
@@ -37,6 +50,18 @@ export const VocabularyPractice: React.FC = () => {
   // Quiz state
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizChecked, setQuizChecked] = useState(false);
+  const [editingCard, setEditingCard] = useState<VocabCard | null>(null);
+  const savedPhrasesTopic: VocabTopic = {
+    id: SAVED_PHRASES_TOPIC_ID,
+    title: 'Những cụm từ đã lưu',
+    subtitle: 'Các từ và cụm từ bạn lưu từ bài Reading và Listening, kèm nghĩa và ngữ cảnh.',
+    iconName: 'BookOpen',
+    color: 'from-indigo-700 to-violet-500',
+    bandRange: 'Cá nhân',
+    cards: savedVocabCards,
+    quiz: []
+  };
+  const availableTopics = [...vocabTopics, savedPhrasesTopic];
 
   const speakWord = (text: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -83,10 +108,10 @@ export const VocabularyPractice: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {vocabTopics.map((topic) => {
+          {availableTopics.map((topic) => {
             const Icon = ICON_MAP[topic.iconName] || BookOpen;
             const learnedCount = topic.cards.filter((c) => learnedVocabIds.includes(c.id)).length;
-            const pct = Math.round((learnedCount / topic.cards.length) * 100);
+            const pct = topic.cards.length ? Math.round((learnedCount / topic.cards.length) * 100) : 0;
             return (
               <div
                 key={topic.id}
@@ -107,13 +132,17 @@ export const VocabularyPractice: React.FC = () => {
                   </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                  <p className="text-xs text-slate-600 leading-relaxed">{topic.subtitle}</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {topic.cards.length ? topic.subtitle : 'Chưa có cụm từ. Sau khi nộp Reading hoặc Listening, bôi đen cụm từ chưa biết để lưu.'}
+                  </p>
                   <div>
                     <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                       <span className="text-brand-800">
-                        Đã thuộc {learnedCount}/{topic.cards.length} từ
+                        {topic.cards.length ? `Đã thuộc ${learnedCount}/${topic.cards.length} từ` : 'Chưa có thẻ nào'}
                       </span>
-                      <span className="text-accent-600">{topic.quiz.length} câu bài tập</span>
+                      <span className="text-accent-600">
+                        {topic.quiz.length ? `${topic.quiz.length} câu bài tập` : `${topic.cards.length} flashcard`}
+                      </span>
                     </div>
                     <div className="h-2 rounded-full bg-brand-50 overflow-hidden">
                       <div
@@ -132,6 +161,20 @@ export const VocabularyPractice: React.FC = () => {
   }
 
   const card = activeTopic.cards[cardIdx];
+  if (!card) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-2xl border border-brand-100 bg-white p-8 text-center shadow-card">
+        <BookOpen className="mx-auto mb-3 h-9 w-9 text-brand-500" />
+        <h2 className="text-lg font-extrabold text-brand-950">Chưa có cụm từ đã lưu</h2>
+        <p className="mt-2 text-sm text-slate-500">
+          Sau khi nộp bài Reading hoặc Listening, bôi đen từ/cụm từ trong bài rồi chọn “Lưu vào flashcard”.
+        </p>
+        <button onClick={() => setActiveTopic(null)} className="mt-5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800">
+          Chọn chủ đề khác
+        </button>
+      </div>
+    );
+  }
   const isLearned = learnedVocabIds.includes(card.id);
   const isReview = reviewVocabIds.includes(card.id);
 
@@ -157,16 +200,18 @@ export const VocabularyPractice: React.FC = () => {
           >
             Flashcards ({activeTopic.cards.length})
           </button>
-          <button
-            onClick={() => setTab('quiz')}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
-              tab === 'quiz'
-                ? 'bg-accent-500 text-white shadow-sm'
-                : 'text-slate-600 hover:text-brand-800'
-            }`}
-          >
-            <HelpCircle className="w-3.5 h-3.5" /> Bài tập ngắn ({activeTopic.quiz.length})
-          </button>
+          {activeTopic.quiz.length > 0 && (
+            <button
+              onClick={() => setTab('quiz')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+                tab === 'quiz'
+                  ? 'bg-accent-500 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-brand-800'
+              }`}
+            >
+              <HelpCircle className="w-3.5 h-3.5" /> Bài tập ngắn ({activeTopic.quiz.length})
+            </button>
+          )}
         </div>
       </div>
 
@@ -188,6 +233,30 @@ export const VocabularyPractice: React.FC = () => {
               >
                 <Shuffle className="w-3.5 h-3.5" /> Xáo trộn
               </button>
+              {activeTopic.id === SAVED_PHRASES_TOPIC_ID && (
+                <>
+                  <button
+                    onClick={() => setEditingCard({ ...card, collocations: [...card.collocations] })}
+                    className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-100"
+                    title="Bổ sung nghĩa và thông tin flashcard"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> Sửa thẻ
+                  </button>
+                  <button
+                    onClick={() => {
+                      deleteSavedVocabCard(card.id);
+                      const remaining = activeTopic.cards.filter((item) => item.id !== card.id);
+                      setActiveTopic({ ...activeTopic, cards: remaining });
+                      setCardIdx((index) => Math.min(index, remaining.length - 1));
+                      setFlipped(false);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                    title="Xóa cụm từ đã lưu"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Xóa
+                  </button>
+                </>
+              )}
               <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-brand-50 text-brand-700">
                 {cardIdx + 1} / {activeTopic.cards.length}
               </span>
@@ -250,7 +319,9 @@ export const VocabularyPractice: React.FC = () => {
                       {card.pos}
                     </span>
                   </div>
-                  <div className="text-sm sm:text-base font-bold text-brand-700 mb-1.5">{card.meaningVi}</div>
+                  <div className="text-sm sm:text-base font-bold text-brand-700 mb-1.5">
+                    {card.meaningVi || 'Chưa thêm nghĩa tiếng Việt — dùng “Sửa thẻ” sau khi tra từ.'}
+                  </div>
                   {card.definitionEn && card.definitionEn !== card.meaningVi && (
                     <p className="text-xs text-slate-500 italic mb-2.5">{card.definitionEn}</p>
                   )}
@@ -452,6 +523,75 @@ export const VocabularyPractice: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+
+      {editingCard && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-brand-950/60 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const updated = {
+                ...editingCard,
+                word: editingCard.word.trim(),
+                meaningVi: editingCard.meaningVi.trim(),
+                pos: editingCard.pos.trim() || 'PHRASE',
+                ipa: editingCard.ipa.trim(),
+                definitionEn: editingCard.definitionEn.trim(),
+                example: editingCard.example.trim(),
+                collocations: editingCard.collocations.map((item) => item.trim()).filter(Boolean)
+              };
+              updateSavedVocabCard(updated);
+              setActiveTopic((topic) => topic ? {
+                ...topic,
+                cards: topic.cards.map((item) => item.id === updated.id ? updated : item)
+              } : topic);
+              setEditingCard(null);
+            }}
+            className="max-h-[92vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-brand-100 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div>
+              <h2 className="text-lg font-extrabold text-brand-950">Chỉnh sửa flashcard</h2>
+              <p className="mt-1 text-sm font-semibold text-brand-700">{editingCard.word}</p>
+            </div>
+            <label className="block text-xs font-bold text-slate-600">
+              Nghĩa tiếng Việt
+              <input
+                autoFocus
+                value={editingCard.meaningVi}
+                onChange={(event) => setEditingCard({ ...editingCard, meaningVi: event.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none"
+                placeholder="Có thể để trống và bổ sung sau"
+              />
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-slate-600">
+                Từ loại
+                <input value={editingCard.pos} onChange={(event) => setEditingCard({ ...editingCard, pos: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+              </label>
+              <label className="block text-xs font-bold text-slate-600">
+                Phiên âm IPA
+                <input value={editingCard.ipa} onChange={(event) => setEditingCard({ ...editingCard, ipa: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+              </label>
+            </div>
+            <label className="block text-xs font-bold text-slate-600">
+              Định nghĩa tiếng Anh
+              <input value={editingCard.definitionEn} onChange={(event) => setEditingCard({ ...editingCard, definitionEn: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Câu ví dụ / ngữ cảnh
+              <textarea rows={3} value={editingCard.example} onChange={(event) => setEditingCard({ ...editingCard, example: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal leading-relaxed focus:border-brand-500 focus:outline-none" />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Collocations (ngăn cách bằng dấu phẩy)
+              <input value={editingCard.collocations.join(', ')} onChange={(event) => setEditingCard({ ...editingCard, collocations: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+            </label>
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <button type="button" onClick={() => setEditingCard(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+              <button type="submit" className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800">Lưu thay đổi</button>
+            </div>
+          </form>
+        </div>,
+        document.body
       )}
     </div>
   );

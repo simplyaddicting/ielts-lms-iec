@@ -303,6 +303,16 @@ export interface ScoreRecordDetails {
   taskNumber?: 1 | 2;
   promptTitle?: string;
   writingFeedback?: WritingAIFeedback;
+  questionItems?: {
+    questionId: number;
+    sectionTitle: string;
+    prompt: string;
+    userAnswer: string;
+    correctAnswer: string;
+    explanation: string;
+    correct: boolean;
+    options?: string[];
+  }[];
   speakingItems?: {
     questionId: number;
     partNumber: 1 | 2 | 3;

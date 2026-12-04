@@ -12,7 +12,8 @@ import {
   ContentKind,
   InProgressAttempt,
   AIUsageStats,
-  WritingAIFeedback
+  WritingAIFeedback,
+  VocabCard
 } from '../types';
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
@@ -34,6 +35,7 @@ interface UserProgressState {
   reviewVocabIds: string[];
   aiUsage: AIUsageStats;
   writingReviews: Record<string, WritingAIFeedback>;
+  savedVocabCards: VocabCard[];
 }
 
 interface ContentLibraryState {
@@ -55,6 +57,9 @@ interface AppContextValue extends UserProgressState, ContentLibraryState {
   toggleWatchedVideo: (videoId: string) => void;
   markVideoWatched: (videoId: string) => void;
   markVocabStatus: (cardId: string, status: 'learned' | 'review') => void;
+  addSavedVocabCard: (card: VocabCard) => void;
+  updateSavedVocabCard: (card: VocabCard) => void;
+  deleteSavedVocabCard: (cardId: string) => void;
   // Step 3A: AI Usage & Cached Writing Feedback
   recordAIUsage: () => void;
   saveWritingReview: (reviewKey: string, feedback: WritingAIFeedback) => void;
@@ -101,7 +106,8 @@ const createDefaultProgress = (isDemoStudent: boolean): UserProgressState => ({
     usedToday: 0,
     totalUsed: 0
   },
-  writingReviews: {}
+  writingReviews: {},
+  savedVocabCards: []
 });
 
 const DEFAULT_CONTENT: ContentLibraryState = {
@@ -261,6 +267,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...basePayload,
             ai_usage: p.aiUsage,
             writing_reviews: p.writingReviews,
+            saved_vocab_cards: p.savedVocabCards,
             in_progress_attempts: inProgressRef.current
           })
           .then(({ error }) => {
@@ -300,7 +307,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               learnedVocabIds: data.learned_vocab_ids || [],
               reviewVocabIds: data.review_vocab_ids || [],
               aiUsage: normalizeAIUsage(data.ai_usage),
-              writingReviews: data.writing_reviews || {}
+              writingReviews: data.writing_reviews || {},
+              savedVocabCards: data.saved_vocab_cards || []
             };
             const { next, changed } = applyDailyStreak(loaded);
             setProgress(next);
@@ -333,7 +341,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...createDefaultProgress(false),
             ...parsed,
             aiUsage: normalizeAIUsage(parsed.aiUsage),
-            writingReviews: parsed.writingReviews || {}
+            writingReviews: parsed.writingReviews || {},
+            savedVocabCards: parsed.savedVocabCards || []
           };
           const { next, changed } = applyDailyStreak(merged);
           if (!cancelled) {
@@ -386,6 +395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...basePayload,
               ai_usage: next.aiUsage,
               writing_reviews: next.writingReviews,
+              saved_vocab_cards: next.savedVocabCards,
               in_progress_attempts: inProgressRef.current
             })
             .then(({ error }) => {
@@ -590,6 +600,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const addSavedVocabCard = (card: VocabCard) => {
+    updateProgress((prev) => {
+      const duplicate = prev.savedVocabCards.some(
+        (saved) => saved.word.trim().toLocaleLowerCase() === card.word.trim().toLocaleLowerCase()
+      );
+      if (duplicate) return prev;
+      return { ...prev, savedVocabCards: [...prev.savedVocabCards, card] };
+    });
+  };
+
+  const deleteSavedVocabCard = (cardId: string) => {
+    updateProgress((prev) => ({
+      ...prev,
+      savedVocabCards: prev.savedVocabCards.filter((card) => card.id !== cardId),
+      learnedVocabIds: prev.learnedVocabIds.filter((id) => id !== cardId),
+      reviewVocabIds: prev.reviewVocabIds.filter((id) => id !== cardId)
+    }));
+  };
+
+  const updateSavedVocabCard = (card: VocabCard) => {
+    updateProgress((prev) => ({
+      ...prev,
+      savedVocabCards: prev.savedVocabCards.map((saved) => saved.id === card.id ? card : saved)
+    }));
+  };
+
   const recordAIUsage = () => {
     const today = getTodayStr();
     updateProgress((prev) => {
@@ -637,6 +673,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleWatchedVideo,
         markVideoWatched,
         markVocabStatus,
+        addSavedVocabCard,
+        updateSavedVocabCard,
+        deleteSavedVocabCard,
         recordAIUsage,
         saveWritingReview,
         saveContentItem,

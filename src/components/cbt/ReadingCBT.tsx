@@ -18,6 +18,7 @@ import {
 import { ReadingExam, CBTConfig, InProgressAttempt } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
+import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
@@ -56,7 +57,13 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
-  const { addScoreRecord, saveInProgressAttempt, removeInProgressAttempt } = useApp();
+  const {
+    addScoreRecord,
+    saveInProgressAttempt,
+    removeInProgressAttempt,
+    savedVocabCards,
+    addSavedVocabCard
+  } = useApp();
   const draftId = `reading:${rawExam.id}`;
   const [activePartIdx, setActivePartIdx] = useState(initialDraft?.activePartIdx || 0);
   const [answers, setAnswers] = useState<Record<number, string>>(initialDraft?.answers || {});
@@ -67,6 +74,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const passageRef = useRef<HTMLDivElement>(null);
 
   // Timer
   const [secondsLeft, setSecondsLeft] = useState(
@@ -151,7 +159,23 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
       band,
       correctCount,
       totalQuestions: allQuestions.length,
-      mode: config.mode
+      mode: config.mode,
+      details: {
+        questionItems: exam.parts.flatMap((part) =>
+          part.questionGroups.flatMap((group) =>
+            group.questions.map((question) => ({
+              questionId: question.id,
+              sectionTitle: `${part.title} — ${group.title}`,
+              prompt: question.prompt,
+              userAnswer: answers[question.id] || '',
+              correctAnswer: question.answer,
+              explanation: question.explanation,
+              correct: isCorrect(question.id, question.answer),
+              options: question.options
+            }))
+          )
+        )
+      }
     });
   };
 
@@ -329,7 +353,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
       {/* Split Screen Workspace */}
       <div ref={workspaceRef} className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        <SelectionHighlighter containerRef={workspaceRef} />
+        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
         {/* Left Pane: Passage */}
         <div
           className="h-1/2 lg:h-full overflow-y-auto bg-[#FBF9FF] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
@@ -346,13 +370,23 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
               {currentPart.title}
             </h2>
             <div className="mb-4 text-[11px] text-brand-700 bg-brand-50/80 border border-brand-100 px-3 py-1.5 rounded-lg">
-              Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).
+              {submitted
+                ? 'Bôi đen từ hoặc cụm từ chưa biết nghĩa để lưu thành flashcard.'
+                : <>Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).</>}
             </div>
-            <div className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
+            <div ref={passageRef} className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
               {currentPart.paragraphs.map((para, pIdx) => (
-                <p key={`${currentPart.partNumber}-${pIdx}`}>{para}</p>
+                <p key={`${currentPart.partNumber}-${pIdx}`} data-vocab-source="true">{para}</p>
               ))}
             </div>
+            {submitted && (
+              <VocabularySelectionSaver
+                containerRef={passageRef}
+                sourceTitle={`${exam.title} — ${currentPart.title}`}
+                existingCards={savedVocabCards}
+                onSave={addSavedVocabCard}
+              />
+            )}
           </div>
         </div>
 

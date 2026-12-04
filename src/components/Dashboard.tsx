@@ -667,7 +667,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               </span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Xem lại bảng điểm, bài viết Writing đã nộp và đánh giá phát âm Speaking AI trước đây.
+              Xem lại đáp án và giải thích Reading/Listening, bài viết Writing và đánh giá Speaking đã lưu.
             </p>
           </div>
           <div className="inline-flex bg-brand-50 p-1 rounded-xl border border-brand-100 self-start">
@@ -740,7 +740,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       onClick={() => setReviewRecord(rec)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition-colors"
                     >
-                      <Eye className="w-3.5 h-3.5" /> Xem bài & AI sửa
+                      <Eye className="w-3.5 h-3.5" /> Xem bài làm
                     </button>
                   ) : (
                     <span className="text-[11px] text-slate-400 italic px-2">Tóm tắt điểm</span>
@@ -781,6 +781,62 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               </div>
 
               <div className="p-6 overflow-y-auto space-y-6">
+                {reviewRecord.details?.questionItems && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <h4 className="text-sm font-extrabold text-brand-950">
+                        Đáp án và phần giải thích ({reviewRecord.details.questionItems.length} câu)
+                      </h4>
+                      <span className="text-xs font-bold text-emerald-700">
+                        Đúng {reviewRecord.correctCount ?? reviewRecord.details.questionItems.filter((item) => item.correct).length}/
+                        {reviewRecord.totalQuestions ?? reviewRecord.details.questionItems.length}
+                      </span>
+                    </div>
+                    {reviewRecord.details.questionItems.map((item, idx) => (
+                      <div
+                        key={`${item.questionId}-${idx}`}
+                        className={`rounded-2xl border p-4 space-y-2 ${
+                          item.correct ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <span className="mr-2 text-[10px] font-extrabold uppercase tracking-wide text-brand-600">
+                              {item.sectionTitle}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-400">Câu {item.questionId}</span>
+                          </div>
+                          {item.correct
+                            ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                            : <X className="h-4 w-4 shrink-0 text-rose-600" />}
+                        </div>
+                        <p className="text-sm font-semibold leading-relaxed text-brand-950">{item.prompt}</p>
+                        {item.options && item.options.length > 0 && (
+                          <ul className="space-y-1 rounded-xl bg-white/80 p-3 text-xs text-slate-600">
+                            {item.options.map((option, optionIdx) => (
+                              <li key={`${optionIdx}-${option}`}>
+                                {option}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className="grid gap-2 text-xs sm:grid-cols-2">
+                          <p className="rounded-lg bg-white/80 p-2.5 text-slate-700">
+                            <strong>Bạn đã chọn:</strong> {item.userAnswer || 'Chưa trả lời'}
+                          </p>
+                          <p className="rounded-lg bg-emerald-100/70 p-2.5 text-emerald-900">
+                            <strong>Đáp án đúng:</strong> {item.correctAnswer}
+                          </p>
+                        </div>
+                        {item.explanation && (
+                          <p className="rounded-lg border border-brand-100 bg-white/80 p-3 text-xs leading-relaxed text-slate-600">
+                            <strong className="text-brand-800">Giải thích: </strong>{item.explanation}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {reviewRecord.details?.essay && (
                   <div className="rounded-2xl bg-brand-50/60 border border-brand-100 p-5 space-y-2">
                     <div className="flex items-center justify-between text-xs font-extrabold text-brand-900">

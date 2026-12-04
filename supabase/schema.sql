@@ -52,6 +52,7 @@ create table if not exists public.user_progress (
   watched_video_ids jsonb not null default '[]'::jsonb,
   learned_vocab_ids jsonb not null default '[]'::jsonb,
   review_vocab_ids jsonb not null default '[]'::jsonb,
+  saved_vocab_cards jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
 
