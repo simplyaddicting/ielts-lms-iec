@@ -15,7 +15,15 @@ import { DictationPractice } from './components/review/DictationPractice';
 import { VideoTutorials } from './components/VideoTutorials';
 import { AdminCMS } from './components/AdminCMS';
 import { AuthModal } from './components/AuthModal';
-import { NavSection, SkillType, CBTConfig, InProgressAttempt } from './types';
+import {
+  NavSection,
+  SkillType,
+  CBTConfig,
+  InProgressAttempt,
+  ScoreRecord,
+  ReadingExam,
+  ListeningExam
+} from './types';
 
 const SECTION_ORDER: Record<NavSection, number> = {
   dashboard: 0,
@@ -46,6 +54,7 @@ function AppShell() {
     config: CBTConfig;
     initialDraft?: InProgressAttempt;
   } | null>(null);
+  const [activeReviewRecord, setActiveReviewRecord] = useState<ScoreRecord | null>(null);
 
   const handleNavigate = (section: NavSection, videoId?: string) => {
     if (section !== activeSection) {
@@ -70,6 +79,64 @@ function AppShell() {
       initialDraft: attempt
     });
   };
+
+  const handleReviewAttempt = (record: ScoreRecord) => {
+    setActiveSession(null);
+    setActiveReviewRecord(record);
+  };
+
+  if (activeReviewRecord) {
+    const reviewConfig: CBTConfig = {
+      ...(activeReviewRecord.details?.config || {
+        mode: activeReviewRecord.mode,
+        durationMinutes: 0
+      }),
+      durationMinutes: 0,
+      shuffleQuestions: false
+    };
+
+    if (activeReviewRecord.skill === 'reading') {
+      const exam = activeReviewRecord.details?.examSnapshot as ReadingExam | undefined;
+      const currentExam = exam || readingExams.find((item) => item.id === activeReviewRecord.examId);
+      if (currentExam) {
+        return (
+          <ReadingCBT
+            exam={currentExam}
+            config={reviewConfig}
+            reviewRecord={activeReviewRecord}
+            onExit={() => setActiveReviewRecord(null)}
+          />
+        );
+      }
+    }
+
+    if (activeReviewRecord.skill === 'listening') {
+      const exam = activeReviewRecord.details?.examSnapshot as ListeningExam | undefined;
+      const currentExam = exam || listeningExams.find((item) => item.id === activeReviewRecord.examId);
+      if (currentExam) {
+        return (
+          <ListeningCBT
+            exam={currentExam}
+            config={reviewConfig}
+            reviewRecord={activeReviewRecord}
+            onExit={() => setActiveReviewRecord(null)}
+          />
+        );
+      }
+    }
+
+    return (
+      <div className="min-h-screen bg-[#F8F7FC] p-6 flex items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-brand-100 bg-white p-6 text-center shadow-card">
+          <h2 className="text-lg font-extrabold text-brand-950">Không tìm thấy nội dung bài thi</h2>
+          <p className="mt-2 text-sm text-slate-500">Bài thi này không còn trong thư viện và lịch sử chưa có bản lưu đề.</p>
+          <button onClick={() => setActiveReviewRecord(null)} className="mt-5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white">
+            Về trang trước
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (activeSession) {
     if (activeSession.skill === 'reading') {
@@ -173,7 +240,11 @@ function AppShell() {
             className={slideDir === 'up' ? 'animate-tiktok-up' : 'animate-tiktok-down'}
           >
             {activeSection === 'dashboard' && (
-              <Dashboard onNavigate={handleNavigate} onResumeAttempt={handleResumeAttempt} />
+              <Dashboard
+                onNavigate={handleNavigate}
+                onResumeAttempt={handleResumeAttempt}
+                onReviewAttempt={handleReviewAttempt}
+              />
             )}
             {activeSection === 'reading' && (
               <SkillLibrary skill="reading" onStartExam={handleStartExam} />

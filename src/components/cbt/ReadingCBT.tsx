@@ -15,7 +15,7 @@ import {
   Minimize2,
   ShieldAlert
 } from 'lucide-react';
-import { ReadingExam, CBTConfig, InProgressAttempt } from '../../types';
+import { ReadingExam, CBTConfig, InProgressAttempt, ScoreRecord } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 import { VocabularySelectionSaver } from './VocabularySelectionSaver';
@@ -27,6 +27,7 @@ interface ReadingCBTProps {
   exam: ReadingExam;
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
+  reviewRecord?: ScoreRecord;
   onExit: () => void;
 }
 
@@ -34,6 +35,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   exam: rawExam,
   config,
   initialDraft,
+  reviewRecord,
   onExit
 }) => {
   const exam = useMemo(() => {
@@ -66,9 +68,13 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   } = useApp();
   const draftId = `reading:${rawExam.id}`;
   const [activePartIdx, setActivePartIdx] = useState(initialDraft?.activePartIdx || 0);
-  const [answers, setAnswers] = useState<Record<number, string>>(initialDraft?.answers || {});
+  const [answers, setAnswers] = useState<Record<number, string>>(() =>
+    reviewRecord?.details?.questionItems
+      ? Object.fromEntries(reviewRecord.details.questionItems.map((item) => [item.questionId, item.userAnswer]))
+      : initialDraft?.answers || {}
+  );
   const [flagged, setFlagged] = useState<number[]>([]);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
@@ -141,9 +147,16 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const scoreSummary = useMemo(() => {
     const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
     const band = estimateIeltsSkillBand('reading', correctCount, allQuestions.length, exam.format);
+    if (reviewRecord) {
+      return {
+        correctCount: reviewRecord.correctCount ?? correctCount,
+        total: reviewRecord.totalQuestions ?? allQuestions.length,
+        band: reviewRecord.band
+      };
+    }
     return { correctCount, total: allQuestions.length, band };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers, allQuestions]);
+  }, [answers, allQuestions, reviewRecord]);
 
   const handleSubmit = (reason?: string) => {
     if (submitted) return;
@@ -161,6 +174,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
       totalQuestions: allQuestions.length,
       mode: config.mode,
       details: {
+        config,
+        examSnapshot: exam,
         questionItems: exam.parts.flatMap((part) =>
           part.questionGroups.flatMap((group) =>
             group.questions.map((question) => ({
@@ -298,6 +313,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
             </button>
+          ) : reviewRecord ? (
+            <span className="px-3 py-2 text-xs font-bold text-brand-700">Đang xem lại bài đã nộp</span>
           ) : (
             <button
               onClick={() => {

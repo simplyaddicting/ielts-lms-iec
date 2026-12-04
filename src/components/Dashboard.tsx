@@ -31,11 +31,12 @@ import { SpeakingAIFeedbackPanel } from './cbt/SpeakingAIFeedbackPanel';
 interface DashboardProps {
   onNavigate: (section: NavSection, videoId?: string) => void;
   onResumeAttempt: (attempt: InProgressAttempt) => void;
+  onReviewAttempt: (record: ScoreRecord) => void;
 }
 
 type ChartFilter = 'all' | SkillType;
 
-export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttempt }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttempt, onReviewAttempt }) => {
   const {
     goals,
     streakDays,
@@ -737,10 +738,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   </div>
                   {rec.details ? (
                     <button
-                      onClick={() => setReviewRecord(rec)}
+                      onClick={() => {
+                        if ((rec.skill === 'reading' || rec.skill === 'listening') && rec.details?.questionItems) {
+                          onReviewAttempt(rec);
+                        } else {
+                          setReviewRecord(rec);
+                        }
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition-colors"
                     >
-                      <Eye className="w-3.5 h-3.5" /> Xem bài làm
+                      <Eye className="w-3.5 h-3.5" />
+                      {(rec.skill === 'reading' || rec.skill === 'listening') && rec.details.questionItems
+                        ? 'Mở giao diện bài thi'
+                        : 'Xem bài làm'}
                     </button>
                   ) : (
                     <span className="text-[11px] text-slate-400 italic px-2">Tóm tắt điểm</span>

@@ -299,6 +299,8 @@ export interface VideoLesson {
 
 // --- USER PROGRESS & REVIEW HISTORY ---
 export interface ScoreRecordDetails {
+  config?: CBTConfig;
+  examSnapshot?: ReadingExam | ListeningExam;
   essay?: string;
   taskNumber?: 1 | 2;
   promptTitle?: string;
