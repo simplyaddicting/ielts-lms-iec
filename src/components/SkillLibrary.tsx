@@ -31,7 +31,7 @@ import { requestExamFullscreen } from '../hooks/useExamProctoring';
 
 interface SkillLibraryProps {
   skill: SkillType;
-  onStartExam: (skill: SkillType, examId: string, config: CBTConfig) => void;
+  onStartExam: (skill: SkillType, examId: string, config: CBTConfig) => boolean | void;
 }
 
 export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }) => {
@@ -192,7 +192,6 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
 
   const handleConfirmStart = () => {
     if (!selectedExam) return;
-    requestExamFullscreen();
     const config: CBTConfig =
       chosenMode === 'mock'
         ? {
@@ -207,7 +206,10 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
             showHints: false,
             shuffleQuestions
           };
-    onStartExam(skill, selectedExam.id, config);
+    const started = onStartExam(skill, selectedExam.id, config);
+    if (started === false) return;
+
+    requestExamFullscreen();
     setSelectedExam(null);
   };
 

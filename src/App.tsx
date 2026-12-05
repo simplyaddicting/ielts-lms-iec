@@ -78,8 +78,9 @@ function AppShell() {
   };
 
   const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
-    if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return;
+    if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return false;
     setActiveSession({ skill, examId, config });
+    return true;
   };
 
   const handleResumeAttempt = (attempt: InProgressAttempt) => {
