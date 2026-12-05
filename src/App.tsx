@@ -41,12 +41,13 @@ const SECTION_ORDER: Record<NavSection, number> = {
 };
 
 function AppShell() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { readingExams, listeningExams, writingExams, speakingExams } = useApp();
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authPrompt, setAuthPrompt] = useState('');
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
 
   const [activeSession, setActiveSession] = useState<{
@@ -56,6 +57,14 @@ function AppShell() {
     initialDraft?: InProgressAttempt;
   } | null>(null);
   const [activeReviewRecord, setActiveReviewRecord] = useState<ScoreRecord | null>(null);
+
+  const requireSignIn = (message: string) => {
+    if (loading) return false;
+    if (user) return true;
+    setAuthPrompt(message);
+    setAuthModalOpen(true);
+    return false;
+  };
 
   const handleNavigate = (section: NavSection, videoId?: string) => {
     if (section !== activeSection) {
@@ -69,10 +78,12 @@ function AppShell() {
   };
 
   const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
+    if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return;
     setActiveSession({ skill, examId, config });
   };
 
   const handleResumeAttempt = (attempt: InProgressAttempt) => {
+    if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để tiếp tục bài làm đã lưu.')) return;
     setActiveSession({
       skill: attempt.skill,
       examId: attempt.examId,
@@ -201,7 +212,10 @@ function AppShell() {
         onSelect={handleNavigate}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={() => {
+          setAuthPrompt('');
+          setAuthModalOpen(true);
+        }}
       />
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
@@ -213,7 +227,10 @@ function AppShell() {
           <div className="flex items-center gap-2">
             {!user && (
               <button
-                onClick={() => setAuthModalOpen(true)}
+                onClick={() => {
+                  setAuthPrompt('');
+                  setAuthModalOpen(true);
+                }}
                 className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold inline-flex items-center gap-1"
               >
                 <LogIn className="w-3.5 h-3.5" /> Đăng nhập
@@ -270,7 +287,14 @@ function AppShell() {
         </main>
       </div>
 
-      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      <AuthModal
+        open={authModalOpen}
+        prompt={authPrompt}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthPrompt('');
+        }}
+      />
     </div>
   );
 }

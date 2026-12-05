@@ -15,10 +15,11 @@ import { useAuth } from '../context/AuthContext';
 
 interface AuthModalProps {
   open: boolean;
+  prompt?: string;
   onClose: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) => {
   const {
     signIn,
     signUp,
@@ -178,6 +179,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
               Đăng ký mới
             </button>
           </div>
+        )}
+
+        {prompt && (mode === 'login' || mode === 'register') && (
+          <p className="mb-4 rounded-xl border border-accent-200 bg-accent-50 px-3.5 py-3 text-xs font-medium leading-relaxed text-brand-900">
+            {prompt}
+          </p>
         )}
 
         {mode === 'forgot' && (
