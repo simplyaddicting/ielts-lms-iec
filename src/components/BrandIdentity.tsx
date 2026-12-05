@@ -47,9 +47,20 @@ const makeDarkThemeLogo = (image: HTMLImageElement): string => {
       continue;
     }
 
-    pixels[i] = Math.min(255, Math.round(((red - minChannel) * 255) / alpha));
-    pixels[i + 1] = Math.min(255, Math.round(((green - minChannel) * 255) / alpha));
-    pixels[i + 2] = Math.min(255, Math.round(((blue - minChannel) * 255) / alpha));
+    let restoredRed = Math.min(255, Math.round(((red - minChannel) * 255) / alpha));
+    let restoredGreen = Math.min(255, Math.round(((green - minChannel) * 255) / alpha));
+    let restoredBlue = Math.min(255, Math.round(((blue - minChannel) * 255) / alpha));
+
+    // Lift the navy ink so it stays visible on the app's dark background.
+    if (restoredBlue > restoredRed * 1.15 && restoredBlue > restoredGreen * 1.15) {
+      restoredRed = Math.max(restoredRed, 64);
+      restoredGreen = Math.max(restoredGreen, 64);
+      restoredBlue = Math.max(restoredBlue, 160);
+    }
+
+    pixels[i] = restoredRed;
+    pixels[i + 1] = restoredGreen;
+    pixels[i + 2] = restoredBlue;
     pixels[i + 3] = alpha;
 
     const x = (i / 4) % canvas.width;
