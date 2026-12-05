@@ -12,7 +12,6 @@ import {
   PlaySquare,
   ChevronDown,
   ChevronRight,
-  GraduationCap,
   Flame,
   X,
   ShieldCheck,
@@ -22,6 +21,7 @@ import {
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { BrandIdentity } from './BrandIdentity';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -58,19 +58,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-5 py-5 border-b border-brand-100/70 flex items-center justify-between">
         <button
           onClick={() => handleNav('dashboard')}
-          className="flex items-center gap-3 text-left group"
+          className="group flex min-w-0 flex-1 items-center text-left"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent-500 flex items-center justify-center text-white shadow-glow-purple group-hover:scale-105 transition-transform">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="font-extrabold text-[15px] tracking-tight text-brand-950 leading-tight">
-              IELTS <span className="text-accent-500">Cô Hòa</span>
-            </div>
-            <div className="text-[11px] font-medium text-slate-400">
-              Luyện thi chuẩn CBT
-            </div>
-          </div>
+          <BrandIdentity className="h-12 w-full max-w-[190px] transition-transform group-hover:scale-[1.02]" />
         </button>
         <button
           onClick={onCloseMobile}
