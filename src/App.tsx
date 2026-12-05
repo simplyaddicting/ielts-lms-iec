@@ -208,7 +208,7 @@ function AppShell() {
         {/* Mobile Top Header */}
         <header className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-brand-100 px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <BrandIdentity className="h-9 w-[170px]" />
+            <BrandIdentity className="h-11 w-[190px]" />
           </div>
           <div className="flex items-center gap-2">
             {!user && (

@@ -58,9 +58,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-5 py-5 border-b border-brand-100/70 flex items-center justify-between">
         <button
           onClick={() => handleNav('dashboard')}
-          className="group flex min-w-0 flex-1 items-center text-left"
+          className="group flex min-w-0 flex-1 items-center justify-center"
         >
-          <BrandIdentity className="h-12 w-full max-w-[190px] transition-transform group-hover:scale-[1.02]" />
+          <BrandIdentity className="h-14 w-full max-w-[220px] transition-transform group-hover:scale-[1.02]" />
         </button>
         <button
           onClick={onCloseMobile}
