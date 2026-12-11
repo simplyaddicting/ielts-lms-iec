@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { uploadMediaFile } from '../lib/supabase';
+import { uploadMediaFile, uploadVideoFile } from '../lib/supabase';
 import {
   ContentKind,
   ReadingExam,
@@ -83,12 +83,14 @@ export const AdminCMS: React.FC = () => {
   // --- READING FORM STATE ---
   const [rEditingExam, setREditingExam] = useState<ReadingExam | null>(null);
   const [rTitle, setRTitle] = useState('');
+  const [rSource, setRSource] = useState('Đề trung tâm Cô Hòa');
   const [rFormat] = useState<'single' | 'full'>('single');
   const [rPassage, setRPassage] = useState('Passage 1');
   const [rParagraphs, setRParagraphs] = useState('');
   const [rGroups, setRGroups] = useState<BuiltQuestionGroup[]>([]);
   // Full Reading Builder (combine from single passages)
   const [rFullTitle, setRFullTitle] = useState('');
+  const [rFullSource, setRFullSource] = useState('Đề trung tâm Cô Hòa');
   const [rFullP1, setRFullP1] = useState('');
   const [rFullP2, setRFullP2] = useState('');
   const [rFullP3, setRFullP3] = useState('');
@@ -96,17 +98,20 @@ export const AdminCMS: React.FC = () => {
   // --- LISTENING FORM STATE ---
   const [lEditingExam, setLEditingExam] = useState<ListeningExam | null>(null);
   const [lTitle, setLTitle] = useState('');
+  const [lSource, setLSource] = useState('Đề trung tâm Cô Hòa');
   const [lPartLabel, setLPartLabel] = useState('Part 1');
   const [lAudioUrl, setLAudioUrl] = useState('');
   const [lTranscriptText, setLTranscriptText] = useState('');
   const [lGroups, setLGroups] = useState<BuiltQuestionGroup[]>([]);
   // Full Listening Builder
   const [lFullTitle, setLFullTitle] = useState('');
+  const [lFullSource, setLFullSource] = useState('Đề trung tâm Cô Hòa');
   const [lFullParts, setLFullParts] = useState<string[]>(['', '', '', '']);
 
   // --- WRITING FORM STATE ---
   const [wEditingExam, setWEditingExam] = useState<WritingExam | null>(null);
   const [wTitle, setWTitle] = useState('');
+  const [wSource, setWSource] = useState('Đề trung tâm Cô Hòa');
   const [wTaskNum, setWTaskNum] = useState<1 | 2>(1);
   const [wCategory, setWCategory] = useState<WritingCategory>('Line Graph');
   const [wPromptBody, setWPromptBody] = useState('');
@@ -117,6 +122,7 @@ export const AdminCMS: React.FC = () => {
   const [wPara8, setWPara8] = useState('');
   // Full Writing Builder
   const [wFullTitle, setWFullTitle] = useState('');
+  const [wFullSource, setWFullSource] = useState('Đề trung tâm Cô Hòa');
   const [wFullT1, setWFullT1] = useState('');
   const [wFullT2, setWFullT2] = useState('');
 
@@ -180,6 +186,7 @@ export const AdminCMS: React.FC = () => {
   const [vidDuration, setVidDuration] = useState('15:00');
   const [vidInstructor, setVidInstructor] = useState('Cô Hòa IELTS');
   const [vidUrl, setVidUrl] = useState('');
+  const [vidFileInputKey, setVidFileInputKey] = useState(0);
   const [vidDesc, setVidDesc] = useState('');
   const [vidTakeaways, setVidTakeaways] = useState('');
 
@@ -213,10 +220,31 @@ export const AdminCMS: React.FC = () => {
     }
   };
 
+  const handleVideoUpload = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 500 * 1024 * 1024) {
+      notify('Video vượt quá giới hạn 500 MB. Hãy nén video rồi thử lại.');
+      setVidFileInputKey((key) => key + 1);
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await uploadVideoFile(file);
+      setVidUrl(url);
+      notify(`Đã tải video lên: ${file.name}`);
+    } catch (err: any) {
+      notify(err?.message || 'Lỗi tải video.');
+    } finally {
+      setUploading(false);
+      setVidFileInputKey((key) => key + 1);
+    }
+  };
+
   // --- EDIT HELPERS ---
   const resetReadingForm = () => {
     setREditingExam(null);
     setRTitle('');
+    setRSource('Đề trung tâm Cô Hòa');
     setRPassage('Passage 1');
     setRParagraphs('');
     setRGroups([]);
@@ -226,6 +254,7 @@ export const AdminCMS: React.FC = () => {
     const p = exam.parts[0];
     setREditingExam(exam);
     setRTitle(exam.title);
+    setRSource(exam.source || 'Đề trung tâm Cô Hòa');
     setRPassage(exam.passageLabel || 'Passage 1');
     setRParagraphs(p ? p.paragraphs.join('\n\n') : '');
     setRGroups(
@@ -252,6 +281,7 @@ export const AdminCMS: React.FC = () => {
   const resetListeningForm = () => {
     setLEditingExam(null);
     setLTitle('');
+    setLSource('Đề trung tâm Cô Hòa');
     setLPartLabel('Part 1');
     setLAudioUrl('');
     setLTranscriptText('');
@@ -262,6 +292,7 @@ export const AdminCMS: React.FC = () => {
     const p = exam.parts[0];
     setLEditingExam(exam);
     setLTitle(exam.title);
+    setLSource(exam.source || 'Đề trung tâm Cô Hòa');
     setLPartLabel(exam.partLabel || 'Part 1');
     setLAudioUrl(p?.audioUrl || '');
     setLTranscriptText(
@@ -295,6 +326,7 @@ export const AdminCMS: React.FC = () => {
   const resetWritingForm = () => {
     setWEditingExam(null);
     setWTitle('');
+    setWSource('Đề trung tâm Cô Hòa');
     setWTaskNum(1);
     setWCategory('Line Graph');
     setWPromptBody('');
@@ -309,6 +341,7 @@ export const AdminCMS: React.FC = () => {
     const t = exam.tasks[0];
     setWEditingExam(exam);
     setWTitle(exam.title);
+    setWSource(exam.source || 'Đề trung tâm Cô Hòa');
     if (t) {
       setWTaskNum(t.taskNumber);
       setWCategory(t.category);
@@ -416,6 +449,7 @@ export const AdminCMS: React.FC = () => {
     setVidDuration('15:00');
     setVidInstructor('Cô Hòa IELTS');
     setVidUrl('');
+    setVidFileInputKey((key) => key + 1);
     setVidDesc('');
     setVidTakeaways('');
   };
@@ -477,7 +511,7 @@ export const AdminCMS: React.FC = () => {
       id: rEditingExam?.id || `read-custom-${Date.now()}`,
       title: rTitle.trim(),
       format: rEditingExam?.format || rFormat,
-      source: rEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      source: rSource.trim() || 'Đề trung tâm Cô Hòa',
       passageLabel: rEditingExam
         ? rEditingExam.format === 'full'
           ? rEditingExam.passageLabel
@@ -562,7 +596,7 @@ export const AdminCMS: React.FC = () => {
       id: lEditingExam?.id || `list-custom-${Date.now()}`,
       title: lTitle.trim(),
       format: lEditingExam?.format || 'single',
-      source: lEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      source: lSource.trim() || 'Đề trung tâm Cô Hòa',
       partLabel: lEditingExam?.format === 'full' ? lEditingExam.partLabel : lPartLabel,
       questionTypes: Array.from(new Set(lGroups.map((g) => g.type as ListeningQuestionType))),
       defaultMinutes: lEditingExam?.defaultMinutes || 10,
@@ -613,7 +647,7 @@ export const AdminCMS: React.FC = () => {
       id: wEditingExam?.id || `write-custom-${Date.now()}`,
       title: wTitle.trim(),
       format: wEditingExam?.format || 'single',
-      source: wEditingExam?.source || 'Đề trung tâm Cô Hòa',
+      source: wSource.trim() || 'Đề trung tâm Cô Hòa',
       taskLabel: wEditingExam?.format === 'full' ? wEditingExam.taskLabel : `Task ${wTaskNum}`,
       taskType: wEditingExam?.format === 'full' ? undefined : wTaskNum === 1 ? 'Task 1' : 'Task 2',
       category: wCategory,
@@ -670,7 +704,7 @@ export const AdminCMS: React.FC = () => {
       id: `read-full-custom-${Date.now()}`,
       title: rFullTitle.trim(),
       format: 'full',
-      source: 'Đề trung tâm Cô Hòa',
+      source: rFullSource.trim() || 'Đề trung tâm Cô Hòa',
       passageLabel: `Full ${combinedParts.length} Passages`,
       questionTypes: allTypes,
       defaultMinutes: 60,
@@ -681,6 +715,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('reading', fullExam);
     setRFullTitle('');
+    setRFullSource('Đề trung tâm Cô Hòa');
     setRFullP1('');
     setRFullP2('');
     setRFullP3('');
@@ -724,7 +759,7 @@ export const AdminCMS: React.FC = () => {
       id: `list-full-custom-${Date.now()}`,
       title: lFullTitle.trim(),
       format: 'full',
-      source: 'Đề trung tâm Cô Hòa',
+      source: lFullSource.trim() || 'Đề trung tâm Cô Hòa',
       partLabel: `Full ${combinedParts.length} Parts`,
       questionTypes: allTypes,
       defaultMinutes: 32,
@@ -734,6 +769,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('listening', fullExam);
     setLFullTitle('');
+    setLFullSource('Đề trung tâm Cô Hòa');
     setLFullParts(['', '', '', '']);
     notify('Đã tạo Full đề Listening thành công!');
   };
@@ -750,7 +786,7 @@ export const AdminCMS: React.FC = () => {
       id: `write-full-custom-${Date.now()}`,
       title: wFullTitle.trim(),
       format: 'full',
-      source: 'Đề trung tâm Cô Hòa',
+      source: wFullSource.trim() || 'Đề trung tâm Cô Hòa',
       taskLabel: 'Full Writing (T1 + T2)',
       category: t1Exam.tasks[0].category,
       defaultMinutes: 60,
@@ -763,6 +799,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('writing', fullExam);
     setWFullTitle('');
+    setWFullSource('Đề trung tâm Cô Hòa');
     setWFullT1('');
     setWFullT2('');
     notify('Đã tạo Full đề Writing (Task 1 + Task 2) thành công!');
@@ -1135,6 +1172,7 @@ export const AdminCMS: React.FC = () => {
                       reader.onload = () => {
                         const parsed = parseReadingImportText(String(reader.result));
                         if (parsed.title) setRTitle(parsed.title);
+                        if (parsed.source) setRSource(parsed.source);
                         if (parsed.passageLabel) setRPassage(parsed.passageLabel);
                         if (parsed.paragraphsText) setRParagraphs(parsed.paragraphsText);
                         if (parsed.groups.length > 0) setRGroups(parsed.groups);
@@ -1174,6 +1212,12 @@ export const AdminCMS: React.FC = () => {
             </div>
 
             <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Nguồn đề</label>
+              <input value={rSource} onChange={(e) => setRSource(e.target.value)} placeholder="VD: Cambridge 19 Test 1, IELTS 17, Đề trung tâm Cô Hòa" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <p className="mt-1 text-[11px] text-slate-500">Đề được gom theo nguồn này. Dùng cùng cách viết cho mọi bài thuộc cùng một bộ đề. Có thể nhập nguồn mới.</p>
+            </div>
+
+            <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
                 Nội dung bài đọc (mỗi đoạn xuống 1 dòng)
               </label>
@@ -1204,6 +1248,7 @@ export const AdminCMS: React.FC = () => {
               <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Reading (60 phút)</h3>
               <p className="text-[11px] text-slate-600">Chọn 2–3 bài lẻ có sẵn để ghép thành Full Test chuẩn CBT (tự đánh lại số câu liên tục).</p>
               <input value={rFullTitle} onChange={(e) => setRFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Test 02] Cam 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              <input value={rFullSource} onChange={(e) => setRFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
               {[
                 { label: 'Passage 1', val: rFullP1, set: setRFullP1 },
                 { label: 'Passage 2', val: rFullP2, set: setRFullP2 },
@@ -1277,6 +1322,7 @@ export const AdminCMS: React.FC = () => {
                       reader.onload = () => {
                         const parsed = parseListeningImportText(String(reader.result));
                         if (parsed.title) setLTitle(parsed.title);
+                        if (parsed.source) setLSource(parsed.source);
                         if (parsed.partLabel) setLPartLabel(parsed.partLabel);
                         if (parsed.transcriptText) setLTranscriptText(parsed.transcriptText);
                         if (parsed.groups.length > 0) setLGroups(parsed.groups);
@@ -1314,6 +1360,12 @@ export const AdminCMS: React.FC = () => {
                   <option>Part 4</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Nguồn đề</label>
+              <input value={lSource} onChange={(e) => setLSource(e.target.value)} placeholder="VD: Cambridge 19 Test 1, IELTS 17, Đề trung tâm Cô Hòa" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <p className="mt-1 text-[11px] text-slate-500">Nhập tên bộ sách/kỳ thi hoặc nguồn tự biên soạn. Các bài có cùng tên nguồn sẽ nằm chung bộ lọc.</p>
             </div>
 
             {/* MP3 Upload */}
@@ -1364,6 +1416,7 @@ export const AdminCMS: React.FC = () => {
               <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Listening (32 phút)</h3>
               <p className="text-[11px] text-slate-600">Chọn 2–4 bài lẻ Listening có sẵn để ghép thành Full Test chuẩn CBT.</p>
               <input value={lFullTitle} onChange={(e) => setLFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Listening 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              <input value={lFullSource} onChange={(e) => setLFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
               {[0, 1, 2, 3].map((idx) => (
                 <select
                   key={idx}
@@ -1443,6 +1496,12 @@ export const AdminCMS: React.FC = () => {
               </select>
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Nguồn đề</label>
+              <input value={wSource} onChange={(e) => setWSource(e.target.value)} placeholder="VD: Cambridge 19 Test 1, IELTS 17, Đề trung tâm Cô Hòa" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+              <p className="mt-1 text-[11px] text-slate-500">Trường này dùng để gom đề Writing theo nguồn. Hãy nhập cùng một tên nguồn cho các đề cùng bộ.</p>
+            </div>
+
             <textarea
               rows={3}
               value={wPromptBody}
@@ -1508,6 +1567,7 @@ export const AdminCMS: React.FC = () => {
               <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Writing (60 phút)</h3>
               <p className="text-[11px] text-slate-600">Chọn 1 đề Task 1 + 1 đề Task 2 có sẵn để ghép thành Full Writing Test.</p>
               <input value={wFullTitle} onChange={(e) => setWFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Writing 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
+              <input value={wFullSource} onChange={(e) => setWFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
               <select value={wFullT1} onChange={(e) => setWFullT1(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" required>
                 <option value="">-- Chọn đề Task 1 --</option>
                 {writingExams.filter((x) => x.format === 'single' && x.taskType === 'Task 1').map((ex) => (
@@ -2352,6 +2412,24 @@ export const AdminCMS: React.FC = () => {
               placeholder="Dán link YouTube (https://www.youtube.com/watch?v=...) hoặc link MP4"
               className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs"
             />
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-800">
+                <FileUp className="h-4 w-4" />
+                {uploading ? 'Đang tải video lên...' : 'Chọn và tải video MP4'}
+                <input
+                  key={vidFileInputKey}
+                  type="file"
+                  accept="video/mp4,.mp4"
+                  className="sr-only"
+                  disabled={uploading}
+                  onChange={(e) => handleVideoUpload(e.target.files?.[0])}
+                />
+              </label>
+              <p className="mt-2 text-[11px] text-slate-500">
+                File tối đa 500 MB. Tải xong, link video sẽ tự điền vào ô phía trên.
+              </p>
+              {vidUrl && <p className="mt-1 truncate text-[11px] text-emerald-700">Đã có video/link: {vidUrl}</p>}
+            </div>
             <textarea rows={2} value={vidDesc} onChange={(e) => setVidDesc(e.target.value)} placeholder="Mô tả nội dung bài giảng..." className="w-full rounded-xl border border-slate-200 p-3 text-xs" />
             <textarea rows={2} value={vidTakeaways} onChange={(e) => setVidTakeaways(e.target.value)} placeholder="Điểm trọng tâm (mỗi ý 1 dòng)..." className="w-full rounded-xl border border-slate-200 p-3 text-xs" />
             <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple">

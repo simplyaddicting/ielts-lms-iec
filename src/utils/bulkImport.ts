@@ -24,6 +24,7 @@ export function downloadTextFile(filename: string, content: string, isCsv = fals
 
 export const READING_TEMPLATE = `TITLE: Urban Vertical Farming and Future Food Security
 PASSAGE: Passage 1
+SOURCE: Cambridge 19 Test 1
 
 [PASSAGE]
 As global urban populations expand rapidly, traditional horizontal agriculture faces mounting pressure from soil degradation and unpredictable weather. Vertical farming has emerged as a promising supplement.
@@ -57,6 +58,7 @@ Q: Leftover moisture is captured, filtered, and ________. | A: recirculated | E:
 
 export const LISTENING_TEMPLATE = `TITLE: Part 1: Hotel Booking Enquiry
 PART: Part 1
+SOURCE: Cambridge 19 Test 1
 
 [TRANSCRIPT]
 Receptionist: Good morning, Riverside Hotel. How may I assist you?
@@ -213,11 +215,13 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
 export function parseReadingImportText(raw: string): {
   title: string;
   passageLabel: string;
+  source: string;
   paragraphsText: string;
   groups: BuiltQuestionGroup[];
 } {
   const titleMatch = raw.match(/^TITLE:\s*(.+)$/im);
   const passageMatch = raw.match(/^PASSAGE:\s*(.+)$/im);
+  const sourceMatch = raw.match(/^SOURCE:\s*(.+)$/im);
 
   const passageSectionMatch = raw.match(/\[PASSAGE\]([\s\S]*?)(?=\[GROUP\]|$)/i);
   const paragraphsText = passageSectionMatch ? passageSectionMatch[1].trim() : '';
@@ -228,6 +232,7 @@ export function parseReadingImportText(raw: string): {
   return {
     title: titleMatch ? titleMatch[1].trim() : '',
     passageLabel: passageMatch ? passageMatch[1].trim() : 'Passage 1',
+    source: sourceMatch ? sourceMatch[1].trim() : '',
     paragraphsText,
     groups
   };
@@ -236,11 +241,13 @@ export function parseReadingImportText(raw: string): {
 export function parseListeningImportText(raw: string): {
   title: string;
   partLabel: string;
+  source: string;
   transcriptText: string;
   groups: BuiltQuestionGroup[];
 } {
   const titleMatch = raw.match(/^TITLE:\s*(.+)$/im);
   const partMatch = raw.match(/^PART:\s*(.+)$/im);
+  const sourceMatch = raw.match(/^SOURCE:\s*(.+)$/im);
 
   const transcriptMatch = raw.match(/\[TRANSCRIPT\]([\s\S]*?)(?=\[GROUP\]|$)/i);
   const transcriptText = transcriptMatch ? transcriptMatch[1].trim() : '';
@@ -251,6 +258,7 @@ export function parseListeningImportText(raw: string): {
   return {
     title: titleMatch ? titleMatch[1].trim() : '',
     partLabel: partMatch ? partMatch[1].trim() : 'Part 1',
+    source: sourceMatch ? sourceMatch[1].trim() : '',
     transcriptText,
     groups
   };

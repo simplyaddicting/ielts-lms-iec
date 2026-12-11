@@ -201,7 +201,14 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
               if (activeVideo.embedUrl) {
                 return (
                   <div className="relative bg-black shrink-0">
-                    <video src={activeVideo.embedUrl} controls className="w-full max-h-80" />
+                    <video
+                      src={activeVideo.embedUrl}
+                      controls
+                      controlsList="nodownload"
+                      disablePictureInPicture
+                      onContextMenu={(event) => event.preventDefault()}
+                      className="w-full max-h-80"
+                    />
                     <button
                       onClick={() => setActiveVideo(null)}
                       className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/80 flex items-center justify-center text-white"

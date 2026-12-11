@@ -115,5 +115,26 @@ create policy "Admins upload lms-media"
     )
   );
 
+-- 5. Bucket riêng cho video hướng dẫn MP4 (tách khỏi audio/ảnh)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('lms-videos', 'lms-videos', true, 524288000, array['video/mp4'])
+on conflict (id) do update
+set file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy "Public read lms-videos"
+  on storage.objects for select
+  using (bucket_id = 'lms-videos');
+
+create policy "Admins upload lms-videos"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'lms-videos'
+    and exists (
+      select 1 from public.profiles
+      where profiles.id = auth.uid() and profiles.role = 'admin'
+    )
+  );
+
 -- GỢI Ý: Sau khi đăng ký tài khoản giáo viên trên web, chạy lệnh sau để nâng quyền lên Admin:
 -- update public.profiles set role = 'admin' where email = 'admin@ieltscohoa.vn';
