@@ -62,43 +62,45 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-brand-950 flex items-center gap-2.5">
-            <PlaySquare className="w-6 h-6 text-brand-600" />
+          <h1 className="text-[24px] leading-[1.2] font-medium text-[#1F1B16] flex items-center gap-2.5">
+            <PlaySquare className="w-5 h-5 text-[#5B21B6]" strokeWidth={1.5} />
             Video hướng dẫn làm bài
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Kho bài giảng chiến thuật do trung tâm IELTS Cô Hòa biên soạn, chia theo từng kỹ năng.
+          <p className="text-[14px] text-[#5E554A] mt-1">
+            Kho bài giảng chiến thuật do trung tâm IELTS Cô Hòa biên soạn theo từng kỹ năng
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-brand-100 text-xs font-bold text-brand-800 shadow-soft self-start">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.08] text-[12px] font-mono tabular-nums text-[#5E554A] self-start">
+          <CheckCircle2 className="w-4 h-4 text-[#16A34A]" strokeWidth={1.5} />
           Đã xem {watchedVideoIds.length}/{videoLessons.length} bài giảng
         </div>
       </div>
 
-      {/* Collapsible Sections by Category (matching sketch #7) */}
-      <div className="space-y-5">
+      {/* Collapsible Sections by Category */}
+      <div className="space-y-4">
         {CATEGORIES.map((cat) => {
           const items = videoLessons.filter((v) => v.category === cat.key);
           const isClosed = collapsed[cat.key];
           return (
-            <div key={cat.key} className="rounded-2xl bg-white border border-brand-100 shadow-card overflow-hidden">
+            <div key={cat.key} className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card overflow-hidden">
               <button
                 onClick={() => setCollapsed((p) => ({ ...p, [cat.key]: !p[cat.key] }))}
-                className="w-full px-6 py-4 flex items-center justify-between hover:bg-brand-50/40 transition-colors text-left"
+                className="w-full px-6 py-4 flex items-center justify-between hover:bg-[#EFE9DF]/40 transition-colors duration-150 text-left"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
-                    {isClosed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  <div className="w-8 h-8 rounded-lg bg-[#EFE9DF] text-[#5E554A] flex items-center justify-center">
+                    {isClosed
+                      ? <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                      : <ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
                   </div>
                   <div>
-                    <div className="font-extrabold text-brand-950 text-base flex items-center gap-2">
+                    <div className="font-medium text-[#1F1B16] text-[15px] flex items-center gap-2">
                       {cat.label}
-                      <span className="text-xs font-semibold text-slate-600">({items.length} video)</span>
+                      <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">({items.length} video)</span>
                     </div>
-                    <div className="text-xs text-slate-500">{cat.desc}</div>
+                    <div className="text-[13px] text-[#5E554A]">{cat.desc}</div>
                   </div>
                 </div>
               </button>
@@ -106,48 +108,49 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
               {!isClosed && (
                 <div className="px-6 pb-6 pt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {items.length === 0 && (
-                    <div className="col-span-full rounded-xl bg-slate-50 border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
+                    <div className="col-span-full rounded-xl bg-[#F7F4EE] border border-dashed border-[#1F1B16]/[0.12] p-5 text-center text-[13px] text-[#7B7266]">
                       Chưa có video hướng dẫn trong mục {cat.label}. Giáo viên có thể đăng video mới tại Quản trị CMS.
                     </div>
                   )}
                   {items.map((vid) => {
                     const watched = watchedVideoIds.includes(vid.id);
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={vid.id}
                         onClick={() => openLesson(vid)}
-                        className="cursor-pointer group rounded-2xl border border-brand-100 hover:border-accent-300 overflow-hidden bg-[#FCFBFF] hover:shadow-glow-purple transition-all flex flex-col"
+                        className="text-left group rounded-xl border border-[#1F1B16]/[0.08] overflow-hidden bg-[#F7F4EE]/60 hover:bg-[#EFE9DF]/50 transition-colors duration-150 flex flex-col"
                       >
                         {/* Thumbnail */}
-                        <div className="h-36 bg-[#1F3A5F] p-4 relative flex items-center justify-center">
-                          <div className="w-12 h-12 rounded-full bg-white/25 backdrop-blur-sm border border-white/40 flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-accent-500 transition-all shadow-lg">
-                            <Play className="w-5 h-5 ml-0.5 fill-current" />
+                        <div className="h-32 bg-[#EFE9DF] p-3 relative flex items-center justify-center border-b border-[#1F1B16]/[0.06]">
+                          <div className="w-10 h-10 rounded-full bg-[#FDFBF7] border border-[#1F1B16]/[0.12] flex items-center justify-center text-[#5B21B6] group-hover:bg-[#5B21B6] group-hover:text-white transition-colors duration-150">
+                            <Play className="w-4 h-4 ml-0.5 fill-current" strokeWidth={1.5} />
                           </div>
-                          <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/50 text-white text-[11px] font-bold inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> {vid.duration}
+                          <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-[#1F1B16]/80 text-white text-[11px] font-mono tabular-nums inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" strokeWidth={1.5} /> {vid.duration}
                           </span>
                           {watched ? (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" /> Đã xem
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#16A34A] text-white text-[11px] font-medium inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} /> Đã xem
                             </span>
                           ) : (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-accent-700 text-white text-[11px] font-bold">
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#FDFBF7] border border-[#1F1B16]/[0.1] text-[#5E554A] text-[11px] font-medium">
                               Chưa xem
                             </span>
                           )}
                         </div>
-                        <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div className="p-4 flex-1 flex flex-col justify-between w-full">
                           <div>
-                            <h2 className="font-bold text-sm text-brand-950 group-hover:text-brand-700 leading-snug mb-1.5">
+                            <h2 className="font-medium text-[14px] text-[#1F1B16] leading-snug mb-1.5">
                               {vid.title}
                             </h2>
-                            <p className="text-xs text-slate-500 line-clamp-2">{vid.description}</p>
+                            <p className="text-[12px] text-[#5E554A] line-clamp-2">{vid.description}</p>
                           </div>
-                          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[11px] font-semibold text-brand-700">
+                          <div className="mt-3 pt-2.5 border-t border-[#1F1B16]/[0.06] text-[12px] text-[#7B7266]">
                             Giảng viên: {vid.instructor}
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -160,8 +163,8 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
       {/* Video Player Modal */}
       {activeVideo &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/70 backdrop-blur-sm">
-            <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-brand-100 max-h-[90vh] flex flex-col">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#1F1B16]/50 backdrop-blur-[2px]">
+            <div className="bg-[#FDFBF7] rounded-2xl max-w-3xl w-full overflow-hidden shadow-floating border border-[#1F1B16]/[0.08] max-h-[90vh] flex flex-col">
             {/* Player Viewport */}
             {(() => {
               const ytEmbed = toYoutubeEmbed(activeVideo.embedUrl);
@@ -177,9 +180,9 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                     />
                     <button
                       onClick={() => setActiveVideo(null)}
-                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white"
+                      className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/80 flex items-center justify-center text-white"
                     >
-                      <X className="w-5 h-5" />
+                      <X className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 );
@@ -190,35 +193,35 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                     <video src={activeVideo.embedUrl} controls className="w-full max-h-80" />
                     <button
                       onClick={() => setActiveVideo(null)}
-                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white"
+                      className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/80 flex items-center justify-center text-white"
                     >
-                      <X className="w-5 h-5" />
+                      <X className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 );
               }
               return (
-                <div className="relative h-56 sm:h-72 bg-[#1F3A5F] flex flex-col items-center justify-center text-white p-6 shrink-0">
+                <div className="relative h-56 sm:h-72 bg-[#1F1B16] flex flex-col items-center justify-center text-white p-6 shrink-0">
                   <button
                     onClick={() => setActiveVideo(null)}
-                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white"
+                    className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors duration-150"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                   <button
                     onClick={() => setIsSimPlaying(!isSimPlaying)}
-                    className="w-16 h-16 rounded-full bg-accent-500 hover:bg-accent-600 flex items-center justify-center shadow-glow-orange transition-transform active:scale-95 mb-3"
+                    className="w-14 h-14 rounded-full bg-[#5B21B6] hover:bg-[#4C1D95] flex items-center justify-center transition-colors duration-150 mb-3"
                   >
-                    <Play className={`w-7 h-7 fill-current ${isSimPlaying ? 'animate-pulse' : 'ml-1'}`} />
+                    <Play className="w-6 h-6 fill-current ml-0.5" strokeWidth={1.5} />
                   </button>
-                  <div className="text-sm font-bold text-center max-w-lg">{activeVideo.title}</div>
-                  <div className="text-xs text-white/80 mt-1">
+                  <div className="text-[14px] font-medium text-center max-w-lg">{activeVideo.title}</div>
+                  <div className="text-[12px] text-white/70 mt-1">
                     {isSimPlaying ? 'Đang phát bài giảng minh họa (Có thể dán link YouTube trong Admin CMS)' : 'Đã tạm dừng'}
                   </div>
-                  <div className="absolute bottom-4 inset-x-6 flex items-center gap-3 text-[11px] font-bold">
+                  <div className="absolute bottom-4 inset-x-6 flex items-center gap-3 text-[11px] font-mono tabular-nums">
                     <span>01:24</span>
-                    <div className="flex-1 h-1.5 rounded-full bg-white/25 overflow-hidden">
-                      <div className="w-1/3 h-full bg-accent-400 rounded-full" />
+                    <div className="flex-1 h-1 rounded-full bg-white/20 overflow-hidden">
+                      <div className="w-1/3 h-full bg-[#A78BFA] rounded-full" />
                     </div>
                     <span>{activeVideo.duration}</span>
                   </div>
@@ -230,34 +233,34 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
             <div className="p-6 overflow-y-auto space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">
+                  <span className="text-[12px] font-mono text-[#5B21B6]">
                     {activeVideo.category}
                   </span>
-                  <span className="ml-2 text-xs text-slate-500 font-medium">
-                    Giảng viên: {activeVideo.instructor}
+                  <span className="ml-2 text-[12px] text-[#7B7266]">
+                    · Giảng viên: {activeVideo.instructor}
                   </span>
                 </div>
                 <button
                   onClick={() => toggleWatchedVideo(activeVideo.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium border transition-colors duration-150 ${
                     watchedVideoIds.includes(activeVideo.id)
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
+                      ? 'bg-[#16A34A]/[0.08] border-[#16A34A]/25 text-[#16A34A]'
+                      : 'bg-[#F7F4EE] border-[#1F1B16]/[0.1] text-[#5E554A] hover:text-[#1F1B16]'
                   }`}
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {watchedVideoIds.includes(activeVideo.id) ? 'Đã đánh dấu hoàn thành' : 'Đánh dấu đã xem'}
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                  {watchedVideoIds.includes(activeVideo.id) ? 'Đã hoàn thành' : 'Đánh dấu đã xem'}
                 </button>
               </div>
 
-              <p className="text-sm text-slate-600 leading-relaxed">{activeVideo.description}</p>
+              <p className="text-[14px] text-[#5E554A] leading-relaxed">{activeVideo.description}</p>
 
-              <div className="rounded-2xl bg-brand-50/70 border border-brand-100 p-4 space-y-2">
-                <div className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
-                  <BookOpenCheck className="w-4 h-4 text-accent-500" />
+              <div className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-4 space-y-2">
+                <div className="text-[13px] font-medium text-[#1F1B16] flex items-center gap-1.5">
+                  <BookOpenCheck className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
                   Nội dung trọng tâm trong video
                 </div>
-                <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                <ul className="space-y-1.5 text-[13px] text-[#5E554A] list-disc pl-4">
                   {activeVideo.keyTakeaways.map((pt, i) => (
                     <li key={i}>{pt}</li>
                   ))}

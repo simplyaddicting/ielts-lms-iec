@@ -6,7 +6,6 @@ import {
   PenTool,
   Mic,
   Layers,
-  Sparkles,
   Repeat2,
   Mic2,
   PlaySquare,
@@ -16,7 +15,8 @@ import {
   X,
   ShieldCheck,
   LogIn,
-  LogOut
+  LogOut,
+  BookmarkCheck
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
@@ -52,67 +52,75 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isSkillActive = ['reading', 'listening', 'writing', 'speaking'].includes(activeSection);
   const isReviewActive = ['review', 'vocabulary', 'paraphrase', 'dictation'].includes(activeSection);
 
+  const navRowBase =
+    'w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-[14px] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]';
+
   const content = (
-    <div className="flex flex-col h-full bg-white border-r border-brand-100/80 w-64 select-none">
+    <div className="flex flex-col h-full bg-[#FDFBF7] border-r border-[#1F1B16]/[0.08] w-64 select-none">
       {/* Brand Header */}
-      <div className="px-5 py-5 border-b border-brand-100/70 flex items-center justify-between">
+      <div className="px-4 py-4 border-b border-[#1F1B16]/[0.08] flex items-center justify-between">
         <button
           onClick={() => handleNav('dashboard')}
-          className="group flex min-w-0 flex-1 items-center justify-center"
+          className="flex min-w-0 flex-1 items-center justify-center focus:outline-none"
         >
-          <BrandIdentity className="h-14 w-full max-w-[220px] transition-transform group-hover:scale-[1.02]" />
+          <BrandIdentity className="h-12 w-full max-w-[208px]" />
         </button>
         <button
           onClick={onCloseMobile}
-          className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+          className="lg:hidden p-1.5 rounded-lg text-[#5E554A] hover:bg-[#EFE9DF] hover:text-[#1F1B16] transition-colors duration-150"
           aria-label="Đóng menu"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {/* Trang chủ */}
         <button
           onClick={() => handleNav('dashboard')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          className={`${navRowBase} ${
             activeSection === 'dashboard'
-              ? 'bg-brand-700 text-white shadow-glow-purple'
-              : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
+              ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+              : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
           }`}
         >
-          <Home className="w-[18px] h-[18px]" />
+          <Home
+            className={`w-4 h-4 shrink-0 ${
+              activeSection === 'dashboard' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
+            }`}
+            strokeWidth={1.5}
+          />
           <span>Trang chủ</span>
         </button>
 
         {/* Kĩ năng */}
-        <div className="pt-1">
+        <div className="pt-4">
           <button
             onClick={() => setSkillsOpen(!skillsOpen)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+            className={`w-full h-9 flex items-center justify-between px-3 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
               isSkillActive
-                ? 'bg-brand-50 text-brand-800'
-                : 'text-slate-600 hover:bg-brand-50/70 hover:text-brand-800'
+                ? 'text-[#1F1B16]'
+                : 'text-[#7B7266] hover:text-[#1F1B16] hover:bg-[#EFE9DF]/50'
             }`}
           >
-            <span className="flex items-center gap-3">
-              <Layers className="w-[18px] h-[18px] text-brand-600" />
+            <span className="flex items-center gap-2.5">
+              <Layers className="w-4 h-4 shrink-0 text-[#7B7266]" strokeWidth={1.5} />
               <span>Kĩ năng</span>
             </span>
             {skillsOpen ? (
-              <ChevronDown className="w-4 h-4 text-slate-600" />
+              <ChevronDown className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
             ) : (
-              <ChevronRight className="w-4 h-4 text-slate-600" />
+              <ChevronRight className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
             )}
           </button>
 
           <div
-            className={`grid transition-all duration-300 ease-out ${
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               skillsOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
             }`}
           >
-            <div className="overflow-hidden ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
+            <div className="overflow-hidden ml-3 pl-3 border-l border-[#1F1B16]/[0.08] space-y-1">
               {[
                 { id: 'reading' as NavSection, label: 'Reading', icon: BookOpen },
                 { id: 'listening' as NavSection, label: 'Listening', icon: Headphones },
@@ -125,13 +133,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
+                    className={`${navRowBase} ${
                       active
-                        ? 'bg-accent-700 text-white shadow-glow-orange font-semibold translate-x-1'
-                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
+                        ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                        : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#5B21B6]' : 'text-[#7B7266]'}`}
+                      strokeWidth={1.5}
+                    />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -141,32 +152,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Ôn tập */}
-        <div className="pt-1">
+        <div className="pt-4">
           <button
             onClick={() => setReviewOpen(!reviewOpen)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+            className={`w-full h-9 flex items-center justify-between px-3 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
               isReviewActive
-                ? 'bg-brand-50 text-brand-800'
-                : 'text-slate-600 hover:bg-brand-50/70 hover:text-brand-800'
+                ? 'text-[#1F1B16]'
+                : 'text-[#7B7266] hover:text-[#1F1B16] hover:bg-[#EFE9DF]/50'
             }`}
           >
-            <span className="flex items-center gap-3">
-              <Sparkles className="w-[18px] h-[18px] text-accent-500" />
+            <span className="flex items-center gap-2.5">
+              <BookmarkCheck className="w-4 h-4 shrink-0 text-[#7B7266]" strokeWidth={1.5} />
               <span>Ôn tập</span>
             </span>
             {reviewOpen ? (
-              <ChevronDown className="w-4 h-4 text-slate-600" />
+              <ChevronDown className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
             ) : (
-              <ChevronRight className="w-4 h-4 text-slate-600" />
+              <ChevronRight className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
             )}
           </button>
 
           <div
-            className={`grid transition-all duration-300 ease-out ${
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               reviewOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
             }`}
           >
-            <div className="overflow-hidden ml-4 pl-3 border-l-2 border-brand-100 space-y-1">
+            <div className="overflow-hidden ml-3 pl-3 border-l border-[#1F1B16]/[0.08] space-y-1">
               {[
                 { id: 'vocabulary' as NavSection, label: 'Từ vựng', icon: BookOpen },
                 { id: 'paraphrase' as NavSection, label: 'Paraphrase', icon: Repeat2 },
@@ -178,13 +189,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
+                    className={`${navRowBase} ${
                       active
-                        ? 'bg-accent-700 text-white shadow-glow-orange font-semibold translate-x-1'
-                        : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
+                        ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                        : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#5B21B6]' : 'text-[#7B7266]'}`}
+                      strokeWidth={1.5}
+                    />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -194,32 +208,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Video hướng dẫn */}
-        <div className="pt-1">
+        <div className="pt-4">
           <button
             onClick={() => handleNav('videos')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+            className={`${navRowBase} ${
               activeSection === 'videos'
-                ? 'bg-brand-700 text-white shadow-glow-purple'
-                : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
+                ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
             }`}
           >
-            <PlaySquare className="w-[18px] h-[18px]" />
+            <PlaySquare
+              className={`w-4 h-4 shrink-0 ${
+                activeSection === 'videos' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
+              }`}
+              strokeWidth={1.5}
+            />
             <span>Video hướng dẫn</span>
           </button>
         </div>
 
-        {/* Admin CMS (chỉ hiện khi đăng nhập quyền Admin / Giáo viên) */}
+        {/* Admin CMS */}
         {user?.role === 'admin' && (
-          <div className="pt-2 mt-2 border-t border-brand-100">
+          <div className="pt-4 mt-4 border-t border-[#1F1B16]/[0.08]">
             <button
               onClick={() => handleNav('admin')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              className={`${navRowBase} ${
                 activeSection === 'admin'
-                  ? 'bg-accent-700 text-white shadow-glow-orange'
-                  : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
+                  ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                  : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
               }`}
             >
-              <ShieldCheck className="w-[18px] h-[18px]" />
+              <ShieldCheck
+                className={`w-4 h-4 shrink-0 ${
+                  activeSection === 'admin' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
+                }`}
+                strokeWidth={1.5}
+              />
               <span>Quản trị CMS</span>
             </button>
           </div>
@@ -227,43 +251,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Account & Goal Panel */}
-      <div className="p-3.5 border-t border-brand-100/80 space-y-2.5">
+      <div className="p-4 border-t border-[#1F1B16]/[0.08] space-y-2">
         {/* Mini Goal Strip */}
-        <div className="rounded-xl bg-brand-800 px-3.5 py-2.5 text-white flex items-center justify-between">
+        <div className="rounded-xl bg-[#EFE9DF]/65 border border-[#1F1B16]/[0.08] px-3 py-2.5 flex items-center justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-brand-200 font-semibold">
-              Mục tiêu
-            </div>
-            <div className="text-base font-extrabold leading-tight">
+            <div className="text-[12px] text-[#7B7266]">Mục tiêu</div>
+            <div className="text-[15px] font-medium text-[#1F1B16] font-mono tabular-nums leading-tight mt-0.5">
               Band {goals.overall.toFixed(1)}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold bg-accent-700 px-2.5 py-1 rounded-full">
-            <Flame className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-mono tabular-nums text-[#5E554A]">
+            <Flame className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
             {streakDays} ngày
           </span>
         </div>
 
         {/* Account Box */}
         {user ? (
-          <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3 flex items-center justify-between gap-2">
+          <div className="rounded-xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] p-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-brand-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#EFE9DF] text-[#1F1B16] font-medium text-xs flex items-center justify-center shrink-0 border border-[#1F1B16]/[0.08]">
                 {user.fullName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-brand-950 truncate">{user.fullName}</div>
-                <div className="text-[11px] font-semibold text-brand-600">
-                  {user.role === 'admin' ? 'Giáo viên / Admin' : 'Học viên'}
+                <div className="text-[13px] font-medium text-[#1F1B16] truncate">{user.fullName}</div>
+                <div className="text-[12px] text-[#7B7266]">
+                  {user.role === 'admin' ? 'Giáo viên' : 'Học viên'}
                 </div>
               </div>
             </div>
             <button
               onClick={() => setLogoutConfirmOpen(true)}
               title="Đăng xuất"
-              className="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-rose-600 transition-colors"
+              className="p-1.5 rounded-lg text-[#7B7266] hover:bg-[#EFE9DF] hover:text-[#DC2626] transition-colors duration-150"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         ) : (
@@ -272,10 +294,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onCloseMobile();
               onOpenAuth();
             }}
-            className="w-full py-2.5 px-3.5 rounded-xl bg-white border-2 border-brand-200 hover:border-brand-500 hover:bg-brand-50 text-brand-800 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+            className="w-full h-9 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-medium text-[13px] flex items-center justify-center gap-2 transition-colors duration-150"
           >
-            <LogIn className="w-4 h-4 text-accent-500" />
-            Đăng nhập / Đăng ký
+            <LogIn className="w-4 h-4" strokeWidth={1.5} />
+            Đăng nhập
           </button>
         )}
       </div>
@@ -288,7 +310,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-brand-950/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#1F1B16]/40 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
           <div className="relative z-10 h-full">{content}</div>
@@ -297,25 +319,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Confirm Logout Popup */}
       {logoutConfirmOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-brand-100 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-              <LogOut className="w-6 h-6" />
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#1F1B16]/45 backdrop-blur-[2px]">
+          <div className="bg-[#FDFBF7] rounded-2xl max-w-sm w-full p-6 shadow-floating border border-[#1F1B16]/[0.08] text-center space-y-4">
+            <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 text-[#DC2626] flex items-center justify-center mx-auto">
+              <LogOut className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-brand-950">
+              <h3 className="text-base font-medium text-[#1F1B16]">
                 Bạn muốn đăng xuất tài khoản?
               </h3>
               {user && (
-                <p className="text-xs text-slate-500 mt-1">
-                  Đang đăng nhập với <strong>{user.email}</strong>
+                <p className="text-[13px] text-[#5E554A] mt-1">
+                  Đang đăng nhập với <span className="font-medium text-[#1F1B16]">{user.email}</span>
                 </p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 onClick={() => setLogoutConfirmOpen(false)}
-                className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                className="h-9 rounded-lg bg-[#EFE9DF] hover:bg-[#E5DDD0] text-[#1F1B16] text-[13px] font-medium transition-colors duration-150"
               >
                 Hủy
               </button>
@@ -325,7 +347,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onCloseMobile();
                   await signOut();
                 }}
-                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm"
+                className="h-9 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium transition-colors duration-150"
               >
                 Đăng xuất
               </button>

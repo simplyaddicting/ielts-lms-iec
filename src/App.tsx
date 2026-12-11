@@ -139,11 +139,14 @@ function AppShell() {
     }
 
     return (
-      <div className="min-h-screen bg-[#F8F7FC] p-6 flex items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-brand-100 bg-white p-6 text-center shadow-card">
-          <h2 className="text-lg font-extrabold text-brand-950">Không tìm thấy nội dung bài thi</h2>
-          <p className="mt-2 text-sm text-slate-500">Bài thi này không còn trong thư viện và lịch sử chưa có bản lưu đề.</p>
-          <button onClick={() => setActiveReviewRecord(null)} className="mt-5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white">
+      <div className="min-h-screen bg-[#F7F4EE] p-6 flex items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-[#1F1B16]/[0.08] bg-[#FDFBF7] p-6 text-center shadow-card">
+          <h2 className="text-lg font-medium text-[#1F1B16]">Không tìm thấy nội dung bài thi</h2>
+          <p className="mt-2 text-sm text-[#5E554A]">Bài thi này không còn trong thư viện và lịch sử chưa có bản lưu đề.</p>
+          <button
+            onClick={() => setActiveReviewRecord(null)}
+            className="mt-5 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] px-4 py-2 text-sm font-medium text-white transition-colors duration-150"
+          >
             Về trang trước
           </button>
         </div>
@@ -207,7 +210,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FC] flex">
+    <div className="min-h-screen bg-[#F7F4EE] flex">
       <Sidebar
         activeSection={activeSection}
         onSelect={handleNavigate}
@@ -221,9 +224,9 @@ function AppShell() {
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Mobile Top Header */}
-        <header className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-brand-100 px-4 h-14 flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 z-20 bg-[#FDFBF7]/95 backdrop-blur border-b border-[#1F1B16]/[0.08] px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <BrandIdentity className="h-11 w-[190px]" />
+            <BrandIdentity className="h-10 w-[180px]" />
           </div>
           <div className="flex items-center gap-2">
             {!user && (
@@ -232,23 +235,23 @@ function AppShell() {
                   setAuthPrompt('');
                   setAuthModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150"
               >
-                <LogIn className="w-3.5 h-3.5" /> Đăng nhập
+                <LogIn className="w-4 h-4" strokeWidth={1.5} /> Đăng nhập
               </button>
             )}
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-xl bg-brand-50 text-brand-700"
+              className="p-2 rounded-lg bg-[#EFE9DF] text-[#1F1B16] hover:bg-[#E5DDD0] transition-colors duration-150"
               aria-label="Mở menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
           </div>
         </header>
 
-        {/* Main Workspace with TikTok-style vertical slide animation */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1400px] w-full mx-auto overflow-x-hidden">
+        {/* Main Workspace */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-[1440px] w-full mx-auto overflow-x-hidden">
           <div
             key={activeSection}
             className={slideDir === 'up' ? 'animate-tiktok-up' : 'animate-tiktok-down'}

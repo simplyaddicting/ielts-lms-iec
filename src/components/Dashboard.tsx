@@ -151,34 +151,34 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Top Hero Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-950 tracking-tight">
-            {user ? `Chào mừng trở lại, ${user.fullName}` : 'Trang chủ luyện thi'}
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#1F1B16] tracking-[-0.01em]">
+            Tổng quan luyện thi
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Theo dõi mục tiêu Band điểm, tiến độ từng kỹ năng và bài giảng mới từ trung tâm.
+          <p className="text-[14px] text-[#5E554A] mt-1">
+            {user ? `${user.fullName} · ` : ''}Theo dõi mục tiêu Band điểm và tiến độ từng kỹ năng
           </p>
         </div>
         <button
           onClick={openModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-brand-200 text-brand-700 font-semibold text-sm hover:bg-brand-50 hover:border-brand-300 transition-all shadow-soft self-start sm:self-auto"
+          className="h-9 inline-flex items-center gap-2 px-4 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] text-[#1F1B16] font-medium text-[13px] hover:bg-[#EFE9DF] transition-colors duration-150 self-start sm:self-auto"
         >
-          <Edit3 className="w-4 h-4 text-accent-500" />
+          <Edit3 className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
           Thiết lập mục tiêu & ngày thi
         </button>
       </div>
 
-      {/* In-Progress Exam Banner (Bài thi đang làm dở) */}
+      {/* In-Progress Exam Banner */}
       {inProgressAttempts.length > 0 && (
-        <div className="rounded-2xl bg-gradient-to-r from-accent-50 via-amber-50 to-brand-50 border-2 border-accent-300/80 p-4 sm:p-5 shadow-soft space-y-3">
+        <div className="rounded-xl bg-[#FDFBF7] border border-[#1F1B16]/[0.12] p-5 space-y-3 shadow-card">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-brand-950">
-              <Clock className="w-5 h-5 text-accent-700" />
-              Bạn có {inProgressAttempts.length} bài thi đang làm dở
+            <div className="flex items-center gap-2 text-[14px] font-medium text-[#1F1B16]">
+              <Clock className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+              <span>Bài thi đang làm dở ({inProgressAttempts.length})</span>
             </div>
-            <span className="text-[11px] font-bold text-accent-700 bg-white px-2.5 py-0.5 rounded-full border border-accent-200">
+            <span className="text-[12px] font-mono text-[#7B7266]">
               Tự động lưu tiến độ
             </span>
           </div>
@@ -193,16 +193,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               return (
                 <div
                   key={att.id}
-                  className="rounded-xl bg-white border border-accent-200/80 p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-lg bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-3 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[12px] font-mono text-[#5B21B6] capitalize">
                         {att.skill}
                       </span>
-                      <span className="text-[11px] font-semibold text-accent-700">{timeStr}</span>
+                      <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                        {timeStr}
+                      </span>
                     </div>
-                    <div className="text-xs font-bold text-brand-950 truncate">{att.examTitle}</div>
+                    <div className="text-[13px] font-medium text-[#1F1B16] truncate">
+                      {att.examTitle}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -210,16 +214,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         requestExamFullscreen();
                         onResumeAttempt(att);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm"
+                      className="h-8 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150"
                     >
-                      Tiếp tục <ArrowRight className="w-3.5 h-3.5" />
+                      Tiếp tục <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                     <button
                       onClick={() => removeInProgressAttempt(att.id)}
                       title="Xóa bài làm dở"
-                      className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50"
+                      className="p-1.5 rounded-lg text-[#7B7266] hover:text-[#DC2626] hover:bg-[#EFE9DF] transition-colors duration-150"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
@@ -232,93 +236,84 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       {/* 3 Main Summary Cards (Goal, Exam Date, Streak) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Mục tiêu */}
-        <div
+        <button
+          type="button"
           onClick={openModal}
-          className="cursor-pointer group rounded-2xl bg-white p-5 border border-brand-100 shadow-card hover:shadow-glow-purple hover:border-brand-300 transition-all relative overflow-hidden"
+          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card hover:bg-[#EFE9DF]/40 transition-colors duration-150 flex flex-col justify-between"
         >
-          <div className="absolute right-0 top-0 w-24 h-24 bg-brand-100/50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between relative">
-            <div className="w-11 h-11 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
-              <Target className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
-              Nhấn để sửa
-            </span>
-          </div>
-          <div className="mt-4 relative">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <div className="flex items-center justify-between w-full">
+            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
+              <Target className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
               Mục tiêu Overall
+            </span>
+            <span className="text-[12px] text-[#7B7266]">Chỉnh sửa</span>
+          </div>
+          <div className="mt-4">
+            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
+              {goals.overall.toFixed(1)}
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-extrabold text-brand-950">
-                {goals.overall.toFixed(1)}
-              </span>
-              <span className="text-xs font-medium text-slate-500">
-                R {goals.reading.toFixed(1)} · L {goals.listening.toFixed(1)} · W {goals.writing.toFixed(1)} · S {(goals.speaking ?? 7.0).toFixed(1)}
-              </span>
+            <div className="text-[12px] font-mono tabular-nums text-[#7B7266] mt-2">
+              R {goals.reading.toFixed(1)} · L {goals.listening.toFixed(1)} · W {goals.writing.toFixed(1)} · S {(goals.speaking ?? 7.0).toFixed(1)}
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Ngày thi */}
-        <div
+        <button
+          type="button"
           onClick={openModal}
-          className="cursor-pointer group rounded-2xl bg-white p-5 border border-brand-100 shadow-card hover:shadow-glow-orange hover:border-accent-300 transition-all relative overflow-hidden"
+          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card hover:bg-[#EFE9DF]/40 transition-colors duration-150 flex flex-col justify-between"
         >
-          <div className="absolute right-0 top-0 w-24 h-24 bg-accent-100/60 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between relative">
-            <div className="w-11 h-11 rounded-xl bg-accent-100 text-accent-700 flex items-center justify-center">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-bold text-accent-700 bg-accent-50 px-2.5 py-1 rounded-full">
+          <div className="flex items-center justify-between w-full">
+            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
+              Ngày thi dự kiến
+            </span>
+            <span className="text-[12px] font-mono tabular-nums text-[#5B21B6]">
               Còn {daysLeft} ngày
             </span>
           </div>
-          <div className="mt-4 relative">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Ngày thi dự kiến
-            </div>
-            <div className="text-3xl font-extrabold text-brand-950 mt-1">
+          <div className="mt-4">
+            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
               {formattedExamDate}
             </div>
+            <div className="text-[12px] text-[#7B7266] mt-2">
+              Lộ trình ôn tập theo ngày thi
+            </div>
           </div>
-        </div>
+        </button>
 
         {/* Chuỗi vào học */}
-        <div className="rounded-2xl bg-brand-800 p-5 text-white shadow-glow-purple relative overflow-hidden">
-          <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10 blur-xl" />
-          <div className="flex items-center justify-between relative">
-            <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
-              <Flame className="w-6 h-6 text-amber-300" />
-            </div>
-            <span className="text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full">
-              Duy trì tốt!
-            </span>
-          </div>
-          <div className="mt-4 relative">
-            <div className="text-xs font-semibold uppercase tracking-wider text-brand-100">
+        <div className="rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
+              <Flame className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
               Chuỗi vào học
+            </span>
+            <span className="text-[12px] text-[#7B7266]">7 ngày gần nhất</span>
+          </div>
+          <div className="mt-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
+                {streakDays} ngày
+              </span>
+              <span className="text-[12px] text-[#7B7266]">liên tiếp</span>
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-extrabold">{streakDays} ngày</span>
-              <span className="text-xs text-brand-100">liên tiếp</span>
-            </div>
-            {/* 7-day dots reflecting actual streak up to today */}
             <div className="flex items-center gap-1.5 mt-3">
               {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => {
-                const jsDay = new Date().getDay(); // 0=Sun, 1=Mon..6=Sat
+                const jsDay = new Date().getDay();
                 const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
                 const isActive = i <= todayIdx && todayIdx - i < streakDays;
                 const isToday = i === todayIdx;
                 return (
                   <div
                     key={d}
-                    className={`flex-1 text-center py-1 rounded-md text-[11px] font-bold transition-all ${
+                    className={`flex-1 text-center py-1 rounded text-[11px] font-mono transition-colors duration-150 ${
                       isToday
-                        ? 'bg-amber-300 text-brand-950 ring-2 ring-white'
+                        ? 'bg-[#5B21B6] text-white font-medium'
                         : isActive
-                        ? 'bg-accent-700 text-white'
-                        : 'bg-white/15 text-white'
+                        ? 'bg-[#5B21B6]/15 text-[#5B21B6] font-medium'
+                        : 'bg-[#EFE9DF] text-[#7B7266]'
                     }`}
                   >
                     {d}
@@ -333,27 +328,27 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       {/* Main Content Grid: Score Progress Chart + Quick Practice */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Progress Chart */}
-        <div className="xl:col-span-2 rounded-2xl bg-white p-6 border border-brand-100 shadow-card">
+        <div className="xl:col-span-2 rounded-2xl bg-[#FDFBF7] p-6 border border-[#1F1B16]/[0.08] shadow-card">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-brand-600" />
-                <h2 className="text-lg font-bold text-brand-950">
+                <TrendingUp className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+                <h2 className="text-[16px] font-medium text-[#1F1B16]">
                   Tiến độ điểm làm bài
                 </h2>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Trung bình hiện tại:{' '}
-                <strong className="text-brand-700">
+              <p className="text-[13px] text-[#5E554A] mt-1 font-mono tabular-nums">
+                Trung bình:{' '}
+                <span className="text-[#1F1B16] font-medium">
                   {latestAvg > 0 ? `Band ${latestAvg.toFixed(1)}` : 'Chưa có bài'}
-                </strong>{' '}
+                </span>{' '}
                 · Mục tiêu:{' '}
-                <strong className="text-accent-700">Band {activeTargetBand.toFixed(1)}</strong>
+                <span className="text-[#5B21B6] font-medium">Band {activeTargetBand.toFixed(1)}</span>
               </p>
             </div>
 
             {/* Filter tabs L | R | W | S | Tất cả */}
-            <div className="inline-flex bg-brand-50 p-1 rounded-xl border border-brand-100 self-start">
+            <div className="inline-flex bg-[#EFE9DF] p-1 rounded-lg border border-[#1F1B16]/[0.06] self-start">
               {(
                 [
                   { id: 'all', label: 'Tất cả' },
@@ -366,10 +361,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 <button
                   key={tab.id}
                   onClick={() => setChartFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-3 py-1 rounded-md text-[12px] font-medium transition-colors duration-150 ${
                     chartFilter === tab.id
-                      ? 'bg-brand-600 text-white shadow-sm'
-                      : 'text-brand-700 hover:bg-brand-100/70'
+                      ? 'bg-[#FDFBF7] text-[#1F1B16] shadow-card'
+                      : 'text-[#5E554A] hover:text-[#1F1B16]'
                   }`}
                 >
                   {tab.label}
@@ -381,21 +376,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           {/* Interactive SVG Line Chart */}
           <div className="w-full overflow-x-auto">
             {points.length === 0 ? (
-              <div className="h-52 flex flex-col items-center justify-center text-slate-600 text-sm">
-                Chưa có dữ liệu làm bài cho kỹ năng này. Hãy làm bài thi đầu tiên!
+              <div className="h-[260px] flex flex-col items-center justify-center text-[#7B7266] text-[13px]">
+                Chưa có dữ liệu làm bài cho kỹ năng này. Chọn một đề để bắt đầu.
               </div>
             ) : (
               <svg
                 viewBox={`0 0 ${chartW} ${chartH}`}
                 className="w-full h-auto min-w-[460px]"
               >
-                <defs>
-                  <linearGradient id="scoreAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7C3AED" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#7C3AED" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-
                 {/* Horizontal Y-axis Gridlines */}
                 {[4, 5, 6, 7, 8, 9].map((b) => {
                   const y = bandToY(b);
@@ -406,7 +394,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         y1={y}
                         x2={chartW - 16}
                         y2={y}
-                        stroke="#EDE9FE"
+                        stroke="rgba(31, 27, 22, 0.08)"
                         strokeWidth="1"
                       />
                       <text
@@ -414,8 +402,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         y={y + 4}
                         textAnchor="end"
                         fontSize="11"
-                        fill="#94A3B8"
-                        fontWeight="600"
+                        fontFamily="'JetBrains Mono', monospace"
+                        fill="#7B7266"
                       >
                         {b.toFixed(1)}
                       </text>
@@ -429,38 +417,30 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   y1={bandToY(activeTargetBand)}
                   x2={chartW - 16}
                   y2={bandToY(activeTargetBand)}
-                  stroke="#F97316"
-                  strokeWidth="2"
-                  strokeDasharray="6 5"
-                />
-                <rect
-                  x={chartW - 106}
-                  y={bandToY(activeTargetBand) - 20}
-                  width="90"
-                  height="18"
-                  rx="6"
-                  fill="#FFF7ED"
-                  stroke="#FDBA74"
+                  stroke="#5B21B6"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeDasharray="5 4"
                 />
                 <text
-                  x={chartW - 61}
-                  y={bandToY(activeTargetBand) - 8}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fontWeight="700"
-                  fill="#EA580C"
+                  x={chartW - 16}
+                  y={bandToY(activeTargetBand) - 6}
+                  textAnchor="end"
+                  fontSize="11"
+                  fontFamily="'JetBrains Mono', monospace"
+                  fill="#5B21B6"
                 >
                   Mục tiêu {activeTargetBand.toFixed(1)}
                 </text>
 
                 {/* Area Fill */}
-                <polygon points={areaStr} fill="url(#scoreAreaGrad)" />
+                <polygon points={areaStr} fill="#5B21B6" fillOpacity="0.06" />
 
                 {/* Main Trend Line */}
                 <polyline
                   fill="none"
-                  stroke="#6D28D9"
-                  strokeWidth="3"
+                  stroke="#5B21B6"
+                  strokeWidth="2.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   points={polylineStr}
@@ -468,25 +448,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
 
                 {/* Data Points */}
                 {points.map((p) => (
-                  <g key={p.id} className="group cursor-pointer">
+                  <g key={p.id} className="cursor-pointer">
                     <circle
                       cx={p.x}
                       cy={p.y}
-                      r="6"
-                      fill="#FFFFFF"
-                      stroke={skillColor(p.skill)}
-                      strokeWidth="3"
+                      r="5"
+                      fill="#FDFBF7"
+                      stroke={p.skill === 'reading' ? '#5B21B6' : skillColor(p.skill)}
+                      strokeWidth="2.25"
                     />
                     <title>
                       {`${p.examTitle} (${p.skill.toUpperCase()}) — Band ${p.band.toFixed(1)} (${p.date})`}
                     </title>
                     <text
                       x={p.x}
-                      y={p.y - 12}
+                      y={p.y - 10}
                       textAnchor="middle"
                       fontSize="11"
-                      fontWeight="700"
-                      fill="#2E1065"
+                      fontFamily="'JetBrains Mono', monospace"
+                      fontWeight="500"
+                      fill="#1F1B16"
                     >
                       {p.band.toFixed(1)}
                     </text>
@@ -495,7 +476,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       y={chartH - 4}
                       textAnchor="middle"
                       fontSize="10"
-                      fill="#64748B"
+                      fontFamily="'JetBrains Mono', monospace"
+                      fill="#7B7266"
                     >
                       {p.date.slice(5)}
                     </text>
@@ -506,70 +488,65 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           </div>
 
           {/* Legend */}
-          <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-[#1F1B16]/[0.08] text-[12px] text-[#5E554A]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-600" /> Reading
+              <span className="w-2 h-2 rounded-full bg-[#5B21B6]" /> Reading
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent-500" /> Listening
+              <span className="w-2 h-2 rounded-full bg-[#D97706]" /> Listening
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Writing
+              <span className="w-2 h-2 rounded-full bg-[#0284C7]" /> Writing
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> Speaking
+              <span className="w-2 h-2 rounded-full bg-[#BE185D]" /> Speaking
             </span>
-            <span className="ml-auto text-[11px] text-slate-600">
-              Tổng cộng {scoreHistory.length} bài đã hoàn thành
+            <span className="ml-auto font-mono tabular-nums text-[#7B7266]">
+              Tổng {scoreHistory.length} bài
             </span>
           </div>
         </div>
 
         {/* Quick Practice Shortcuts */}
-        <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card flex flex-col justify-between">
+        <div className="rounded-2xl bg-[#FDFBF7] p-6 border border-[#1F1B16]/[0.08] shadow-card flex flex-col justify-between">
           <div>
-            <h2 className="text-lg font-bold text-brand-950 mb-1">
-              Luyện thi nhanh hôm nay
+            <h2 className="text-[16px] font-medium text-[#1F1B16] mb-1">
+              Luyện thi nhanh
             </h2>
-            <p className="text-xs text-slate-500 mb-4">
-              Chọn kỹ năng CBT hoặc ôn tập mỗi ngày.
+            <p className="text-[13px] text-[#5E554A] mb-4">
+              Chọn kỹ năng CBT hoặc ôn tập mỗi ngày
             </p>
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {[
                 {
                   id: 'reading' as NavSection,
-                  title: 'Luyện Reading CBT',
+                  title: 'Reading CBT',
                   desc: 'Bài lẻ theo dạng câu & Full 3 Passages',
-                  icon: BookOpen,
-                  bg: 'bg-brand-50 text-brand-700'
+                  icon: BookOpen
                 },
                 {
                   id: 'listening' as NavSection,
-                  title: 'Luyện Listening CBT',
+                  title: 'Listening CBT',
                   desc: 'Audio chuẩn tốc độ thi & Transcript',
-                  icon: Headphones,
-                  bg: 'bg-accent-50 text-accent-700'
+                  icon: Headphones
                 },
                 {
                   id: 'writing' as NavSection,
-                  title: 'Luyện Writing CBT',
-                  desc: 'Task 1 biểu đồ & Task 2 chấm AI chuẩn IELTS',
-                  icon: PenTool,
-                  bg: 'bg-purple-50 text-purple-700'
+                  title: 'Writing CBT',
+                  desc: 'Task 1 biểu đồ & Task 2 chấm AI',
+                  icon: PenTool
                 },
                 {
                   id: 'speaking' as NavSection,
-                  title: 'Luyện Speaking AI',
-                  desc: 'Ghi âm Part 1–3, Cue Card & chấm phát âm AI',
-                  icon: Mic,
-                  bg: 'bg-pink-50 text-pink-600'
+                  title: 'Speaking AI',
+                  desc: 'Ghi âm Part 1–3 & đánh giá phát âm',
+                  icon: Mic
                 },
                 {
                   id: 'vocabulary' as NavSection,
-                  title: 'Ôn tập Từ vựng & Paraphrase',
-                  desc: 'Flashcard lật thẻ, Paraphrase & Nghe chính tả',
-                  icon: Sparkles,
-                  bg: 'bg-amber-50 text-amber-600'
+                  title: 'Từ vựng & Paraphrase',
+                  desc: 'Flashcard, Paraphrase & Nghe chính tả',
+                  icon: BookOpen
                 }
               ].map((item) => {
                 const Icon = item.icon;
@@ -577,18 +554,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   <button
                     key={item.id}
                     onClick={() => onNavigate(item.id)}
-                    className="w-full flex items-center gap-3.5 p-3 rounded-xl border border-slate-100 hover:border-brand-300 hover:bg-brand-50/40 transition-all text-left group"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/60 transition-colors duration-150 text-left group"
                   >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
-                      <Icon className="w-5 h-5" />
+                    <div className="w-9 h-9 rounded-lg bg-[#EFE9DF] text-[#5E554A] group-hover:text-[#5B21B6] flex items-center justify-center shrink-0 transition-colors duration-150">
+                      <Icon className="w-4 h-4" strokeWidth={1.5} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-slate-800 group-hover:text-brand-700 truncate">
+                      <div className="text-[14px] font-medium text-[#1F1B16] truncate">
                         {item.title}
                       </div>
-                      <div className="text-xs text-slate-500 truncate">{item.desc}</div>
+                      <div className="text-[12px] text-[#7B7266] truncate">{item.desc}</div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-accent-500 group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-[#7B7266] group-hover:text-[#1F1B16] transition-colors duration-150 shrink-0" strokeWidth={1.5} />
                   </button>
                 );
               })}
@@ -597,81 +574,82 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         </div>
       </div>
 
-      {/* Unwatched Video Lessons Section (from sketch #2) */}
-      <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card">
+      {/* Unwatched Video Lessons Section */}
+      <div className="rounded-2xl bg-[#FDFBF7] p-6 border border-[#1F1B16]/[0.08] shadow-card">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-brand-950 flex items-center gap-2">
-              <PlayCircle className="w-5 h-5 text-accent-500" />
-              Bài giảng chưa xem qua
-              <span className="text-xs font-bold bg-accent-100 text-accent-700 px-2.5 py-0.5 rounded-full">
+            <h2 className="text-[16px] font-medium text-[#1F1B16] flex items-center gap-2">
+              <PlayCircle className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+              <span>Bài giảng chưa xem</span>
+              <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
                 {unwatchedVideos.length} video
               </span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Các video hướng dẫn chiến thuật làm bài do trung tâm đăng tải mà bạn chưa hoàn thành.
+            <p className="text-[13px] text-[#5E554A] mt-0.5">
+              Video hướng dẫn chiến thuật làm bài chưa hoàn thành
             </p>
           </div>
           <button
             onClick={() => onNavigate('videos')}
-            className="text-xs font-bold text-brand-600 hover:text-accent-700 inline-flex items-center gap-1"
+            className="text-[13px] font-medium text-[#5B21B6] hover:text-[#4C1D95] inline-flex items-center gap-1 transition-colors duration-150"
           >
-            Xem tất cả <ArrowRight className="w-3.5 h-3.5" />
+            Xem tất cả <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
 
         {unwatchedVideos.length === 0 ? (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-emerald-800 text-sm font-medium">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            Tuyệt vời! Bạn đã xem hết tất cả các bài giảng hướng dẫn hiện có.
+          <div className="rounded-xl bg-[#16A34A]/[0.08] border border-[#16A34A]/20 p-4 flex items-center gap-3 text-[#16A34A] text-[14px]">
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            Bạn đã xem hết tất cả bài giảng hướng dẫn hiện có.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {unwatchedVideos.slice(0, 3).map((vid) => (
-              <div
+              <button
+                type="button"
                 key={vid.id}
                 onClick={() => onNavigate('videos', vid.id)}
-                className="cursor-pointer group rounded-xl border border-brand-100 hover:border-accent-300 bg-[#FCFBFF] p-4 flex items-center justify-between gap-3 hover:shadow-soft transition-all"
+                className="text-left group rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/60 bg-[#F7F4EE]/60 p-4 flex items-center justify-between gap-3 transition-colors duration-150"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-100 text-brand-700">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-[12px] font-medium text-[#5B21B6]">
                       {vid.category}
                     </span>
-                    <span className="text-[11px] text-slate-600 font-medium">
-                      {vid.duration}
+                    <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                      · {vid.duration}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-brand-950 group-hover:text-brand-700 line-clamp-2">
+                  <div className="text-[14px] font-medium text-[#1F1B16] line-clamp-2">
                     {vid.title}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">{vid.instructor}</div>
+                  <div className="text-[12px] text-[#7B7266] mt-1">{vid.instructor}</div>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-accent-700 text-white flex items-center justify-center shrink-0 group-hover:bg-accent-800 group-hover:translate-x-0.5 transition-all shadow-sm">
-                  <ArrowRight className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-[#EFE9DF] text-[#5E554A] group-hover:bg-[#5B21B6] group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-150">
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Exam & AI Grading Review History (Mục 2.1) */}
-      <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
+      {/* Exam & AI Grading Review History */}
+      <div className="rounded-2xl bg-[#FDFBF7] p-6 border border-[#1F1B16]/[0.08] shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-brand-950 flex items-center gap-2">
-              <History className="w-5 h-5 text-brand-600" />
-              Lịch sử bài đã làm & Xem lại
-              <span className="text-xs font-bold bg-brand-100 text-brand-700 px-2.5 py-0.5 rounded-full">
+            <h2 className="text-[16px] font-medium text-[#1F1B16] flex items-center gap-2">
+              <History className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
+              <span>Lịch sử bài đã làm & Xem lại</span>
+              <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
                 {recentHistory.length} bài
               </span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Xem lại đáp án và giải thích Reading/Listening, bài viết Writing và đánh giá Speaking đã lưu.
+            <p className="text-[13px] text-[#5E554A] mt-0.5">
+              Xem lại đáp án Reading/Listening, bài viết Writing và đánh giá Speaking đã lưu
             </p>
           </div>
-          <div className="inline-flex bg-brand-50 p-1 rounded-xl border border-brand-100 self-start">
+          <div className="inline-flex bg-[#EFE9DF] p-1 rounded-lg border border-[#1F1B16]/[0.06] self-start">
             {(
               [
                 { id: 'all', label: 'Tất cả' },
@@ -684,10 +662,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               <button
                 key={t.id}
                 onClick={() => setHistoryFilter(t.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors duration-150 ${
                   historyFilter === t.id
-                    ? 'bg-brand-600 text-white shadow-sm'
-                    : 'text-brand-700 hover:bg-brand-100/70'
+                    ? 'bg-[#FDFBF7] text-[#1F1B16] shadow-card'
+                    : 'text-[#5E554A] hover:text-[#1F1B16]'
                 }`}
               >
                 {t.label}
@@ -697,43 +675,45 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         </div>
 
         {recentHistory.length === 0 ? (
-          <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+          <div className="rounded-xl bg-[#F7F4EE] border border-dashed border-[#1F1B16]/[0.12] p-6 text-center text-[13px] text-[#7B7266]">
             Chưa có bài thi nào được lưu cho kỹ năng này.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 max-h-[360px] overflow-y-auto pr-1">
+          <div className="divide-y divide-[#1F1B16]/[0.06] max-h-[360px] overflow-y-auto pr-1">
             {recentHistory.slice(0, 20).map((rec) => (
               <div
                 key={rec.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-brand-50/30 px-2 rounded-xl transition-colors"
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#EFE9DF]/40 px-2 rounded-lg transition-colors duration-150"
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="text-[12px] font-mono text-[#5B21B6] capitalize">
                       {rec.skill}
                     </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                      {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
+                    <span className="text-[12px] text-[#7B7266]">
+                      · {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
                     </span>
-                    <span className="text-[11px] text-slate-600">{rec.date}</span>
+                    <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                      · {rec.date}
+                    </span>
                     {typeof rec.correctCount === 'number' && typeof rec.totalQuestions === 'number' && (
-                      <span className="text-[11px] font-semibold text-emerald-700">
-                        · Đúng {rec.correctCount}/{rec.totalQuestions} câu
+                      <span className="text-[12px] font-mono tabular-nums text-[#16A34A]">
+                        · {rec.correctCount}/{rec.totalQuestions} câu
                       </span>
                     )}
                     {typeof rec.wordCount === 'number' && (
-                      <span className="text-[11px] font-semibold text-sky-700">
+                      <span className="text-[12px] font-mono tabular-nums text-[#5E554A]">
                         · {rec.wordCount} từ
                       </span>
                     )}
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-brand-950 truncate">
+                  <div className="text-[14px] font-medium text-[#1F1B16] truncate">
                     {rec.examTitle}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <div className="px-3 py-1 rounded-xl bg-brand-700 text-white text-xs font-extrabold">
+                  <div className="px-2.5 py-1 rounded-md bg-[#EFE9DF] text-[#1F1B16] font-mono tabular-nums text-[12px] font-medium">
                     Band {rec.band.toFixed(1)}
                   </div>
                   {rec.details ? (
@@ -745,15 +725,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                           setReviewRecord(rec);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition-colors"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#FDFBF7] hover:bg-[#EFE9DF] border border-[#1F1B16]/[0.12] text-[#1F1B16] text-[12px] font-medium transition-colors duration-150"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5 text-[#5E554A]" strokeWidth={1.5} />
                       {(rec.skill === 'reading' || rec.skill === 'listening') && rec.details.questionItems
                         ? 'Mở giao diện bài thi'
                         : 'Xem bài làm'}
                     </button>
                   ) : (
-                    <span className="text-[11px] text-slate-600 italic px-2">Tóm tắt điểm</span>
+                    <span className="text-[12px] text-[#7B7266] px-2">Tóm tắt điểm</span>
                   )}
                 </div>
               </div>
@@ -765,28 +745,30 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       {/* Review Submitted Attempt Modal */}
       {reviewRecord &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/60 backdrop-blur-sm">
-            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-brand-100">
-              <div className="px-6 py-4 border-b border-brand-100 flex items-center justify-between gap-3 bg-[#FCFBFF]">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#1F1B16]/45 backdrop-blur-[2px]">
+            <div className="bg-[#FDFBF7] rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-floating border border-[#1F1B16]/[0.08]">
+              <div className="px-6 py-4 border-b border-[#1F1B16]/[0.08] flex items-center justify-between gap-3 bg-[#F7F4EE]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-700 text-white">
+                    <span className="text-[12px] font-mono text-[#5B21B6] capitalize">
                       {reviewRecord.skill}
                     </span>
-                    <span className="text-xs font-bold text-accent-700">
-                      Band {reviewRecord.band.toFixed(1)}
+                    <span className="text-[12px] font-mono tabular-nums font-medium text-[#1F1B16]">
+                      · Band {reviewRecord.band.toFixed(1)}
                     </span>
-                    <span className="text-xs text-slate-600">· {reviewRecord.date}</span>
+                    <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                      · {reviewRecord.date}
+                    </span>
                   </div>
-                  <h3 className="text-base font-extrabold text-brand-950 truncate">
+                  <h3 className="text-[16px] font-medium text-[#1F1B16] truncate">
                     {reviewRecord.examTitle}
                   </h3>
                 </div>
                 <button
                   onClick={() => setReviewRecord(null)}
-                  className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-700"
+                  className="p-2 rounded-lg text-[#7B7266] hover:bg-[#EFE9DF] hover:text-[#1F1B16] transition-colors duration-150"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
 
@@ -794,10 +776,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 {reviewRecord.details?.questionItems && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
-                      <h4 className="text-sm font-extrabold text-brand-950">
-                        Đáp án và phần giải thích ({reviewRecord.details.questionItems.length} câu)
+                      <h4 className="text-[14px] font-medium text-[#1F1B16]">
+                        Đáp án và giải thích ({reviewRecord.details.questionItems.length} câu)
                       </h4>
-                      <span className="text-xs font-bold text-emerald-700">
+                      <span className="text-[12px] font-mono tabular-nums font-medium text-[#16A34A]">
                         Đúng {reviewRecord.correctCount ?? reviewRecord.details.questionItems.filter((item) => item.correct).length}/
                         {reviewRecord.totalQuestions ?? reviewRecord.details.questionItems.length}
                       </span>
@@ -805,24 +787,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                     {reviewRecord.details.questionItems.map((item, idx) => (
                       <div
                         key={`${item.questionId}-${idx}`}
-                        className={`rounded-2xl border p-4 space-y-2 ${
-                          item.correct ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'
+                        className={`rounded-xl border p-4 space-y-2 ${
+                          item.correct ? 'border-[#16A34A]/25 bg-[#16A34A]/[0.04]' : 'border-[#DC2626]/25 bg-[#DC2626]/[0.04]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <span className="mr-2 text-[11px] font-extrabold uppercase tracking-wide text-brand-600">
+                            <span className="mr-2 text-[12px] font-medium text-[#5B21B6]">
                               {item.sectionTitle}
                             </span>
-                            <span className="text-[11px] font-bold text-slate-600">Câu {item.questionId}</span>
+                            <span className="text-[12px] font-mono text-[#7B7266]">Câu {item.questionId}</span>
                           </div>
                           {item.correct
-                            ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                            : <X className="h-4 w-4 shrink-0 text-rose-600" />}
+                            ? <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" strokeWidth={1.5} />
+                            : <X className="h-4 w-4 shrink-0 text-[#DC2626]" strokeWidth={1.5} />}
                         </div>
-                        <p className="text-sm font-semibold leading-relaxed text-brand-950">{item.prompt}</p>
+                        <p className="text-[14px] font-medium leading-relaxed text-[#1F1B16]">{item.prompt}</p>
                         {item.options && item.options.length > 0 && (
-                          <ul className="space-y-1 rounded-xl bg-white/80 p-3 text-xs text-slate-600">
+                          <ul className="space-y-1 rounded-lg bg-[#FDFBF7] p-3 text-[13px] text-[#5E554A] border border-[#1F1B16]/[0.06]">
                             {item.options.map((option, optionIdx) => (
                               <li key={`${optionIdx}-${option}`}>
                                 {option}
@@ -830,17 +812,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                             ))}
                           </ul>
                         )}
-                        <div className="grid gap-2 text-xs sm:grid-cols-2">
-                          <p className="rounded-lg bg-white/80 p-2.5 text-slate-700">
-                            <strong>Bạn đã chọn:</strong> {item.userAnswer || 'Chưa trả lời'}
+                        <div className="grid gap-2 text-[13px] sm:grid-cols-2">
+                          <p className="rounded-lg bg-[#FDFBF7] p-2.5 text-[#1F1B16] border border-[#1F1B16]/[0.06]">
+                            <span className="font-medium">Bạn đã chọn:</span> {item.userAnswer || 'Chưa trả lời'}
                           </p>
-                          <p className="rounded-lg bg-emerald-100/70 p-2.5 text-emerald-900">
-                            <strong>Đáp án đúng:</strong> {item.correctAnswer}
+                          <p className="rounded-lg bg-[#16A34A]/[0.08] p-2.5 text-[#1F1B16] border border-[#16A34A]/20">
+                            <span className="font-medium">Đáp án đúng:</span> {item.correctAnswer}
                           </p>
                         </div>
                         {item.explanation && (
-                          <p className="rounded-lg border border-brand-100 bg-white/80 p-3 text-xs leading-relaxed text-slate-600">
-                            <strong className="text-brand-800">Giải thích: </strong>{item.explanation}
+                          <p className="rounded-lg border border-[#1F1B16]/[0.08] bg-[#FDFBF7] p-3 text-[13px] leading-relaxed text-[#5E554A]">
+                            <span className="font-medium text-[#1F1B16]">Giải thích: </span>{item.explanation}
                           </p>
                         )}
                       </div>
@@ -848,17 +830,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   </div>
                 )}
                 {reviewRecord.details?.essay && (
-                  <div className="rounded-2xl bg-brand-50/60 border border-brand-100 p-5 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-extrabold text-brand-900">
+                  <div className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-5 space-y-2">
+                    <div className="flex items-center justify-between text-[13px] font-medium text-[#1F1B16]">
                       <span className="inline-flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-accent-500" />
+                        <FileText className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
                         Bài viết bạn đã nộp ({reviewRecord.wordCount || 0} từ)
                       </span>
                       {reviewRecord.details.taskNumber && (
-                        <span>Task {reviewRecord.details.taskNumber}</span>
+                        <span className="font-mono text-[#5E554A]">Task {reviewRecord.details.taskNumber}</span>
                       )}
                     </div>
-                    <div className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-xl p-4 border border-brand-100">
+                    <div className="text-[14px] text-[#1F1B16] leading-relaxed whitespace-pre-line bg-[#FDFBF7] rounded-lg p-4 border border-[#1F1B16]/[0.08]">
                       {reviewRecord.details.essay}
                     </div>
                   </div>
@@ -874,11 +856,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 {reviewRecord.details?.speakingItems &&
                   reviewRecord.details.speakingItems.map((item, idx) => (
                     <div key={idx} className="space-y-4">
-                      <div className="rounded-2xl bg-brand-50/70 border border-brand-100 p-4">
-                        <div className="text-[11px] font-extrabold text-brand-700 mb-1">
+                      <div className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-4">
+                        <div className="text-[12px] font-mono text-[#5B21B6] mb-1">
                           Speaking Part {item.partNumber}
                         </div>
-                        <div className="text-sm font-bold text-brand-950">{item.question}</div>
+                        <div className="text-[14px] font-medium text-[#1F1B16]">{item.question}</div>
                       </div>
                       <SpeakingAIFeedbackPanel
                         partNumber={item.partNumber}
@@ -895,33 +877,33 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       {/* Goal & Exam Date Popup Modal */}
       {goalModalOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-950/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-brand-100">
-            <div className="flex items-center justify-between mb-4">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#1F1B16]/45 backdrop-blur-[2px]">
+            <div className="bg-[#FDFBF7] rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-floating border border-[#1F1B16]/[0.08]">
+            <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
-                  <Target className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-[#EFE9DF] text-[#5B21B6] flex items-center justify-center">
+                  <Target className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-brand-950 text-base">
-                    Cập nhật Mục tiêu & Ngày thi
+                  <h3 className="font-medium text-[#1F1B16] text-[15px]">
+                    Cập nhật mục tiêu & ngày thi
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[12px] text-[#7B7266]">
                     Đường mục tiêu trên biểu đồ sẽ tự động cập nhật
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setGoalModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-[#7B7266] hover:bg-[#EFE9DF] hover:text-[#1F1B16] transition-colors duration-150"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleSaveGoals} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-[13px] font-medium text-[#5E554A] mb-1.5">
                   Ngày thi dự kiến
                 </label>
                 <input
@@ -930,7 +912,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   onChange={(e) =>
                     setDraftGoals({ ...draftGoals, examDate: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] px-3 py-2 text-[14px] font-mono tabular-nums text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
                   required
                 />
               </div>
@@ -946,7 +928,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   ] as const
                 ).map((field) => (
                   <div key={field.key} className={field.span}>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                    <label className="block text-[12px] font-medium text-[#5E554A] mb-1">
                       {field.label}
                     </label>
                     <select
@@ -957,7 +939,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                           [field.key]: parseFloat(e.target.value)
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] px-3 py-2 text-[13px] font-mono tabular-nums text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
                     >
                       {[5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
                         <option key={b} value={b}>
@@ -973,13 +955,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 <button
                   type="button"
                   onClick={() => setGoalModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  className="h-9 px-4 rounded-lg text-[13px] font-medium text-[#5E554A] hover:bg-[#EFE9DF] transition-colors duration-150"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-brand-700 hover:opacity-95 shadow-glow-purple"
+                  className="h-9 px-4 rounded-lg text-[13px] font-medium text-white bg-[#5B21B6] hover:bg-[#4C1D95] transition-colors duration-150"
                 >
                   Lưu mục tiêu
                 </button>
