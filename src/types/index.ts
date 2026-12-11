@@ -313,6 +313,8 @@ export interface ScoreRecordDetails {
     correctAnswer: string;
     explanation: string;
     correct: boolean;
+    pointsEarned?: number;
+    pointsPossible?: number;
     options?: string[];
   }[];
   speakingItems?: {

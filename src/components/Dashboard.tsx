@@ -811,7 +811,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       <div
                         key={`${item.questionId}-${idx}`}
                         className={`rounded-xl border p-4 space-y-2 ${
-                          item.correct ? 'border-[#16A34A]/25 bg-[#16A34A]/[0.04]' : 'border-[#DC2626]/25 bg-[#DC2626]/[0.04]'
+                          item.correct
+                            ? 'border-[#16A34A]/25 bg-[#16A34A]/[0.04]'
+                            : (item.pointsEarned || 0) > 0
+                              ? 'border-[#D97706]/30 bg-[#D97706]/[0.05]'
+                              : 'border-[#DC2626]/25 bg-[#DC2626]/[0.04]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -826,6 +830,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                             : <X className="h-4 w-4 shrink-0 text-[#DC2626]" strokeWidth={1.5} />}
                         </div>
                         <p className="text-[14px] font-medium leading-relaxed text-[#1F1B16]">{item.prompt}</p>
+                        {!item.correct && (item.pointsEarned || 0) > 0 && (
+                          <span className="inline-flex rounded-md bg-[#D97706]/10 px-2 py-1 text-[12px] font-medium text-[#92400E]">
+                            Đúng một phần: {item.pointsEarned}/{item.pointsPossible || 1} điểm
+                          </span>
+                        )}
                         {item.options && item.options.length > 0 && (
                           <ul className="space-y-1 rounded-lg bg-[#FDFBF7] p-3 text-[13px] text-[#5E554A] border border-[#1F1B16]/[0.06]">
                             {item.options.map((option, optionIdx) => (

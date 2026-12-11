@@ -128,33 +128,46 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
     [exam]
   );
 
-  const isCorrect = (qId: number, expected: string) => {
+  const getQuestionScore = (qId: number, expected: string, maxSelect?: number) => {
     const userRaw = (answers[qId] || '').trim().toLowerCase();
     const expRaw = expected.trim().toLowerCase();
     if (expRaw.includes(',')) {
-      const norm = (s: string) =>
-        s
-          .split(',')
-          .map((x) => x.trim())
-          .filter(Boolean)
-          .sort()
-          .join(',');
-      return norm(userRaw) === norm(expRaw);
+      const expectedAnswers = [...new Set(expRaw.split(',').map((x) => x.trim()).filter(Boolean))];
+      const selectedAnswers = [...new Set(userRaw.split(',').map((x) => x.trim()).filter(Boolean))];
+      const correctSelections = selectedAnswers.filter((answer) => expectedAnswers.includes(answer)).length;
+      const possible = Math.max(maxSelect || expectedAnswers.length, expectedAnswers.length);
+      return {
+        earned: selectedAnswers.length > possible ? 0 : correctSelections,
+        possible,
+        fullyCorrect: correctSelections === expectedAnswers.length && selectedAnswers.length === expectedAnswers.length
+      };
     }
-    return userRaw === expRaw;
+    const fullyCorrect = userRaw === expRaw;
+    return { earned: fullyCorrect ? 1 : 0, possible: 1, fullyCorrect };
   };
 
+  const isCorrect = (qId: number, expected: string, maxSelect?: number) =>
+    getQuestionScore(qId, expected, maxSelect).fullyCorrect;
+
+  const getScoreTotals = () => allQuestions.reduce(
+    (totals, question) => {
+      const score = getQuestionScore(question.id, question.answer, question.maxSelect);
+      return { earned: totals.earned + score.earned, possible: totals.possible + score.possible };
+    },
+    { earned: 0, possible: 0 }
+  );
+
   const scoreSummary = useMemo(() => {
-    const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
-    const band = estimateIeltsSkillBand('reading', correctCount, allQuestions.length, exam.format);
+    const { earned: correctCount, possible: totalQuestions } = getScoreTotals();
+    const band = estimateIeltsSkillBand('reading', correctCount, totalQuestions, exam.format);
     if (reviewRecord) {
       return {
         correctCount: reviewRecord.correctCount ?? correctCount,
-        total: reviewRecord.totalQuestions ?? allQuestions.length,
+        total: reviewRecord.totalQuestions ?? totalQuestions,
         band: reviewRecord.band
       };
     }
-    return { correctCount, total: allQuestions.length, band };
+    return { correctCount, total: totalQuestions, band };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, allQuestions, reviewRecord]);
 
@@ -163,15 +176,15 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
     setSubmitted(true);
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
-    const correctCount = allQuestions.filter((q) => isCorrect(q.id, q.answer)).length;
-    const band = estimateIeltsSkillBand('reading', correctCount, allQuestions.length, exam.format);
+    const { earned: correctCount, possible: totalQuestions } = getScoreTotals();
+    const band = estimateIeltsSkillBand('reading', correctCount, totalQuestions, exam.format);
     addScoreRecord({
       skill: 'reading',
       examId: rawExam.id,
       examTitle: exam.title,
       band,
       correctCount,
-      totalQuestions: allQuestions.length,
+      totalQuestions,
       mode: config.mode,
       details: {
         config,
@@ -185,7 +198,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
               userAnswer: answers[question.id] || '',
               correctAnswer: question.answer,
               explanation: question.explanation,
-              correct: isCorrect(question.id, question.answer),
+              correct: isCorrect(question.id, question.answer, question.maxSelect),
+              pointsEarned: getQuestionScore(question.id, question.answer, question.maxSelect).earned,
+              pointsPossible: getQuestionScore(question.id, question.answer, question.maxSelect).possible,
               options: question.options
             }))
           )
@@ -457,7 +472,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 <div className="space-y-4">
                   {group.questions.map((q) => {
                     const userVal = answers[q.id] || '';
-                    const correct = submitted ? isCorrect(q.id, q.answer) : null;
+                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect);
+                    const correct = submitted ? questionScore.fullyCorrect : null;
+                    const partiallyCorrect = submitted && questionScore.earned > 0 && !questionScore.fullyCorrect;
                     const isFlagged = flagged.includes(q.id);
 
                     return (
@@ -468,7 +485,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                           submitted
                             ? correct
                               ? 'border-emerald-300 bg-emerald-50/40'
-                              : 'border-rose-300 bg-rose-50/40'
+                              : partiallyCorrect
+                                ? 'border-amber-300 bg-amber-50/50'
+                                : 'border-rose-300 bg-rose-50/40'
                             : 'border-slate-200 hover:border-brand-200 bg-white'
                         }`}
                       >
@@ -658,6 +677,10 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                                 <span className="text-emerald-700 inline-flex items-center gap-1">
                                   <CheckCircle2 className="w-4 h-4" /> Chính xác!
                                 </span>
+                              ) : partiallyCorrect ? (
+                                <span className="text-amber-700 inline-flex items-center gap-1">
+                                  Đúng một phần: {questionScore.earned}/{questionScore.possible} điểm — đáp án đầy đủ: <span className="underline">{q.answer}</span>
+                                </span>
                               ) : (
                                 <span className="text-rose-700 inline-flex items-center gap-1">
                                   <XCircle className="w-4 h-4" /> Đáp án đúng:{' '}
@@ -702,7 +725,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                   {partQs.map((q) => {
                     const hasAns = (answers[q.id] || '').trim() !== '';
                     const isFl = flagged.includes(q.id);
-                    const ok = submitted ? isCorrect(q.id, q.answer) : null;
+                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect);
+                    const ok = submitted ? questionScore.fullyCorrect : null;
+                    const partial = submitted && questionScore.earned > 0 && !questionScore.fullyCorrect;
                     return (
                       <button
                         key={q.id}
@@ -714,7 +739,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                           submitted
                             ? ok
                               ? 'bg-emerald-500 text-white'
-                              : 'bg-rose-500 text-white'
+                              : partial
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-rose-500 text-white'
                             : isFl
                             ? 'bg-accent-700 text-white'
                             : hasAns
