@@ -27,6 +27,7 @@ import { NavSection, SkillType, UserGoals, InProgressAttempt, ScoreRecord } from
 import { requestExamFullscreen } from '../hooks/useExamProctoring';
 import { WritingAIFeedbackPanel } from './cbt/WritingAIFeedbackPanel';
 import { SpeakingAIFeedbackPanel } from './cbt/SpeakingAIFeedbackPanel';
+import { SKILL_PALETTE, REVIEW_PALETTE, VIDEO_CATEGORY_PALETTE } from '../utils/skillTheme';
 
 interface DashboardProps {
   onNavigate: (section: NavSection, videoId?: string) => void;
@@ -136,12 +137,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
       ? `${points[0].x},${chartH - padY} ${polylineStr} ${points[points.length - 1].x},${chartH - padY}`
       : '';
 
-  const skillColor = (skill: SkillType) => {
-    if (skill === 'reading') return '#6D28D9';
-    if (skill === 'listening') return '#F97316';
-    if (skill === 'speaking') return '#EC4899';
-    return '#0EA5E9';
-  };
+  const skillColor = (skill: SkillType) => SKILL_PALETTE[skill].ink;
 
   const latestAvg = useMemo(() => {
     if (filteredScores.length === 0) return 0;
@@ -172,13 +168,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
 
       {/* In-Progress Exam Banner */}
       {inProgressAttempts.length > 0 && (
-        <div className="rounded-xl bg-[#FDFBF7] border border-[#1F1B16]/[0.12] p-5 space-y-3 shadow-card">
+        <div className="rounded-xl bg-[#FFFBEB]/70 border border-[#B45309]/20 border-l-4 border-l-[#B45309] p-5 space-y-3 shadow-card">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[14px] font-medium text-[#1F1B16]">
-              <Clock className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+              <Clock className="w-4 h-4 text-[#B45309]" strokeWidth={1.5} />
               <span>Bài thi đang làm dở ({inProgressAttempts.length})</span>
             </div>
-            <span className="text-[12px] font-mono text-[#7B7266]">
+            <span className="text-[12px] font-mono text-[#92400E]">
               Tự động lưu tiến độ
             </span>
           </div>
@@ -193,14 +189,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               return (
                 <div
                   key={att.id}
-                  className="rounded-lg bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-3 flex items-center justify-between gap-3"
+                  className="rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.08] p-3 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[12px] font-mono text-[#5B21B6] capitalize">
+                      <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded capitalize ${SKILL_PALETTE[att.skill].badgeClass}`}>
                         {att.skill}
                       </span>
-                      <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                      <span className="text-[12px] font-mono tabular-nums text-[#92400E]">
                         {timeStr}
                       </span>
                     </div>
@@ -214,7 +210,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         requestExamFullscreen();
                         onResumeAttempt(att);
                       }}
-                      className="h-8 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150"
+                      className="h-8 px-3 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150"
                     >
                       Tiếp tục <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -239,14 +235,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <button
           type="button"
           onClick={openModal}
-          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card hover:bg-[#EFE9DF]/40 transition-colors duration-150 flex flex-col justify-between"
+          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#4338CA] shadow-card hover:bg-[#EEF2FF]/35 transition-colors duration-150 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between w-full">
             <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <Target className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
+              <span className="w-7 h-7 rounded-md bg-[#EEF2FF] text-[#4338CA] flex items-center justify-center">
+                <Target className="w-4 h-4" strokeWidth={1.5} />
+              </span>
               Mục tiêu Overall
             </span>
-            <span className="text-[12px] text-[#7B7266]">Chỉnh sửa</span>
+            <span className="text-[12px] text-[#4338CA]">Chỉnh sửa</span>
           </div>
           <div className="mt-4">
             <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
@@ -262,14 +260,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <button
           type="button"
           onClick={openModal}
-          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card hover:bg-[#EFE9DF]/40 transition-colors duration-150 flex flex-col justify-between"
+          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#0F766E] shadow-card hover:bg-[#F0FDFA]/50 transition-colors duration-150 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between w-full">
             <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
+              <span className="w-7 h-7 rounded-md bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center">
+                <Calendar className="w-4 h-4" strokeWidth={1.5} />
+              </span>
               Ngày thi dự kiến
             </span>
-            <span className="text-[12px] font-mono tabular-nums text-[#5B21B6]">
+            <span className="text-[12px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#F0FDFA] text-[#115E59] border border-[#0F766E]/15">
               Còn {daysLeft} ngày
             </span>
           </div>
@@ -284,10 +284,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         </button>
 
         {/* Chuỗi vào học */}
-        <div className="rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] shadow-card flex flex-col justify-between">
+        <div className="rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#B45309] shadow-card flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <Flame className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+              <span className="w-7 h-7 rounded-md bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+                <Flame className="w-4 h-4" strokeWidth={1.5} />
+              </span>
               Chuỗi vào học
             </span>
             <span className="text-[12px] text-[#7B7266]">7 ngày gần nhất</span>
@@ -310,9 +312,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                     key={d}
                     className={`flex-1 text-center py-1 rounded text-[11px] font-mono transition-colors duration-150 ${
                       isToday
-                        ? 'bg-[#5B21B6] text-white font-medium'
+                        ? 'bg-[#B45309] text-white font-medium'
                         : isActive
-                        ? 'bg-[#5B21B6]/15 text-[#5B21B6] font-medium'
+                        ? 'bg-[#FEF3C7] text-[#92400E] font-medium'
                         : 'bg-[#EFE9DF] text-[#7B7266]'
                     }`}
                   >
@@ -332,18 +334,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+                <TrendingUp className="w-4 h-4 text-[#4338CA]" strokeWidth={1.5} />
                 <h2 className="text-[16px] font-medium text-[#1F1B16]">
                   Tiến độ điểm làm bài
                 </h2>
               </div>
               <p className="text-[13px] text-[#5E554A] mt-1 font-mono tabular-nums">
                 Trung bình:{' '}
-                <span className="text-[#1F1B16] font-medium">
+                <span className="text-[#4338CA] font-medium">
                   {latestAvg > 0 ? `Band ${latestAvg.toFixed(1)}` : 'Chưa có bài'}
                 </span>{' '}
                 · Mục tiêu:{' '}
-                <span className="text-[#5B21B6] font-medium">Band {activeTargetBand.toFixed(1)}</span>
+                <span className="text-[#92400E] font-medium">Band {activeTargetBand.toFixed(1)}</span>
               </p>
             </div>
 
@@ -417,29 +419,39 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   y1={bandToY(activeTargetBand)}
                   x2={chartW - 16}
                   y2={bandToY(activeTargetBand)}
-                  stroke="#5B21B6"
-                  strokeOpacity="0.45"
+                  stroke="#B45309"
+                  strokeOpacity="0.65"
                   strokeWidth="1.5"
                   strokeDasharray="5 4"
                 />
+                <rect
+                  x={chartW - 104}
+                  y={bandToY(activeTargetBand) - 20}
+                  width="88"
+                  height="17"
+                  rx="4"
+                  fill="#FEF3C7"
+                  stroke="rgba(180, 83, 9, 0.25)"
+                />
                 <text
-                  x={chartW - 16}
-                  y={bandToY(activeTargetBand) - 6}
-                  textAnchor="end"
-                  fontSize="11"
+                  x={chartW - 60}
+                  y={bandToY(activeTargetBand) - 8}
+                  textAnchor="middle"
+                  fontSize="10"
                   fontFamily="'JetBrains Mono', monospace"
-                  fill="#5B21B6"
+                  fontWeight="500"
+                  fill="#92400E"
                 >
                   Mục tiêu {activeTargetBand.toFixed(1)}
                 </text>
 
                 {/* Area Fill */}
-                <polygon points={areaStr} fill="#5B21B6" fillOpacity="0.06" />
+                <polygon points={areaStr} fill="#4338CA" fillOpacity="0.06" />
 
                 {/* Main Trend Line */}
                 <polyline
                   fill="none"
-                  stroke="#5B21B6"
+                  stroke="#4338CA"
                   strokeWidth="2.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -454,7 +466,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       cy={p.y}
                       r="5"
                       fill="#FDFBF7"
-                      stroke={p.skill === 'reading' ? '#5B21B6' : skillColor(p.skill)}
+                      stroke={skillColor(p.skill)}
                       strokeWidth="2.25"
                     />
                     <title>
@@ -490,16 +502,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-[#1F1B16]/[0.08] text-[12px] text-[#5E554A]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#5B21B6]" /> Reading
+              <span className="w-2.5 h-2.5 rounded-full bg-[#4338CA]" /> Reading
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#D97706]" /> Listening
+              <span className="w-2.5 h-2.5 rounded-full bg-[#B45309]" /> Listening
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0284C7]" /> Writing
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" /> Writing
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#BE185D]" /> Speaking
+              <span className="w-2.5 h-2.5 rounded-full bg-[#BE123C]" /> Speaking
             </span>
             <span className="ml-auto font-mono tabular-nums text-[#7B7266]">
               Tổng {scoreHistory.length} bài
@@ -522,31 +534,36 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   id: 'reading' as NavSection,
                   title: 'Reading CBT',
                   desc: 'Bài lẻ theo dạng câu & Full 3 Passages',
-                  icon: BookOpen
+                  icon: BookOpen,
+                  iconBox: SKILL_PALETTE.reading.iconBoxClass
                 },
                 {
                   id: 'listening' as NavSection,
                   title: 'Listening CBT',
                   desc: 'Audio chuẩn tốc độ thi & Transcript',
-                  icon: Headphones
+                  icon: Headphones,
+                  iconBox: SKILL_PALETTE.listening.iconBoxClass
                 },
                 {
                   id: 'writing' as NavSection,
                   title: 'Writing CBT',
                   desc: 'Task 1 biểu đồ & Task 2 chấm AI',
-                  icon: PenTool
+                  icon: PenTool,
+                  iconBox: SKILL_PALETTE.writing.iconBoxClass
                 },
                 {
                   id: 'speaking' as NavSection,
                   title: 'Speaking AI',
                   desc: 'Ghi âm Part 1–3 & đánh giá phát âm',
-                  icon: Mic
+                  icon: Mic,
+                  iconBox: SKILL_PALETTE.speaking.iconBoxClass
                 },
                 {
                   id: 'vocabulary' as NavSection,
                   title: 'Từ vựng & Paraphrase',
                   desc: 'Flashcard, Paraphrase & Nghe chính tả',
-                  icon: BookOpen
+                  icon: BookOpen,
+                  iconBox: REVIEW_PALETTE.iconBoxClass
                 }
               ].map((item) => {
                 const Icon = item.icon;
@@ -554,9 +571,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   <button
                     key={item.id}
                     onClick={() => onNavigate(item.id)}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/60 transition-colors duration-150 text-left group"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/50 transition-colors duration-150 text-left group"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-[#EFE9DF] text-[#5E554A] group-hover:text-[#5B21B6] flex items-center justify-center shrink-0 transition-colors duration-150">
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${item.iconBox}`}>
                       <Icon className="w-4 h-4" strokeWidth={1.5} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -579,7 +596,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-[16px] font-medium text-[#1F1B16] flex items-center gap-2">
-              <PlayCircle className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+              <PlayCircle className="w-4 h-4 text-[#4338CA]" strokeWidth={1.5} />
               <span>Bài giảng chưa xem</span>
               <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
                 {unwatchedVideos.length} video
@@ -591,7 +608,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           </div>
           <button
             onClick={() => onNavigate('videos')}
-            className="text-[13px] font-medium text-[#5B21B6] hover:text-[#4C1D95] inline-flex items-center gap-1 transition-colors duration-150"
+            className="text-[13px] font-medium text-[#4338CA] hover:text-[#3730A3] inline-flex items-center gap-1 transition-colors duration-150"
           >
             Xem tất cả <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
@@ -604,32 +621,38 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {unwatchedVideos.slice(0, 3).map((vid) => (
-              <button
-                type="button"
-                key={vid.id}
-                onClick={() => onNavigate('videos', vid.id)}
-                className="text-left group rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/60 bg-[#F7F4EE]/60 p-4 flex items-center justify-between gap-3 transition-colors duration-150"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-[12px] font-medium text-[#5B21B6]">
-                      {vid.category}
-                    </span>
-                    <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
-                      · {vid.duration}
-                    </span>
+            {unwatchedVideos.slice(0, 3).map((vid) => {
+              const catPalette = VIDEO_CATEGORY_PALETTE[vid.category] ?? VIDEO_CATEGORY_PALETTE.Introduction;
+              return (
+                <button
+                  type="button"
+                  key={vid.id}
+                  onClick={() => onNavigate('videos', vid.id)}
+                  className="text-left group rounded-xl border border-[#1F1B16]/[0.08] hover:bg-[#EFE9DF]/50 bg-[#F7F4EE]/60 p-4 flex items-center justify-between gap-3 transition-colors duration-150"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${catPalette.badgeClass}`}>
+                        {vid.category}
+                      </span>
+                      <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
+                        {vid.duration}
+                      </span>
+                    </div>
+                    <div className="text-[14px] font-medium text-[#1F1B16] line-clamp-2">
+                      {vid.title}
+                    </div>
+                    <div className="text-[12px] text-[#7B7266] mt-1">{vid.instructor}</div>
                   </div>
-                  <div className="text-[14px] font-medium text-[#1F1B16] line-clamp-2">
-                    {vid.title}
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150"
+                    style={{ backgroundColor: catPalette.bg, color: catPalette.ink }}
+                  >
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                   </div>
-                  <div className="text-[12px] text-[#7B7266] mt-1">{vid.instructor}</div>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-[#EFE9DF] text-[#5E554A] group-hover:bg-[#5B21B6] group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-150">
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -687,11 +710,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="text-[12px] font-mono text-[#5B21B6] capitalize">
+                    <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded capitalize ${SKILL_PALETTE[rec.skill].badgeClass}`}>
                       {rec.skill}
                     </span>
                     <span className="text-[12px] text-[#7B7266]">
-                      · {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
+                      {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
                     </span>
                     <span className="text-[12px] font-mono tabular-nums text-[#7B7266]">
                       · {rec.date}
@@ -713,7 +736,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <div className="px-2.5 py-1 rounded-md bg-[#EFE9DF] text-[#1F1B16] font-mono tabular-nums text-[12px] font-medium">
+                  <div className="px-2.5 py-1 rounded-md bg-[#EEF2FF] text-[#3730A3] border border-[#4338CA]/15 font-mono tabular-nums text-[12px] font-medium">
                     Band {rec.band.toFixed(1)}
                   </div>
                   {rec.details ? (

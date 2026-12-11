@@ -28,6 +28,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { WritingChart } from './cbt/WritingChart';
 import { requestExamFullscreen } from '../hooks/useExamProctoring';
+import { SKILL_PALETTE } from '../utils/skillTheme';
 
 interface SkillLibraryProps {
   skill: SkillType;
@@ -214,13 +215,14 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
   };
 
   const Icon = meta.icon;
+  const palette = SKILL_PALETTE[skill];
 
   return (
     <div className="space-y-6 pb-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFE9DF] text-[#5B21B6] border border-[#1F1B16]/[0.08] flex items-center justify-center shrink-0">
+          <div className={`w-10 h-10 rounded-xl border border-[#1F1B16]/[0.08] flex items-center justify-center shrink-0 ${palette.iconBoxClass}`}>
             <Icon className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div>
@@ -363,11 +365,12 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
               {filteredReading.map((exam) => (
                 <div
                   key={exam.id}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EFE9DF]/30 transition-colors duration-150"
+                  style={palette.topAccentStyle}
+                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EEF2FF]/25 transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="px-2 py-0.5 rounded bg-[#EFE9DF] text-[#5B21B6] text-[12px] font-mono font-medium">
+                      <span className={`px-2 py-0.5 rounded text-[12px] font-mono font-medium ${palette.badgeClass}`}>
                         {exam.passageLabel}
                       </span>
                       <span className="text-[12px] font-mono tabular-nums text-[#7B7266] inline-flex items-center gap-1">
@@ -382,7 +385,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     <div className="space-y-1">
                       {exam.questionTypes.map((qt) => (
                         <div key={qt} className="text-[12px] text-[#5E554A] flex items-center gap-2">
-                          <span className="w-1 h-1 rounded-full bg-[#7B7266] shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: palette.ink }} />
                           <span className="truncate">{qt}</span>
                         </div>
                       ))}
@@ -395,7 +398,8 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     </span>
                     <button
                       onClick={() => openModeModal(exam, exam.passageLabel || 'Reading')}
-                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium transition-colors duration-150"
+                      style={{ backgroundColor: palette.ink }}
+                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg hover:opacity-90 text-white text-[12px] font-medium transition-opacity duration-150"
                     >
                       Làm bài <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -416,11 +420,12 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
               {filteredListening.map((exam) => (
                 <div
                   key={exam.id}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EFE9DF]/30 transition-colors duration-150"
+                  style={palette.topAccentStyle}
+                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#FEF3C7]/20 transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="px-2 py-0.5 rounded bg-[#EFE9DF] text-[#5B21B6] text-[12px] font-mono font-medium">
+                      <span className={`px-2 py-0.5 rounded text-[12px] font-mono font-medium ${palette.badgeClass}`}>
                         {exam.partLabel}
                       </span>
                       <span className="text-[12px] font-mono tabular-nums text-[#7B7266] inline-flex items-center gap-1">
@@ -448,7 +453,8 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     </span>
                     <button
                       onClick={() => openModeModal(exam, exam.partLabel)}
-                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium transition-colors duration-150"
+                      style={{ backgroundColor: palette.ink }}
+                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg hover:opacity-90 text-white text-[12px] font-medium transition-opacity duration-150"
                     >
                       Vào phòng nghe <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -471,7 +477,8 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 return (
                   <div
                     key={exam.id}
-                    className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EFE9DF]/30 transition-colors duration-150"
+                    style={palette.topAccentStyle}
+                    className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F0FDFA]/30 transition-colors duration-150"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -479,7 +486,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                           <span className="px-2 py-0.5 rounded bg-[#1F1B16] text-[#FDFBF7] text-[12px] font-medium">
                             {exam.category}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-[#EFE9DF] text-[#5B21B6] text-[12px] font-mono font-medium">
+                          <span className={`px-2 py-0.5 rounded text-[12px] font-mono font-medium ${palette.badgeClass}`}>
                             {exam.taskLabel}
                           </span>
                         </div>
@@ -509,7 +516,8 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                       </span>
                       <button
                         onClick={() => openModeModal(exam, exam.taskLabel)}
-                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium transition-colors duration-150"
+                        style={{ backgroundColor: palette.ink }}
+                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg hover:opacity-90 text-white text-[12px] font-medium transition-opacity duration-150"
                       >
                         Luyện viết <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
@@ -531,12 +539,13 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
               {filteredSpeaking.map((exam) => (
                 <div
                   key={exam.id}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EFE9DF]/30 transition-colors duration-150"
+                  style={palette.topAccentStyle}
+                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#FFF1F2]/25 transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#EFE9DF] text-[#5B21B6] text-[12px] font-mono font-medium">
+                        <span className={`px-2 py-0.5 rounded text-[12px] font-mono font-medium ${palette.badgeClass}`}>
                           {exam.partLabel}
                         </span>
                         {exam.tag && (
@@ -560,7 +569,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     <div className="space-y-1.5 bg-[#F7F4EE] border border-[#1F1B16]/[0.06] rounded-xl p-3">
                       {exam.questions.slice(0, 3).map((q) => (
                         <div key={q.id} className="flex items-start gap-2 text-[12px] text-[#5E554A]">
-                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#EFE9DF] text-[#5B21B6] shrink-0 mt-0.5">
+                          <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${palette.badgeClass}`}>
                             P{q.partNumber}
                           </span>
                           <span className="line-clamp-1 leading-relaxed">{q.question}</span>
@@ -581,7 +590,8 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     </span>
                     <button
                       onClick={() => openModeModal(exam, exam.partLabel)}
-                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium transition-colors duration-150"
+                      style={{ backgroundColor: palette.ink }}
+                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg hover:opacity-90 text-white text-[12px] font-medium transition-opacity duration-150"
                     >
                       Luyện nói <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>

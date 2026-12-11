@@ -22,6 +22,7 @@ import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { BrandIdentity } from './BrandIdentity';
+import { SKILL_PALETTE, REVIEW_PALETTE } from '../utils/skillTheme';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -122,25 +123,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <div className="overflow-hidden ml-3 pl-3 border-l border-[#1F1B16]/[0.08] space-y-1">
               {[
-                { id: 'reading' as NavSection, label: 'Reading', icon: BookOpen },
-                { id: 'listening' as NavSection, label: 'Listening', icon: Headphones },
-                { id: 'writing' as NavSection, label: 'Writing', icon: PenTool },
-                { id: 'speaking' as NavSection, label: 'Speaking', icon: Mic }
+                { id: 'reading' as const, label: 'Reading', icon: BookOpen },
+                { id: 'listening' as const, label: 'Listening', icon: Headphones },
+                { id: 'writing' as const, label: 'Writing', icon: PenTool },
+                { id: 'speaking' as const, label: 'Speaking', icon: Mic }
               ].map((item) => {
                 const Icon = item.icon;
                 const active = activeSection === item.id;
+                const p = SKILL_PALETTE[item.id];
                 return (
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
+                    style={
+                      active
+                        ? { backgroundColor: p.softBg, color: p.textOnSoft, borderColor: p.softBorder }
+                        : undefined
+                    }
                     className={`${navRowBase} ${
                       active
-                        ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                        ? 'font-medium border'
                         : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
                     }`}
                   >
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#5B21B6]' : 'text-[#7B7266]'}`}
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: active ? p.ink : '#7B7266' }}
                       strokeWidth={1.5}
                     />
                     <span>{item.label}</span>
@@ -189,14 +197,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
+                    style={
+                      active
+                        ? { backgroundColor: REVIEW_PALETTE.softBg, color: REVIEW_PALETTE.textOnSoft }
+                        : undefined
+                    }
                     className={`${navRowBase} ${
                       active
-                        ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                        ? 'font-medium border border-[#3F6212]/20'
                         : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
                     }`}
                   >
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#5B21B6]' : 'text-[#7B7266]'}`}
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: active ? REVIEW_PALETTE.ink : '#7B7266' }}
                       strokeWidth={1.5}
                     />
                     <span>{item.label}</span>
@@ -253,15 +267,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom Account & Goal Panel */}
       <div className="p-4 border-t border-[#1F1B16]/[0.08] space-y-2">
         {/* Mini Goal Strip */}
-        <div className="rounded-xl bg-[#EFE9DF]/65 border border-[#1F1B16]/[0.08] px-3 py-2.5 flex items-center justify-between">
+        <div className="rounded-xl bg-[#EEF2FF]/70 border border-[#4338CA]/15 px-3 py-2.5 flex items-center justify-between">
           <div>
-            <div className="text-[12px] text-[#7B7266]">Mục tiêu</div>
-            <div className="text-[15px] font-medium text-[#1F1B16] font-mono tabular-nums leading-tight mt-0.5">
+            <div className="text-[12px] text-[#5E554A]">Mục tiêu</div>
+            <div className="text-[15px] font-medium text-[#3730A3] font-mono tabular-nums leading-tight mt-0.5">
               Band {goals.overall.toFixed(1)}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-mono tabular-nums text-[#5E554A]">
-            <Flame className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#B45309]/20 text-[12px] font-mono tabular-nums">
+            <Flame className="w-3.5 h-3.5 text-[#B45309]" strokeWidth={1.5} />
             {streakDays} ngày
           </span>
         </div>

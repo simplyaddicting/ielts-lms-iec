@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { VideoCategory, VideoLesson } from '../types';
 import { useApp } from '../context/AppContext';
+import { VIDEO_CATEGORY_PALETTE } from '../utils/skillTheme';
 
 function toYoutubeEmbed(url?: string): string | null {
   if (!url) return null;
@@ -83,6 +84,7 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
         {CATEGORIES.map((cat) => {
           const items = videoLessons.filter((v) => v.category === cat.key);
           const isClosed = collapsed[cat.key];
+          const catPalette = VIDEO_CATEGORY_PALETTE[cat.key];
           return (
             <div key={cat.key} className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card overflow-hidden">
               <button
@@ -90,7 +92,10 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                 className="w-full px-6 py-4 flex items-center justify-between hover:bg-[#EFE9DF]/40 transition-colors duration-150 text-left"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EFE9DF] text-[#5E554A] flex items-center justify-center">
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center border border-[#1F1B16]/[0.06]"
+                    style={{ backgroundColor: catPalette.bg, color: catPalette.ink }}
+                  >
                     {isClosed
                       ? <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                       : <ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
@@ -122,8 +127,14 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                         className="text-left group rounded-xl border border-[#1F1B16]/[0.08] overflow-hidden bg-[#F7F4EE]/60 hover:bg-[#EFE9DF]/50 transition-colors duration-150 flex flex-col"
                       >
                         {/* Thumbnail */}
-                        <div className="h-32 bg-[#EFE9DF] p-3 relative flex items-center justify-center border-b border-[#1F1B16]/[0.06]">
-                          <div className="w-10 h-10 rounded-full bg-[#FDFBF7] border border-[#1F1B16]/[0.12] flex items-center justify-center text-[#5B21B6] group-hover:bg-[#5B21B6] group-hover:text-white transition-colors duration-150">
+                        <div
+                          className="h-32 p-3 relative flex items-center justify-center border-b border-[#1F1B16]/[0.06]"
+                          style={{ backgroundColor: catPalette.bg }}
+                        >
+                          <div
+                            className="w-10 h-10 rounded-full bg-[#FDFBF7] border border-[#1F1B16]/[0.12] flex items-center justify-center transition-colors duration-150"
+                            style={{ color: catPalette.ink }}
+                          >
                             <Play className="w-4 h-4 ml-0.5 fill-current" strokeWidth={1.5} />
                           </div>
                           <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-[#1F1B16]/80 text-white text-[11px] font-mono tabular-nums inline-flex items-center gap-1">
