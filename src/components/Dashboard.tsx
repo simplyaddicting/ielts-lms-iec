@@ -157,7 +157,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-950 tracking-tight">
             {user ? `Chào mừng trở lại, ${user.fullName}` : 'Trang chủ luyện thi'}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Theo dõi mục tiêu Band điểm, tiến độ từng kỹ năng và bài giảng mới từ trung tâm.
           </p>
         </div>
@@ -175,7 +175,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <div className="rounded-2xl bg-gradient-to-r from-accent-50 via-amber-50 to-brand-50 border-2 border-accent-300/80 p-4 sm:p-5 shadow-soft space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-extrabold text-brand-950">
-              <Clock className="w-5 h-5 text-accent-600" />
+              <Clock className="w-5 h-5 text-accent-700" />
               Bạn có {inProgressAttempts.length} bài thi đang làm dở
             </div>
             <span className="text-[11px] font-bold text-accent-700 bg-white px-2.5 py-0.5 rounded-full border border-accent-200">
@@ -197,10 +197,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                      <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
                         {att.skill}
                       </span>
-                      <span className="text-[11px] font-semibold text-accent-600">{timeStr}</span>
+                      <span className="text-[11px] font-semibold text-accent-700">{timeStr}</span>
                     </div>
                     <div className="text-xs font-bold text-brand-950 truncate">{att.examTitle}</div>
                   </div>
@@ -210,14 +210,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         requestExamFullscreen();
                         onResumeAttempt(att);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm"
+                      className="px-3 py-1.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm"
                     >
                       Tiếp tục <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => removeInProgressAttempt(att.id)}
                       title="Xóa bài làm dở"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                      className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -246,7 +246,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
             </span>
           </div>
           <div className="mt-4 relative">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
               Mục tiêu Overall
             </div>
             <div className="flex items-baseline gap-2 mt-1">
@@ -267,15 +267,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         >
           <div className="absolute right-0 top-0 w-24 h-24 bg-accent-100/60 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110" />
           <div className="flex items-center justify-between relative">
-            <div className="w-11 h-11 rounded-xl bg-accent-100 text-accent-600 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-accent-100 text-accent-700 flex items-center justify-center">
               <Calendar className="w-6 h-6" />
             </div>
-            <span className="text-xs font-bold text-accent-600 bg-accent-50 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-bold text-accent-700 bg-accent-50 px-2.5 py-1 rounded-full">
               Còn {daysLeft} ngày
             </span>
           </div>
           <div className="mt-4 relative">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
               Ngày thi dự kiến
             </div>
             <div className="text-3xl font-extrabold text-brand-950 mt-1">
@@ -285,7 +285,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         </div>
 
         {/* Chuỗi vào học */}
-        <div className="rounded-2xl bg-gradient-to-br from-brand-800 via-brand-700 to-accent-600 p-5 text-white shadow-glow-purple relative overflow-hidden">
+        <div className="rounded-2xl bg-brand-800 p-5 text-white shadow-glow-purple relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10 blur-xl" />
           <div className="flex items-center justify-between relative">
             <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
@@ -313,12 +313,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 return (
                   <div
                     key={d}
-                    className={`flex-1 text-center py-1 rounded-md text-[10px] font-bold transition-all ${
+                    className={`flex-1 text-center py-1 rounded-md text-[11px] font-bold transition-all ${
                       isToday
                         ? 'bg-amber-300 text-brand-950 ring-2 ring-white'
                         : isActive
-                        ? 'bg-accent-400/90 text-white'
-                        : 'bg-white/15 text-white/60'
+                        ? 'bg-accent-700 text-white'
+                        : 'bg-white/15 text-white'
                     }`}
                   >
                     {d}
@@ -348,7 +348,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   {latestAvg > 0 ? `Band ${latestAvg.toFixed(1)}` : 'Chưa có bài'}
                 </strong>{' '}
                 · Mục tiêu:{' '}
-                <strong className="text-accent-600">Band {activeTargetBand.toFixed(1)}</strong>
+                <strong className="text-accent-700">Band {activeTargetBand.toFixed(1)}</strong>
               </p>
             </div>
 
@@ -381,7 +381,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           {/* Interactive SVG Line Chart */}
           <div className="w-full overflow-x-auto">
             {points.length === 0 ? (
-              <div className="h-52 flex flex-col items-center justify-center text-slate-400 text-sm">
+              <div className="h-52 flex flex-col items-center justify-center text-slate-600 text-sm">
                 Chưa có dữ liệu làm bài cho kỹ năng này. Hãy làm bài thi đầu tiên!
               </div>
             ) : (
@@ -519,7 +519,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> Speaking
             </span>
-            <span className="ml-auto text-[11px] text-slate-400">
+            <span className="ml-auto text-[11px] text-slate-600">
               Tổng cộng {scoreHistory.length} bài đã hoàn thành
             </span>
           </div>
@@ -532,7 +532,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               Luyện thi nhanh hôm nay
             </h2>
             <p className="text-xs text-slate-500 mb-4">
-              Chọn kỹ năng chuẩn CBT hoặc vào mục Ôn tập hằng ngày.
+              Chọn kỹ năng CBT hoặc ôn tập mỗi ngày.
             </p>
             <div className="space-y-2.5">
               {[
@@ -548,7 +548,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   title: 'Luyện Listening CBT',
                   desc: 'Audio chuẩn tốc độ thi & Transcript',
                   icon: Headphones,
-                  bg: 'bg-accent-50 text-accent-600'
+                  bg: 'bg-accent-50 text-accent-700'
                 },
                 {
                   id: 'writing' as NavSection,
@@ -614,7 +614,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
           </div>
           <button
             onClick={() => onNavigate('videos')}
-            className="text-xs font-bold text-brand-600 hover:text-accent-600 inline-flex items-center gap-1"
+            className="text-xs font-bold text-brand-600 hover:text-accent-700 inline-flex items-center gap-1"
           >
             Xem tất cả <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -635,10 +635,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-100 text-brand-700">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-100 text-brand-700">
                       {vid.category}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-medium">
+                    <span className="text-[11px] text-slate-600 font-medium">
                       {vid.duration}
                     </span>
                   </div>
@@ -647,7 +647,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                   </div>
                   <div className="text-xs text-slate-500 mt-1">{vid.instructor}</div>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-accent-500 text-white flex items-center justify-center shrink-0 group-hover:bg-accent-600 group-hover:translate-x-0.5 transition-all shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-accent-700 text-white flex items-center justify-center shrink-0 group-hover:bg-accent-800 group-hover:translate-x-0.5 transition-all shadow-sm">
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </div>
@@ -709,13 +709,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
+                    <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-800">
                       {rec.skill}
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                       {rec.mode === 'mock' ? 'Thi thử' : 'Luyện tập'}
                     </span>
-                    <span className="text-[11px] text-slate-400">{rec.date}</span>
+                    <span className="text-[11px] text-slate-600">{rec.date}</span>
                     {typeof rec.correctCount === 'number' && typeof rec.totalQuestions === 'number' && (
                       <span className="text-[11px] font-semibold text-emerald-700">
                         · Đúng {rec.correctCount}/{rec.totalQuestions} câu
@@ -733,7 +733,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <div className="px-3 py-1 rounded-xl bg-gradient-to-r from-brand-700 to-accent-500 text-white text-xs font-extrabold">
+                  <div className="px-3 py-1 rounded-xl bg-brand-700 text-white text-xs font-extrabold">
                     Band {rec.band.toFixed(1)}
                   </div>
                   {rec.details ? (
@@ -753,7 +753,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                         : 'Xem bài làm'}
                     </button>
                   ) : (
-                    <span className="text-[11px] text-slate-400 italic px-2">Tóm tắt điểm</span>
+                    <span className="text-[11px] text-slate-600 italic px-2">Tóm tắt điểm</span>
                   )}
                 </div>
               </div>
@@ -770,13 +770,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               <div className="px-6 py-4 border-b border-brand-100 flex items-center justify-between gap-3 bg-[#FCFBFF]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-700 text-white">
+                    <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-700 text-white">
                       {reviewRecord.skill}
                     </span>
-                    <span className="text-xs font-bold text-accent-600">
+                    <span className="text-xs font-bold text-accent-700">
                       Band {reviewRecord.band.toFixed(1)}
                     </span>
-                    <span className="text-xs text-slate-400">· {reviewRecord.date}</span>
+                    <span className="text-xs text-slate-600">· {reviewRecord.date}</span>
                   </div>
                   <h3 className="text-base font-extrabold text-brand-950 truncate">
                     {reviewRecord.examTitle}
@@ -784,7 +784,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 </div>
                 <button
                   onClick={() => setReviewRecord(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -811,10 +811,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <span className="mr-2 text-[10px] font-extrabold uppercase tracking-wide text-brand-600">
+                            <span className="mr-2 text-[11px] font-extrabold uppercase tracking-wide text-brand-600">
                               {item.sectionTitle}
                             </span>
-                            <span className="text-[11px] font-bold text-slate-400">Câu {item.questionId}</span>
+                            <span className="text-[11px] font-bold text-slate-600">Câu {item.questionId}</span>
                           </div>
                           {item.correct
                             ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -913,7 +913,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
               </div>
               <button
                 onClick={() => setGoalModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -979,7 +979,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-brand-600 to-accent-500 hover:opacity-95 shadow-glow-purple"
+                  className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-brand-700 hover:opacity-95 shadow-glow-purple"
                 >
                   Lưu mục tiêu
                 </button>

@@ -64,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
         <button
           onClick={onCloseMobile}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-700"
+          className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           aria-label="Đóng menu"
         >
           <X className="w-5 h-5" />
@@ -78,7 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => handleNav('dashboard')}
           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             activeSection === 'dashboard'
-              ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-glow-purple'
+              ? 'bg-brand-700 text-white shadow-glow-purple'
               : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
           }`}
         >
@@ -101,9 +101,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>Kĩ năng</span>
             </span>
             {skillsOpen ? (
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              <ChevronDown className="w-4 h-4 text-slate-600" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-slate-600" />
             )}
           </button>
 
@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleNav(item.id)}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
                       active
-                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold translate-x-1'
+                        ? 'bg-accent-700 text-white shadow-glow-orange font-semibold translate-x-1'
                         : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
                     }`}
                   >
@@ -155,9 +155,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>Ôn tập</span>
             </span>
             {reviewOpen ? (
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              <ChevronDown className="w-4 h-4 text-slate-600" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-slate-600" />
             )}
           </button>
 
@@ -180,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleNav(item.id)}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
                       active
-                        ? 'bg-accent-500 text-white shadow-glow-orange font-semibold translate-x-1'
+                        ? 'bg-accent-700 text-white shadow-glow-orange font-semibold translate-x-1'
                         : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 hover:translate-x-0.5'
                     }`}
                   >
@@ -199,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleNav('videos')}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
               activeSection === 'videos'
-                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-glow-purple'
+                ? 'bg-brand-700 text-white shadow-glow-purple'
                 : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
             }`}
           >
@@ -215,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => handleNav('admin')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
                 activeSection === 'admin'
-                  ? 'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-glow-orange'
+                  ? 'bg-accent-700 text-white shadow-glow-orange'
                   : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
               }`}
             >
@@ -229,16 +229,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom Account & Goal Panel */}
       <div className="p-3.5 border-t border-brand-100/80 space-y-2.5">
         {/* Mini Goal Strip */}
-        <div className="rounded-xl bg-gradient-to-r from-brand-900 to-brand-700 px-3.5 py-2.5 text-white flex items-center justify-between">
+        <div className="rounded-xl bg-brand-800 px-3.5 py-2.5 text-white flex items-center justify-between">
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-brand-200 font-semibold">
+            <div className="text-[11px] uppercase tracking-wider text-brand-200 font-semibold">
               Mục tiêu
             </div>
             <div className="text-base font-extrabold leading-tight">
               Band {goals.overall.toFixed(1)}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold bg-accent-500 px-2.5 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1 text-xs font-bold bg-accent-700 px-2.5 py-1 rounded-full">
             <Flame className="w-3.5 h-3.5" />
             {streakDays} ngày
           </span>
@@ -248,12 +248,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {user ? (
           <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-600 to-accent-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-brand-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
                 {user.fullName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-brand-950 truncate">{user.fullName}</div>
-                <div className="text-[10px] font-semibold text-brand-600">
+                <div className="text-[11px] font-semibold text-brand-600">
                   {user.role === 'admin' ? 'Giáo viên / Admin' : 'Học viên'}
                 </div>
               </div>
@@ -261,7 +261,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={() => setLogoutConfirmOpen(true)}
               title="Đăng xuất"
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-white hover:text-rose-600 transition-colors"
+              className="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-rose-600 transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>
