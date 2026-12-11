@@ -115,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
       : 'Đặt mật khẩu mới';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F1B16]/45 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#1F1B16]/45 backdrop-blur-[2px]">
       <div className="bg-[#FDFBF7] rounded-2xl max-w-md w-full p-6 shadow-floating border border-[#1F1B16]/[0.08] relative">
         <button
           onClick={handleClose}
