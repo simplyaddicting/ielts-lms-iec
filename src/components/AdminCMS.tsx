@@ -1044,10 +1044,10 @@ export const AdminCMS: React.FC = () => {
       <button
         type="button"
         onClick={onEdit}
-        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-700 hover:bg-brand-50"
+        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50"
         title="Chỉnh sửa"
       >
-        <Pencil className="w-4 h-4" />
+        <Pencil className="w-3.5 h-3.5" /> Sửa
       </button>
       <button
         type="button"

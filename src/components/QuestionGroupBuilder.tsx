@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, CheckCircle2, Layers, ArrowUp, ArrowDown, Shuffle, Upload } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Layers, ArrowUp, ArrowDown, Shuffle, Upload, Pencil, X } from 'lucide-react';
 import { ReadingQuestionType, ListeningQuestionType } from '../types';
 import { uploadMediaFile } from '../lib/supabase';
 
@@ -106,6 +106,11 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
   );
   const [qExplain, setQExplain] = useState('');
   const [draftQuestions, setDraftQuestions] = useState<BuiltQuestion[]>([]);
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+
+  const updateSavedGroup = (groupId: string, update: (group: BuiltQuestionGroup) => BuiltQuestionGroup) => {
+    onChange(groups.map((group) => group.id === groupId ? update(group) : group));
+  };
 
   const needsLegend =
     groupType === 'Matching Headings' ||
@@ -282,28 +287,56 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
             )}
           </div>
           {groups.map((g, idx) => (
-            <div
-              key={g.id}
-              className="bg-white rounded-lg border border-emerald-200/80 px-3 py-2 flex items-center justify-between text-xs gap-2"
-            >
-              <div className="min-w-0 truncate">
-                <span className="font-extrabold text-brand-800">Nhóm {idx + 1}:</span>{' '}
-                <span className="font-bold text-accent-600">{g.type}</span>{' '}
-                <span className="text-slate-500">
-                  ({g.questions.length} câu{g.legend ? ` · ${g.legend.length} mục` : ''}{g.imageUrl ? ' · Có ảnh sơ đồ' : ''})
-                </span>
+            <div key={g.id} className="bg-white rounded-lg border border-emerald-200/80 px-3 py-2 text-xs space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 truncate">
+                  <span className="font-extrabold text-brand-800">Nhóm {idx + 1}:</span>{' '}
+                  <span className="font-bold text-accent-600">{g.type}</span>{' '}
+                  <span className="text-slate-500">
+                    ({g.questions.length} câu{g.legend ? ` · ${g.legend.length} mục` : ''}{g.imageUrl ? ' · Có ảnh sơ đồ' : ''})
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button type="button" onClick={() => setEditingGroupId(editingGroupId === g.id ? null : g.id)} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-bold ${editingGroupId === g.id ? 'bg-amber-100 text-amber-800' : 'text-brand-700 hover:bg-brand-50'}`}>
+                    {editingGroupId === g.id ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+                    {editingGroupId === g.id ? 'Đóng sửa' : 'Sửa câu hỏi'}
+                  </button>
+                  <button type="button" disabled={idx === 0} onClick={() => onChange(moveItem(groups, idx, -1))} title="Chuyển nhóm lên" className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" disabled={idx === groups.length - 1} onClick={() => onChange(moveItem(groups, idx, 1))} title="Chuyển nhóm xuống" className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" onClick={() => { onChange(groups.filter((x) => x.id !== g.id)); if (editingGroupId === g.id) setEditingGroupId(null); }} title="Xóa nhóm" className="text-slate-400 hover:text-rose-600 p-1">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button type="button" disabled={idx === 0} onClick={() => onChange(moveItem(groups, idx, -1))} className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-                <button type="button" disabled={idx === groups.length - 1} onClick={() => onChange(moveItem(groups, idx, 1))} className="p-1 rounded text-slate-400 hover:text-brand-700 disabled:opacity-30">
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
-                <button type="button" onClick={() => onChange(groups.filter((x) => x.id !== g.id))} className="text-slate-400 hover:text-rose-600 p-1">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              {editingGroupId === g.id && (
+                <div className="space-y-3 border-t border-emerald-100 pt-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Hướng dẫn nhóm</label>
+                    <input value={g.instruction} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, instruction: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs" />
+                  </div>
+                  {g.legend && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Danh sách lựa chọn chung (mỗi dòng: mã. nội dung)</label>
+                      <textarea rows={Math.min(8, Math.max(2, g.legend.length))} value={g.legend.map((item) => `${item.key}. ${item.text}`).join('\n')} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, legend: e.target.value.split(/\r?\n/).filter((line) => line.trim()).map((line, i) => { const match = line.match(/^([A-Za-z0-9]+)[.)\s]+(.*)$/); return match ? { key: match[1], text: match[2] } : { key: String(i + 1), text: line.trim() }; }) }))} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-mono" />
+                    </div>
+                  )}
+                  {g.questions.map((question, qIdx) => (
+                    <div key={`${g.id}-${qIdx}`} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                      <div className="text-[11px] font-extrabold text-brand-800">Câu {qIdx + 1}</div>
+                      <textarea rows={2} aria-label={`Nội dung câu ${qIdx + 1}`} value={question.prompt} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, questions: group.questions.map((q, i) => i === qIdx ? { ...q, prompt: e.target.value } : q) }))} placeholder="Nội dung câu hỏi" className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs" />
+                      {question.options && (
+                        <textarea rows={Math.min(6, Math.max(2, question.options.length))} aria-label={`Các lựa chọn câu ${qIdx + 1}`} value={question.options.join('\n')} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, questions: group.questions.map((q, i) => i === qIdx ? { ...q, options: e.target.value.split(/\r?\n/).filter((option) => option.trim()) } : q) }))} placeholder="Mỗi lựa chọn một dòng" className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-mono" />
+                      )}
+                      <input aria-label={`Đáp án câu ${qIdx + 1}`} value={question.answer} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, questions: group.questions.map((q, i) => i === qIdx ? { ...q, answer: e.target.value } : q) }))} placeholder="Đáp án đúng" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold" />
+                      <textarea rows={2} aria-label={`Giải thích câu ${qIdx + 1}`} value={question.explanation} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, questions: group.questions.map((q, i) => i === qIdx ? { ...q, explanation: e.target.value } : q) }))} placeholder="Giải thích đáp án" className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs" />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
