@@ -27,7 +27,7 @@ export const WritingChart: React.FC<WritingChartProps> = ({ chart, compact = fal
             {chart.title}
           </div>
           {chart.subtitle && !compact && (
-            <div className="text-[11px] text-slate-400">{chart.subtitle}</div>
+            <div className="text-[11px] text-slate-600">{chart.subtitle}</div>
           )}
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">

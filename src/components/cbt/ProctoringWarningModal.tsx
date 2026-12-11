@@ -37,7 +37,7 @@ export const ProctoringWarningModal: React.FC<ProctoringWarningModalProps> = ({
         </div>
         <button
           onClick={onReturn}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-glow-purple"
+          className="w-full py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-glow-purple"
         >
           <Maximize2 className="w-4 h-4" /> Quay lại toàn màn hình & Tiếp tục thi
         </button>

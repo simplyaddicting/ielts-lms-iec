@@ -335,7 +335,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] text-slate-600">
               {config.mode === 'mock'
                 ? 'Thi thử Speaking AI chuẩn CBT'
                 : 'Luyện nói Speaking & Chấm phát âm AI'}
@@ -419,7 +419,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
               </div>
             )}
 
-            <div className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 pt-1">
+            <div className="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5 pt-1">
               <Clock className="w-3.5 h-3.5 text-accent-500" />
               Thời lượng khuyến nghị: {formatMMSS(currentQ.speakSeconds)}
             </div>
@@ -457,14 +457,14 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           )}
 
           {/* Audio Recorder Console */}
-          <div className="rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white p-6 shadow-glow-purple space-y-4 text-center">
+          <div className="rounded-3xl bg-brand-900 text-white p-6 shadow-glow-purple space-y-4 text-center">
             <div className="flex items-center justify-center">
               {!isRecording ? (
                 <button
                   type="button"
                   disabled={Boolean(mockEndedNotice) || gradingQId === currentQ.id}
                   onClick={startRecording}
-                  className="w-20 h-20 rounded-full bg-gradient-to-br from-accent-500 to-rose-500 hover:scale-105 active:scale-95 transition-transform flex items-center justify-center shadow-glow-orange disabled:opacity-40"
+                  className="w-20 h-20 rounded-full bg-accent-700 hover:scale-105 active:scale-95 transition-transform flex items-center justify-center shadow-glow-orange disabled:opacity-40"
                   title="Bấm để bắt đầu ghi âm"
                 >
                   <Mic className="w-9 h-9 text-white" />
@@ -527,7 +527,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                     type="button"
                     onClick={handleGradeCurrent}
                     disabled={gradingQId === currentQ.id}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-accent-500 to-amber-500 hover:opacity-95 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-glow-orange disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-accent-700 hover:opacity-95 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-glow-orange disabled:opacity-50"
                   >
                     {gradingQId === currentQ.id ? (
                       <>
@@ -563,7 +563,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                 onClick={() => setRightTab('sample')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                   rightTab === 'sample'
-                    ? 'bg-accent-500 text-white shadow-sm'
+                    ? 'bg-accent-700 text-white shadow-sm'
                     : 'text-brand-800 hover:bg-brand-100'
                 }`}
               >
@@ -672,7 +672,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                   P{q.partNumber} · Câu {idx + 1}
                 </span>
                 {fb ? (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[10px] font-extrabold">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[11px] font-extrabold">
                     {fb.overallBand.toFixed(1)}
                   </span>
                 ) : hasRec ? (

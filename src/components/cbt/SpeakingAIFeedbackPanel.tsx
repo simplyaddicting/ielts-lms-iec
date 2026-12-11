@@ -41,11 +41,11 @@ export const SpeakingAIFeedbackPanel: React.FC<SpeakingAIFeedbackPanelProps> = (
   return (
     <div className="space-y-5">
       {/* Overall Band Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-brand-900 via-brand-700 to-accent-600 text-white p-5 shadow-glow-purple">
+      <div className="rounded-2xl bg-brand-900 text-white p-5 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur border border-white/25 flex flex-col items-center justify-center shrink-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brand-100">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-brand-100">
                 Band
               </span>
               <span className="text-2xl font-extrabold text-amber-300 leading-none">
@@ -57,9 +57,9 @@ export const SpeakingAIFeedbackPanel: React.FC<SpeakingAIFeedbackPanelProps> = (
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                 AI Nghe & Chấm Speaking ({feedback.modelUsed})
               </div>
-              <h3 className="text-base font-extrabold leading-snug">
+              <h2 className="text-base font-extrabold leading-snug">
                 Đánh giá chi tiết Speaking Part {partNumber}
-              </h3>
+              </h2>
               <p className="text-[11px] text-brand-100/90 mt-0.5">
                 4 tiêu chí chấm thang nguyên chuẩn IELTS · Đã lưu điểm lên biểu đồ Trang chủ
               </p>
@@ -106,7 +106,7 @@ export const SpeakingAIFeedbackPanel: React.FC<SpeakingAIFeedbackPanelProps> = (
               </div>
               <div className="h-1.5 rounded-full bg-brand-50 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-brand-600 to-accent-500 rounded-full"
+                  className="h-full bg-brand-400 rounded-full"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -198,7 +198,7 @@ export const SpeakingAIFeedbackPanel: React.FC<SpeakingAIFeedbackPanelProps> = (
       {feedback.actionPlanVi.length > 0 && (
         <div className="rounded-2xl bg-accent-50/70 border border-accent-200 p-4 space-y-2">
           <div className="text-xs font-extrabold text-accent-800 flex items-center gap-1.5">
-            <Target className="w-4 h-4 text-accent-600" />
+            <Target className="w-4 h-4 text-accent-700" />
             Ưu tiên luyện tập để tăng Band Speaking
           </div>
           <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">

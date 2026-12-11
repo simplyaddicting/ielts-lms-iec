@@ -299,7 +299,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] text-slate-600">
               {config.mode === 'mock' ? 'Thi thử Listening CBT (Khóa tua)' : 'Luyện tập Listening'}
             </div>
           </div>
@@ -349,7 +349,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           {!submitted ? (
             <button
               onClick={() => handleSubmit()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold shadow-glow-orange"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
             </button>
@@ -404,7 +404,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={togglePlay}
-                className="w-10 h-10 rounded-full bg-accent-500 hover:bg-accent-600 flex items-center justify-center text-white shadow-glow-orange transition-transform active:scale-95"
+                className="w-10 h-10 rounded-full bg-accent-700 hover:bg-accent-800 flex items-center justify-center text-white shadow-sm transition-transform active:scale-95"
                 title={isPlaying ? 'Tạm dừng' : 'Phát Audio'}
               >
                 {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
@@ -449,7 +449,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                     key={spd}
                     onClick={() => setPlaybackRate(spd)}
                     className={`px-2 py-1 rounded text-[11px] font-bold ${
-                      playbackRate === spd ? 'bg-accent-500 text-white' : 'text-brand-200 hover:text-white'
+                      playbackRate === spd ? 'bg-accent-700 text-white' : 'text-brand-200 hover:text-white'
                     }`}
                   >
                     {spd}x
@@ -463,7 +463,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
       {/* Result Banner */}
       {submitted && (
-        <div className="bg-gradient-to-r from-brand-700 to-accent-600 text-white px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="bg-brand-800 text-white px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             <Award className="w-6 h-6 text-amber-300" />
             <div className="text-sm font-bold">
@@ -487,7 +487,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           {/* Questions Area */}
           <div className={`${showTranscript ? 'lg:col-span-7' : ''} space-y-6`}>
             <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card">
-              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-accent-600 bg-accent-50 px-3 py-1 rounded-full mb-2">
+              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-accent-700 bg-accent-50 px-3 py-1 rounded-full mb-2">
                 Part {currentPart.partNumber}
               </span>
               <h2 className="text-xl font-extrabold text-brand-950">{currentPart.title}</h2>
@@ -584,7 +584,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                             q.type === 'Multiple Choice (Many Answers)') &&
                           q.options ? (
                           <div className="space-y-1.5">
-                            <div className="text-[11px] font-bold text-accent-600 mb-1">
+                            <div className="text-[11px] font-bold text-accent-700 mb-1">
                               Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}
                               {val ? val.split(',').filter(Boolean).length : 0}/{q.maxSelect || 2})
                             </div>

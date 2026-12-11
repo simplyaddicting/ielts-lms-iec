@@ -30,6 +30,14 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   Building2
 };
 
+const TOPIC_HEADER_TONES: Record<string, string> = {
+  'vocab-env': 'bg-emerald-700',
+  'vocab-tech': 'bg-brand-800',
+  'vocab-edu': 'bg-amber-700',
+  'vocab-urban': 'bg-slate-800',
+  'saved-vocabulary-phrases': 'bg-indigo-800'
+};
+
 const SAVED_PHRASES_TOPIC_ID = 'saved-vocabulary-phrases';
 
 export const VocabularyPractice: React.FC = () => {
@@ -102,7 +110,7 @@ export const VocabularyPractice: React.FC = () => {
           <h1 className="text-2xl font-extrabold text-brand-950">
             Ôn tập Từ vựng theo chủ đề
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Học từ vựng học thuật IELTS bằng Flashcard lật thẻ 3D kết hợp bài tập ngắn củng cố.
           </p>
         </div>
@@ -118,7 +126,7 @@ export const VocabularyPractice: React.FC = () => {
                 onClick={() => openTopic(topic)}
                 className="cursor-pointer group rounded-2xl bg-white border border-brand-100 shadow-card hover:shadow-glow-purple hover:border-brand-300 transition-all overflow-hidden flex flex-col"
               >
-                <div className={`h-24 bg-gradient-to-r ${topic.color} p-5 flex items-center justify-between text-white`}>
+                <div className={`h-24 ${TOPIC_HEADER_TONES[topic.id] || 'bg-brand-800'} p-5 flex items-center justify-between text-white`}>
                   <div className="flex items-center gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
                       <Icon className="w-6 h-6" />
@@ -127,7 +135,7 @@ export const VocabularyPractice: React.FC = () => {
                       <span className="text-[11px] font-bold uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full">
                         {topic.bandRange}
                       </span>
-                      <h3 className="font-extrabold text-lg leading-tight mt-1">{topic.title}</h3>
+                      <h2 className="font-extrabold text-lg leading-tight mt-1">{topic.title}</h2>
                     </div>
                   </div>
                 </div>
@@ -140,13 +148,13 @@ export const VocabularyPractice: React.FC = () => {
                       <span className="text-brand-800">
                         {topic.cards.length ? `Đã thuộc ${learnedCount}/${topic.cards.length} từ` : 'Chưa có thẻ nào'}
                       </span>
-                      <span className="text-accent-600">
+                      <span className="text-accent-700">
                         {topic.quiz.length ? `${topic.quiz.length} câu bài tập` : `${topic.cards.length} flashcard`}
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-brand-50 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-brand-600 to-accent-500 transition-all"
+                        className="h-full bg-brand-600 transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -205,7 +213,7 @@ export const VocabularyPractice: React.FC = () => {
               onClick={() => setTab('quiz')}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
                 tab === 'quiz'
-                  ? 'bg-accent-500 text-white shadow-sm'
+                  ? 'bg-accent-700 text-white shadow-sm'
                   : 'text-slate-600 hover:text-brand-800'
               }`}
             >
@@ -315,7 +323,7 @@ export const VocabularyPractice: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span className="text-base sm:text-lg font-extrabold text-brand-900 leading-tight">{card.word}</span>
-                    <span className="text-[11px] font-bold text-accent-600 bg-accent-50 px-2.5 py-0.5 rounded-full shrink-0">
+                    <span className="text-[11px] font-bold text-accent-700 bg-accent-50 px-2.5 py-0.5 rounded-full shrink-0">
                       {card.pos}
                     </span>
                   </div>
@@ -337,7 +345,7 @@ export const VocabularyPractice: React.FC = () => {
                   <div className="space-y-2 pt-1">
                     {card.synonyms && card.synonyms.length > 0 && (
                       <div>
-                        <div className="text-[10px] font-extrabold text-emerald-700 uppercase mb-1">
+                        <div className="text-[11px] font-extrabold text-emerald-700 uppercase mb-1">
                           Từ đồng nghĩa (Synonyms)
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -354,7 +362,7 @@ export const VocabularyPractice: React.FC = () => {
                     )}
                     {card.antonyms && card.antonyms.length > 0 && (
                       <div>
-                        <div className="text-[10px] font-extrabold text-rose-700 uppercase mb-1">
+                        <div className="text-[11px] font-extrabold text-rose-700 uppercase mb-1">
                           Từ trái nghĩa (Antonyms)
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -372,7 +380,7 @@ export const VocabularyPractice: React.FC = () => {
                   </div>
                 ) : (
                   <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase mb-1.5">
+                    <div className="text-[11px] font-bold text-slate-600 uppercase mb-1.5">
                       Collocations hay dùng
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -516,7 +524,7 @@ export const VocabularyPractice: React.FC = () => {
             ) : (
               <button
                 onClick={() => setQuizChecked(true)}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white text-xs font-bold shadow-glow-purple"
+                className="px-6 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-sm"
               >
                 Kiểm tra đáp án
               </button>

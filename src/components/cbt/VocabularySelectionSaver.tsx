@@ -151,7 +151,7 @@ export const VocabularySelectionSaver: React.FC<VocabularySelectionSaverProps> =
                 <h2 className="text-lg font-extrabold text-brand-950">Lưu từ / cụm từ</h2>
                 <p className="mt-1 text-xs text-slate-500">Từ {sourceTitle} · Thẻ sẽ nằm trong “Những cụm từ đã lưu”.</p>
               </div>
-              <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Đóng">
+              <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" aria-label="Đóng">
                 <X className="h-5 w-5" />
               </button>
             </div>

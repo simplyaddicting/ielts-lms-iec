@@ -88,7 +88,7 @@ export const DictationPractice: React.FC = () => {
             <Mic2 className="w-6 h-6 text-accent-500" />
             Nghe chép chính tả (Dictation)
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Chọn chủ đề, nghe audio và điền từ còn thiếu vào bài tập đục lỗ để luyện phản xạ bắt âm.
           </p>
         </div>
@@ -106,20 +106,20 @@ export const DictationPractice: React.FC = () => {
                   <span className="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">
                     {topic.level}
                   </span>
-                  <span className="text-xs text-slate-400 font-medium">
+                  <span className="text-xs text-slate-600 font-medium">
                     {topic.sentences.length} câu luyện nghe
                   </span>
                 </div>
-                <h3 className="font-extrabold text-brand-950 text-base group-hover:text-brand-700">
+                <h2 className="font-extrabold text-brand-950 text-base group-hover:text-brand-700">
                   {topic.title}
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   {topic.description}
                 </p>
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                <span className="text-slate-400 font-medium">{topic.accent}</span>
-                <span className="font-bold text-accent-600 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span className="text-slate-600 font-medium">{topic.accent}</span>
+                <span className="font-bold text-accent-700 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                   Bắt đầu nghe <ChevronRight className="w-4 h-4" />
                 </span>
               </div>
@@ -196,10 +196,10 @@ export const DictationPractice: React.FC = () => {
             <audio key={sentence.audioUrl} src={sentence.audioUrl} controls className="flex-1 h-9" />
           </div>
         ) : (
-        <div className="rounded-2xl bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 p-4 flex flex-wrap items-center gap-4 text-white">
+        <div className="rounded-2xl bg-brand-900 p-4 flex flex-wrap items-center gap-4 text-white">
           <button
             onClick={() => (isPlaying ? stopSpeech() : playSentence(sentence.fullText))}
-            className="w-12 h-12 rounded-full bg-accent-500 hover:bg-accent-600 flex items-center justify-center text-white shadow-glow-orange shrink-0 transition-transform active:scale-95"
+            className="w-12 h-12 rounded-full bg-accent-700 hover:bg-accent-800 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform active:scale-95"
           >
             {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
           </button>
@@ -228,7 +228,7 @@ export const DictationPractice: React.FC = () => {
                 key={r}
                 onClick={() => setRate(r)}
                 className={`px-2 py-1 rounded-lg text-[11px] font-bold ${
-                  rate === r ? 'bg-accent-500 text-white' : 'text-brand-200 hover:text-white'
+                  rate === r ? 'bg-accent-700 text-white' : 'text-brand-200 hover:text-white'
                 }`}
               >
                 {r === 0.95 ? '1x' : `${r}x`}
@@ -315,7 +315,7 @@ export const DictationPractice: React.FC = () => {
             </button>
             <button
               onClick={() => setChecked(true)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white text-xs font-bold shadow-glow-purple"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-bold shadow-sm hover:bg-brand-800"
             >
               <CheckCircle2 className="w-4 h-4" /> Kiểm tra
             </button>
@@ -334,7 +334,7 @@ export const DictationPractice: React.FC = () => {
           <button
             disabled={sentenceIdx === activeTopic.sentences.length - 1}
             onClick={() => goSentence(sentenceIdx + 1)}
-            className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-accent-600 disabled:opacity-30"
+            className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-accent-700 disabled:opacity-30"
           >
             Câu tiếp theo <ChevronRight className="w-4 h-4" />
           </button>

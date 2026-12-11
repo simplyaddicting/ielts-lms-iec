@@ -6,6 +6,11 @@
   body {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   }
+
+  ::placeholder {
+    color: #475569;
+    opacity: 1;
+  }
 }
 
 /* Custom sleek scrollbars */

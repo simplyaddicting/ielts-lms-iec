@@ -122,7 +122,7 @@ export const ParaphrasePractice: React.FC = () => {
             <Repeat2 className="w-6 h-6 text-brand-600" />
             Luyện tập Paraphrase đề bài Writing
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Tự động lọc toàn bộ đề bài từ kho Writing kèm <strong>AI nhận xét trực tiếp</strong> độ chuẩn nghĩa, ngữ pháp & từ vựng.
           </p>
         </div>
@@ -179,10 +179,10 @@ export const ParaphrasePractice: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-brand-700 text-white text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-brand-700 text-white text-[11px] font-bold">
                     Task {p.taskNumber}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-accent-100 text-accent-700 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-accent-100 text-accent-700 text-[11px] font-bold">
                     {p.category}
                   </span>
                 </div>
@@ -198,7 +198,7 @@ export const ParaphrasePractice: React.FC = () => {
         {current && (
           <div className="lg:col-span-8 rounded-3xl bg-white p-6 sm:p-8 border border-brand-100 shadow-card space-y-6">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-accent-500" />
                 Nhìn đề bài gốc ({`Task ${current.taskNumber} · ${current.category}`})
               </div>
@@ -224,7 +224,7 @@ export const ParaphrasePractice: React.FC = () => {
                   onClick={handleSubmitParaphrase}
                   disabled={!userInput.trim() || aiLoading}
                   title="Gửi để AI nhận xét"
-                  className="absolute right-3 bottom-3 w-11 h-11 rounded-full bg-gradient-to-r from-brand-600 to-accent-500 text-white flex items-center justify-center shadow-glow-orange hover:scale-105 transition-transform disabled:opacity-40"
+                  className="absolute right-3 bottom-3 w-11 h-11 rounded-full bg-brand-700 text-white flex items-center justify-center shadow-sm hover:bg-brand-800 hover:scale-105 transition-transform disabled:opacity-40"
                 >
                   {aiLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -267,7 +267,7 @@ export const ParaphrasePractice: React.FC = () => {
                   <div className="rounded-2xl border-2 border-brand-300 bg-gradient-to-br from-brand-50/80 via-white to-accent-50/50 p-5 space-y-4 shadow-soft">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-700 to-accent-500 text-white font-extrabold text-sm shadow-sm">
+                        <div className="px-3 py-1.5 rounded-xl bg-brand-700 text-white font-extrabold text-sm shadow-sm">
                           {aiFeedback.scoreOutOf10}/10 · Band {aiFeedback.estimatedBand.toFixed(1)}
                         </div>
                         {aiFeedback.meaningPreserved ? (
@@ -280,7 +280,7 @@ export const ParaphrasePractice: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] font-bold text-slate-400">
+                      <span className="text-[11px] font-bold text-slate-600">
                         AI: {aiFeedback.modelUsed}
                       </span>
                     </div>

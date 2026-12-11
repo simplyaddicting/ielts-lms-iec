@@ -224,7 +224,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           </button>
           <div className="truncate">
             <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] text-slate-600">
               {config.mode === 'mock' ? 'Thi thử Writing CBT' : 'Luyện tập Writing'}
             </div>
           </div>
@@ -269,7 +269,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           {!submitted ? (
             <button
               onClick={() => handleSubmit()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-glow-orange"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold shadow-glow-orange"
             >
               Nộp & Chấm AI <Send className="w-3.5 h-3.5" />
             </button>
@@ -349,7 +349,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                 </span>
               </div>
               <div className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                {currentText || <span className="italic text-slate-400">Chưa nhập nội dung cho Task này.</span>}
+                {currentText || <span className="italic text-slate-600">Chưa nhập nội dung cho Task này.</span>}
               </div>
             </div>
           )}
@@ -359,7 +359,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
             <div className="rounded-xl bg-brand-50/70 border border-brand-200 p-3.5 text-xs text-brand-900 flex items-center justify-between gap-2">
               <span>
                 Lần chấm AI gần nhất cho Task {currentTask.taskNumber}:{' '}
-                <strong className="text-accent-600">
+                <strong className="text-accent-700">
                   Band {previousCachedFeedback.overallBand.toFixed(1)}
                 </strong>
               </span>
@@ -411,7 +411,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="text-slate-400">Bấm Nộp & Chấm AI khi hoàn tất</span>
+                <span className="text-slate-600">Bấm Nộp & Chấm AI khi hoàn tất</span>
               </div>
             </>
           ) : (
@@ -433,7 +433,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                     onClick={() => setRightTab('sample')}
                     className={`px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                       rightTab === 'sample'
-                        ? 'bg-accent-500 text-white shadow-sm'
+                        ? 'bg-accent-700 text-white shadow-sm'
                         : 'text-brand-800 hover:bg-brand-100'
                     }`}
                   >
@@ -446,7 +446,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                   gradingTaskNum !== currentTask.taskNumber && (
                     <button
                       onClick={() => runAIGradingForTask(activeTaskIdx)}
-                      className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-glow-purple"
+                      className="px-4 py-1.5 rounded-xl bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-glow-purple"
                     >
                       <Sparkles className="w-3.5 h-3.5" /> Chấm Task {currentTask.taskNumber} bằng AI
                     </button>
@@ -534,7 +534,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                 Task {t.taskNumber} ({countWords(essays[t.taskNumber] || '')} từ)
               </span>
               {graded && (
-                <span className="px-2 py-0.5 rounded-md bg-amber-300 text-brand-950 text-[10px] font-extrabold">
+                <span className="px-2 py-0.5 rounded-md bg-amber-300 text-brand-950 text-[11px] font-extrabold">
                   Band {graded.overallBand.toFixed(1)}
                 </span>
               )}

@@ -68,7 +68,7 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
             <PlaySquare className="w-6 h-6 text-brand-600" />
             Video hướng dẫn làm bài
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Kho bài giảng chiến thuật do trung tâm IELTS Cô Hòa biên soạn, chia theo từng kỹ năng.
           </p>
         </div>
@@ -96,7 +96,7 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                   <div>
                     <div className="font-extrabold text-brand-950 text-base flex items-center gap-2">
                       {cat.label}
-                      <span className="text-xs font-semibold text-slate-400">({items.length} video)</span>
+                      <span className="text-xs font-semibold text-slate-600">({items.length} video)</span>
                     </div>
                     <div className="text-xs text-slate-500">{cat.desc}</div>
                   </div>
@@ -119,7 +119,7 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                         className="cursor-pointer group rounded-2xl border border-brand-100 hover:border-accent-300 overflow-hidden bg-[#FCFBFF] hover:shadow-glow-purple transition-all flex flex-col"
                       >
                         {/* Thumbnail */}
-                        <div className={`h-36 bg-gradient-to-br ${vid.thumbnailGradient} p-4 relative flex items-center justify-center`}>
+                        <div className="h-36 bg-[#1F3A5F] p-4 relative flex items-center justify-center">
                           <div className="w-12 h-12 rounded-full bg-white/25 backdrop-blur-sm border border-white/40 flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-accent-500 transition-all shadow-lg">
                             <Play className="w-5 h-5 ml-0.5 fill-current" />
                           </div>
@@ -127,20 +127,20 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                             <Clock className="w-3 h-3" /> {vid.duration}
                           </span>
                           {watched ? (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold inline-flex items-center gap-1">
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> Đã xem
                             </span>
                           ) : (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-accent-500 text-white text-[10px] font-bold">
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-accent-700 text-white text-[11px] font-bold">
                               Chưa xem
                             </span>
                           )}
                         </div>
                         <div className="p-4 flex-1 flex flex-col justify-between">
                           <div>
-                            <h3 className="font-bold text-sm text-brand-950 group-hover:text-brand-700 leading-snug mb-1.5">
+                            <h2 className="font-bold text-sm text-brand-950 group-hover:text-brand-700 leading-snug mb-1.5">
                               {vid.title}
-                            </h3>
+                            </h2>
                             <p className="text-xs text-slate-500 line-clamp-2">{vid.description}</p>
                           </div>
                           <div className="mt-3 pt-2.5 border-t border-slate-100 text-[11px] font-semibold text-brand-700">
@@ -198,7 +198,7 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                 );
               }
               return (
-                <div className={`relative h-56 sm:h-72 bg-gradient-to-br ${activeVideo.thumbnailGradient} flex flex-col items-center justify-center text-white p-6 shrink-0`}>
+                <div className="relative h-56 sm:h-72 bg-[#1F3A5F] flex flex-col items-center justify-center text-white p-6 shrink-0">
                   <button
                     onClick={() => setActiveVideo(null)}
                     className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white"

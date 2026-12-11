@@ -173,7 +173,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
                 setInfo('');
               }}
               className={`py-2 rounded-lg text-xs font-bold transition-all ${
-                mode === 'register' ? 'bg-accent-500 text-white shadow-sm' : 'text-brand-800'
+                mode === 'register' ? 'bg-accent-700 text-white shadow-sm' : 'text-brand-800'
               }`}
             >
               Đăng ký mới
@@ -242,7 +242,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
                       setError('');
                       setInfo('');
                     }}
-                    className="text-[11px] font-bold text-brand-600 hover:text-accent-600 hover:underline"
+                    className="text-[11px] font-bold text-brand-600 hover:text-accent-700 hover:underline"
                   >
                     Quên mật khẩu?
                   </button>
@@ -297,7 +297,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold text-sm shadow-glow-purple hover:opacity-95 disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-sm hover:bg-brand-800 disabled:opacity-50"
           >
             {submitting
               ? 'Đang xử lý...'
@@ -328,7 +328,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
         {/* Quick Demo Accounts (only shown in Local Mode) */}
         {!isCloudMode && (mode === 'login' || mode === 'register') && (
           <div className="mt-5 pt-4 border-t border-slate-100">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2.5">
               Đăng nhập nhanh để dùng thử
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -340,7 +340,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-brand-800">
                   <ShieldCheck className="w-4 h-4 text-accent-500" /> Giáo viên / Admin
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                <div className="text-[11px] text-slate-600 mt-0.5 truncate">
                   Mở khóa trang Admin CMS
                 </div>
               </button>
@@ -352,7 +352,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
                   <User className="w-4 h-4 text-brand-600" /> Học viên mẫu
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                <div className="text-[11px] text-slate-600 mt-0.5 truncate">
                   Lưu tiến trình học riêng
                 </div>
               </button>
