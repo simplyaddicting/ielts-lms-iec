@@ -416,6 +416,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (supabase) {
         const { data } = await supabase.from('content_items').select('id, kind, payload');
         if (data && data.length > 0) {
+          let localDeletedIds: string[] = [];
+          try {
+            const localSaved = JSON.parse(localStorage.getItem(CONTENT_LOCAL_KEY) || '{}');
+            if (Array.isArray(localSaved.deletedIds)) localDeletedIds = localSaved.deletedIds;
+          } catch {
+            // Ignore malformed local content cache.
+          }
           const grouped: Record<ContentKind, any[]> = {
             reading: [],
             listening: [],
@@ -425,20 +432,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             dictation: [],
             video: []
           };
+          const cloudDeletedIds: string[] = data
+            .filter((row: any) => row.payload?._deleted === true)
+            .map((row: any) => row.id);
+          const deletedIds = [...new Set([...cloudDeletedIds, ...localDeletedIds])];
           data.forEach((row: any) => {
-            if (grouped[row.kind as ContentKind]) {
+            if (row.payload?._deleted !== true && grouped[row.kind as ContentKind]) {
               grouped[row.kind as ContentKind].push(row.payload);
             }
           });
           setContent({
-            readingExams: mergeById(READING_EXAMS, grouped.reading, []),
-            listeningExams: mergeById(LISTENING_EXAMS, grouped.listening, []),
-            writingExams: mergeById(WRITING_EXAMS, grouped.writing, []),
-            speakingExams: mergeById(SPEAKING_EXAMS, grouped.speaking, []),
-            vocabTopics: mergeById(VOCAB_TOPICS, grouped.vocabulary, []),
-            dictationTopics: mergeById(DICTATION_TOPICS, grouped.dictation, []),
-            videoLessons: mergeById(VIDEO_LESSONS, grouped.video, [])
+            readingExams: mergeById(READING_EXAMS, grouped.reading, deletedIds),
+            listeningExams: mergeById(LISTENING_EXAMS, grouped.listening, deletedIds),
+            writingExams: mergeById(WRITING_EXAMS, grouped.writing, deletedIds),
+            speakingExams: mergeById(SPEAKING_EXAMS, grouped.speaking, deletedIds),
+            vocabTopics: mergeById(VOCAB_TOPICS, grouped.vocabulary, deletedIds),
+            dictationTopics: mergeById(DICTATION_TOPICS, grouped.dictation, deletedIds),
+            videoLessons: mergeById(VIDEO_LESSONS, grouped.video, deletedIds)
           });
+
+          // Carry forward deletions made by older app versions, which only saved them locally.
+          if (user?.role === 'admin' && localDeletedIds.length > 0) {
+            const kindById = new Map<string, ContentKind>();
+            const defaultsByKind: Record<ContentKind, any[]> = {
+              reading: READING_EXAMS,
+              listening: LISTENING_EXAMS,
+              writing: WRITING_EXAMS,
+              speaking: SPEAKING_EXAMS,
+              vocabulary: VOCAB_TOPICS,
+              dictation: DICTATION_TOPICS,
+              video: VIDEO_LESSONS
+            };
+            Object.entries(defaultsByKind).forEach(([kind, items]) => {
+              items.forEach((item) => kindById.set(item.id, kind as ContentKind));
+            });
+            Object.entries(grouped).forEach(([kind, items]) => {
+              items.forEach((item) => kindById.set(item.id, kind as ContentKind));
+            });
+            const pendingTombstones = localDeletedIds
+              .filter((id) => !cloudDeletedIds.includes(id) && kindById.has(id))
+              .map((id) => supabase!.from('content_items').upsert({
+                id,
+                kind: kindById.get(id),
+                payload: { id, _deleted: true },
+                created_by: user.id,
+                updated_at: new Date().toISOString()
+              }));
+            await Promise.all(pendingTombstones);
+          }
           return;
         }
       }
@@ -466,14 +507,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
     loadContent();
-  }, []);
+  }, [user?.id, user?.role]);
 
   const persistLocalContent = (nextContent: ContentLibraryState, extraDeletedId?: string) => {
     try {
       const existing = JSON.parse(
         localStorage.getItem(CONTENT_LOCAL_KEY) || '{"overrides":{},"deletedIds":[]}'
       );
-      const deletedIds: string[] = Array.isArray(existing.deletedIds) ? existing.deletedIds : [];
+      const activeIds = new Set(Object.values(nextContent).flatMap((items: any[]) => items.map((item) => item.id)));
+      const deletedIds: string[] = (Array.isArray(existing.deletedIds) ? existing.deletedIds : [])
+        .filter((id: string) => !activeIds.has(id));
       if (extraDeletedId && !deletedIds.includes(extraDeletedId)) {
         deletedIds.push(extraDeletedId);
       }
@@ -512,16 +555,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteContentItem = async (kind: ContentKind, id: string) => {
     const key = KIND_TO_KEY[kind];
+    if (supabase && user?.role === 'admin') {
+      const { error } = await supabase.from('content_items').upsert({
+        id,
+        kind,
+        payload: { id, _deleted: true },
+        created_by: user.id,
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw new Error(`Không thể lưu trạng thái xóa: ${error.message}`);
+    }
+
     setContent((prev) => {
       const updatedList = (prev[key] as any[]).filter((x) => x.id !== id);
       const next = { ...prev, [key]: updatedList };
       persistLocalContent(next, id);
       return next;
     });
-
-    if (supabase && user?.role === 'admin') {
-      await supabase.from('content_items').delete().eq('id', id);
-    }
   };
 
   const exportContentJson = () => JSON.stringify(content, null, 2);

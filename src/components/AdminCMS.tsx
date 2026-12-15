@@ -80,17 +80,26 @@ export const AdminCMS: React.FC = () => {
     setTimeout(() => setToast(''), 3500);
   };
 
+  const handleDeleteContentItem = async (kind: ContentKind, id: string) => {
+    try {
+      await deleteContentItem(kind, id);
+      notify('Đã xóa nội dung.');
+    } catch (err: any) {
+      notify(err?.message || 'Không thể xóa nội dung. Vui lòng thử lại.');
+    }
+  };
+
   // --- READING FORM STATE ---
   const [rEditingExam, setREditingExam] = useState<ReadingExam | null>(null);
   const [rTitle, setRTitle] = useState('');
-  const [rSource, setRSource] = useState('Đề trung tâm Cô Hòa');
+  const [rSource, setRSource] = useState('Not specified');
   const [rFormat] = useState<'single' | 'full'>('single');
   const [rPassage, setRPassage] = useState('Passage 1');
   const [rParagraphs, setRParagraphs] = useState('');
   const [rGroups, setRGroups] = useState<BuiltQuestionGroup[]>([]);
   // Full Reading Builder (combine from single passages)
   const [rFullTitle, setRFullTitle] = useState('');
-  const [rFullSource, setRFullSource] = useState('Đề trung tâm Cô Hòa');
+  const [rFullSource, setRFullSource] = useState('Not specified');
   const [rFullP1, setRFullP1] = useState('');
   const [rFullP2, setRFullP2] = useState('');
   const [rFullP3, setRFullP3] = useState('');
@@ -98,20 +107,20 @@ export const AdminCMS: React.FC = () => {
   // --- LISTENING FORM STATE ---
   const [lEditingExam, setLEditingExam] = useState<ListeningExam | null>(null);
   const [lTitle, setLTitle] = useState('');
-  const [lSource, setLSource] = useState('Đề trung tâm Cô Hòa');
+  const [lSource, setLSource] = useState('Not specified');
   const [lPartLabel, setLPartLabel] = useState('Part 1');
   const [lAudioUrl, setLAudioUrl] = useState('');
   const [lTranscriptText, setLTranscriptText] = useState('');
   const [lGroups, setLGroups] = useState<BuiltQuestionGroup[]>([]);
   // Full Listening Builder
   const [lFullTitle, setLFullTitle] = useState('');
-  const [lFullSource, setLFullSource] = useState('Đề trung tâm Cô Hòa');
+  const [lFullSource, setLFullSource] = useState('Not specified');
   const [lFullParts, setLFullParts] = useState<string[]>(['', '', '', '']);
 
   // --- WRITING FORM STATE ---
   const [wEditingExam, setWEditingExam] = useState<WritingExam | null>(null);
   const [wTitle, setWTitle] = useState('');
-  const [wSource, setWSource] = useState('Đề trung tâm Cô Hòa');
+  const [wSource, setWSource] = useState('Not specified');
   const [wTaskNum, setWTaskNum] = useState<1 | 2>(1);
   const [wCategory, setWCategory] = useState<WritingCategory>('Line Graph');
   const [wPromptBody, setWPromptBody] = useState('');
@@ -122,7 +131,7 @@ export const AdminCMS: React.FC = () => {
   const [wPara8, setWPara8] = useState('');
   // Full Writing Builder
   const [wFullTitle, setWFullTitle] = useState('');
-  const [wFullSource, setWFullSource] = useState('Đề trung tâm Cô Hòa');
+  const [wFullSource, setWFullSource] = useState('Not specified');
   const [wFullT1, setWFullT1] = useState('');
   const [wFullT2, setWFullT2] = useState('');
 
@@ -244,7 +253,7 @@ export const AdminCMS: React.FC = () => {
   const resetReadingForm = () => {
     setREditingExam(null);
     setRTitle('');
-    setRSource('Đề trung tâm Cô Hòa');
+    setRSource('Not specified');
     setRPassage('Passage 1');
     setRParagraphs('');
     setRGroups([]);
@@ -254,7 +263,7 @@ export const AdminCMS: React.FC = () => {
     const p = exam.parts[0];
     setREditingExam(exam);
     setRTitle(exam.title);
-    setRSource(exam.source || 'Đề trung tâm Cô Hòa');
+    setRSource(exam.source?.trim() || 'Not specified');
     setRPassage(exam.passageLabel || 'Passage 1');
     setRParagraphs(p ? p.paragraphs.join('\n\n') : '');
     setRGroups(
@@ -281,7 +290,7 @@ export const AdminCMS: React.FC = () => {
   const resetListeningForm = () => {
     setLEditingExam(null);
     setLTitle('');
-    setLSource('Đề trung tâm Cô Hòa');
+    setLSource('Not specified');
     setLPartLabel('Part 1');
     setLAudioUrl('');
     setLTranscriptText('');
@@ -292,7 +301,7 @@ export const AdminCMS: React.FC = () => {
     const p = exam.parts[0];
     setLEditingExam(exam);
     setLTitle(exam.title);
-    setLSource(exam.source || 'Đề trung tâm Cô Hòa');
+    setLSource(exam.source?.trim() || 'Not specified');
     setLPartLabel(exam.partLabel || 'Part 1');
     setLAudioUrl(p?.audioUrl || '');
     setLTranscriptText(
@@ -326,7 +335,7 @@ export const AdminCMS: React.FC = () => {
   const resetWritingForm = () => {
     setWEditingExam(null);
     setWTitle('');
-    setWSource('Đề trung tâm Cô Hòa');
+    setWSource('Not specified');
     setWTaskNum(1);
     setWCategory('Line Graph');
     setWPromptBody('');
@@ -341,7 +350,7 @@ export const AdminCMS: React.FC = () => {
     const t = exam.tasks[0];
     setWEditingExam(exam);
     setWTitle(exam.title);
-    setWSource(exam.source || 'Đề trung tâm Cô Hòa');
+    setWSource(exam.source?.trim() || 'Not specified');
     if (t) {
       setWTaskNum(t.taskNumber);
       setWCategory(t.category);
@@ -511,7 +520,7 @@ export const AdminCMS: React.FC = () => {
       id: rEditingExam?.id || `read-custom-${Date.now()}`,
       title: rTitle.trim(),
       format: rEditingExam?.format || rFormat,
-      source: rSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: rSource.trim() || 'Not specified',
       passageLabel: rEditingExam
         ? rEditingExam.format === 'full'
           ? rEditingExam.passageLabel
@@ -596,7 +605,7 @@ export const AdminCMS: React.FC = () => {
       id: lEditingExam?.id || `list-custom-${Date.now()}`,
       title: lTitle.trim(),
       format: lEditingExam?.format || 'single',
-      source: lSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: lSource.trim() || 'Not specified',
       partLabel: lEditingExam?.format === 'full' ? lEditingExam.partLabel : lPartLabel,
       questionTypes: Array.from(new Set(lGroups.map((g) => g.type as ListeningQuestionType))),
       defaultMinutes: lEditingExam?.defaultMinutes || 10,
@@ -647,7 +656,7 @@ export const AdminCMS: React.FC = () => {
       id: wEditingExam?.id || `write-custom-${Date.now()}`,
       title: wTitle.trim(),
       format: wEditingExam?.format || 'single',
-      source: wSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: wSource.trim() || 'Not specified',
       taskLabel: wEditingExam?.format === 'full' ? wEditingExam.taskLabel : `Task ${wTaskNum}`,
       taskType: wEditingExam?.format === 'full' ? undefined : wTaskNum === 1 ? 'Task 1' : 'Task 2',
       category: wCategory,
@@ -704,7 +713,7 @@ export const AdminCMS: React.FC = () => {
       id: `read-full-custom-${Date.now()}`,
       title: rFullTitle.trim(),
       format: 'full',
-      source: rFullSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: rFullSource.trim() || 'Not specified',
       passageLabel: `Full ${combinedParts.length} Passages`,
       questionTypes: allTypes,
       defaultMinutes: 60,
@@ -715,7 +724,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('reading', fullExam);
     setRFullTitle('');
-    setRFullSource('Đề trung tâm Cô Hòa');
+    setRFullSource('Not specified');
     setRFullP1('');
     setRFullP2('');
     setRFullP3('');
@@ -759,7 +768,7 @@ export const AdminCMS: React.FC = () => {
       id: `list-full-custom-${Date.now()}`,
       title: lFullTitle.trim(),
       format: 'full',
-      source: lFullSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: lFullSource.trim() || 'Not specified',
       partLabel: `Full ${combinedParts.length} Parts`,
       questionTypes: allTypes,
       defaultMinutes: 32,
@@ -769,7 +778,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('listening', fullExam);
     setLFullTitle('');
-    setLFullSource('Đề trung tâm Cô Hòa');
+    setLFullSource('Not specified');
     setLFullParts(['', '', '', '']);
     notify('Đã tạo Full đề Listening thành công!');
   };
@@ -786,7 +795,7 @@ export const AdminCMS: React.FC = () => {
       id: `write-full-custom-${Date.now()}`,
       title: wFullTitle.trim(),
       format: 'full',
-      source: wFullSource.trim() || 'Đề trung tâm Cô Hòa',
+      source: wFullSource.trim() || 'Not specified',
       taskLabel: 'Full Writing (T1 + T2)',
       category: t1Exam.tasks[0].category,
       defaultMinutes: 60,
@@ -799,7 +808,7 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('writing', fullExam);
     setWFullTitle('');
-    setWFullSource('Đề trung tâm Cô Hòa');
+    setWFullSource('Not specified');
     setWFullT1('');
     setWFullT2('');
     notify('Đã tạo Full đề Writing (Task 1 + Task 2) thành công!');
@@ -1273,13 +1282,13 @@ export const AdminCMS: React.FC = () => {
                   <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-brand-50/40">
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                      <div className="text-[11px] text-slate-400">{e.passageLabel} · {e.source}</div>
+                      <div className="text-[11px] text-slate-400">{e.passageLabel} · {e.source?.trim() || 'Not specified'}</div>
                     </div>
                     {renderItemActions(
                       () => startEditReading(e),
                       () => {
                         if (rEditingExam?.id === e.id) resetReadingForm();
-                        deleteContentItem('reading', e.id);
+                        void handleDeleteContentItem('reading', e.id);
                       }
                     )}
                   </div>
@@ -1444,13 +1453,13 @@ export const AdminCMS: React.FC = () => {
                   <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-brand-950 truncate">{e.title}</div>
-                      <div className="text-[11px] text-slate-400">{e.partLabel} · {e.parts[0]?.audioUrl ? 'Có file MP3' : 'Giọng đọc tự động'}</div>
+                      <div className="text-[11px] text-slate-400">{e.partLabel} · {e.source?.trim() || 'Not specified'} · {e.parts[0]?.audioUrl ? 'Có file MP3' : 'Giọng đọc tự động'}</div>
                     </div>
                     {renderItemActions(
                       () => startEditListening(e),
                       () => {
                         if (lEditingExam?.id === e.id) resetListeningForm();
-                        deleteContentItem('listening', e.id);
+                        void handleDeleteContentItem('listening', e.id);
                       }
                     )}
                   </div>
@@ -1598,7 +1607,7 @@ export const AdminCMS: React.FC = () => {
                       () => startEditWriting(e),
                       () => {
                         if (wEditingExam?.id === e.id) resetWritingForm();
-                        deleteContentItem('writing', e.id);
+                        void handleDeleteContentItem('writing', e.id);
                       }
                     )}
                   </div>
@@ -1903,7 +1912,7 @@ export const AdminCMS: React.FC = () => {
                       () => startEditSpeaking(e),
                       () => {
                         if (sEditingExam?.id === e.id) resetSpeakingForm();
-                        deleteContentItem('speaking', e.id);
+                        void handleDeleteContentItem('speaking', e.id);
                       }
                     )}
                   </div>
@@ -2203,7 +2212,7 @@ export const AdminCMS: React.FC = () => {
                     () => startEditVocab(t),
                     () => {
                       if (vEditingTopic?.id === t.id) resetVocabForm();
-                      deleteContentItem('vocabulary', t.id);
+                      void handleDeleteContentItem('vocabulary', t.id);
                     }
                   )}
                 </div>
@@ -2374,7 +2383,7 @@ export const AdminCMS: React.FC = () => {
                     () => startEditDictation(t),
                     () => {
                       if (dEditingTopic?.id === t.id) resetDictationForm();
-                      deleteContentItem('dictation', t.id);
+                      void handleDeleteContentItem('dictation', t.id);
                     }
                   )}
                 </div>
@@ -2450,7 +2459,7 @@ export const AdminCMS: React.FC = () => {
                     () => startEditVideo(v),
                     () => {
                       if (vidEditingLesson?.id === v.id) resetVideoForm();
-                      deleteContentItem('video', v.id);
+                      void handleDeleteContentItem('video', v.id);
                     }
                   )}
                 </div>

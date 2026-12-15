@@ -121,7 +121,16 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
     }
   }[skill];
 
-  const sources = ['Đề trung tâm Cô Hòa', 'Forecast Quý 4 / Cô Hòa', 'Simulation Q4', 'Bộ đề chuẩn Cô Hòa 2026'];
+  const normalizeSource = (source?: string) => source?.trim() || 'Not specified';
+  const sourceItems = skill === 'reading'
+    ? readingExams
+    : skill === 'listening'
+      ? listeningExams
+      : skill === 'writing'
+        ? writingExams
+        : speakingExams;
+  const sources = Array.from(new Set(sourceItems.map((exam) => normalizeSource(exam.source))))
+    .sort((a, b) => a.localeCompare(b));
 
   const filteredReading = useMemo(() => {
     if (skill !== 'reading') return [];
@@ -129,7 +138,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       if (formatFilter !== 'all' && e.format !== formatFilter) return false;
       if (subPartFilter !== 'all' && e.passageLabel !== subPartFilter) return false;
       if (typeFilter !== 'all' && !e.questionTypes.includes(typeFilter as any)) return false;
-      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false;
+      if (sourceFilter !== 'all' && normalizeSource(e.source) !== sourceFilter) return false;
       if (searchQuery && !e.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
       return true;
     });
@@ -141,7 +150,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       if (formatFilter !== 'all' && e.format !== formatFilter) return false;
       if (subPartFilter !== 'all' && e.partLabel !== subPartFilter) return false;
       if (typeFilter !== 'all' && !e.questionTypes.includes(typeFilter as any)) return false;
-      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false;
+      if (sourceFilter !== 'all' && normalizeSource(e.source) !== sourceFilter) return false;
       if (searchQuery && !e.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
       return true;
     });
@@ -155,7 +164,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       if (typeFilter !== 'all' && e.category !== typeFilter && !e.tasks.some((t) => t.category === typeFilter)) {
         return false;
       }
-      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false;
+      if (sourceFilter !== 'all' && normalizeSource(e.source) !== sourceFilter) return false;
       if (searchQuery && !e.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
       return true;
     });
@@ -167,7 +176,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       if (formatFilter !== 'all' && e.format !== formatFilter) return false;
       if (subPartFilter !== 'all' && e.partLabel !== subPartFilter) return false;
       if (typeFilter !== 'all' && e.tag !== typeFilter) return false;
-      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false;
+      if (sourceFilter !== 'all' && normalizeSource(e.source) !== sourceFilter) return false;
       if (
         searchQuery &&
         !e.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
@@ -381,7 +390,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     <h2 className="font-medium text-[#1F1B16] text-[15px] leading-snug mb-1">
                       {exam.title}
                     </h2>
-                    <div className="text-[12px] text-[#7B7266] mb-3">{exam.source}</div>
+                    <div className="text-[12px] text-[#7B7266] mb-3">{normalizeSource(exam.source)}</div>
                     <div className="space-y-1">
                       {exam.questionTypes.map((qt) => (
                         <div key={qt} className="text-[12px] text-[#5E554A] flex items-center gap-2">
@@ -434,7 +443,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                       </span>
                     </div>
                     <h2 className="font-medium text-[#1F1B16] text-[15px] mb-1">{exam.title}</h2>
-                    <div className="text-[12px] text-[#7B7266] mb-3">{exam.source}</div>
+                    <div className="text-[12px] text-[#7B7266] mb-3">{normalizeSource(exam.source)}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {exam.questionTypes.map((qt) => (
                         <span
@@ -490,7 +499,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                             {exam.taskLabel}
                           </span>
                         </div>
-                        <span className="text-[12px] text-[#7B7266]">{exam.source}</span>
+                        <span className="text-[12px] text-[#7B7266]">{normalizeSource(exam.source)}</span>
                       </div>
                       <h2 className="font-medium text-[#1F1B16] text-[15px] mb-1.5">{exam.title}</h2>
                       <p className="text-[13px] text-[#5E554A] line-clamp-3 leading-relaxed mb-3">
@@ -563,7 +572,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                     <h2 className="font-medium text-[#1F1B16] text-[15px] leading-snug mb-1">
                       {exam.title}
                     </h2>
-                    <div className="text-[12px] text-[#7B7266] mb-3">{exam.source}</div>
+                    <div className="text-[12px] text-[#7B7266] mb-3">{normalizeSource(exam.source)}</div>
 
                     {/* Preview of up to 3 questions */}
                     <div className="space-y-1.5 bg-[#F7F4EE] border border-[#1F1B16]/[0.06] rounded-xl p-3">
