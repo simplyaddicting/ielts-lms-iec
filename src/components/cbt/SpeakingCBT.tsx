@@ -4,7 +4,7 @@ import {
   Mic,
   Square,
   Volume2,
-  Sparkles,
+  BrainCircuit,
   BookOpenCheck,
   Loader2,
   AlertTriangle,
@@ -323,7 +323,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8F7FC] flex flex-col">
+    <div className="exam-screen fixed inset-0 z-50 bg-[#F7F4EE] flex flex-col">
       {/* Top Bar */}
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
@@ -355,7 +355,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
             </span>
           )}
           <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 border border-brand-100 text-[11px] font-bold text-brand-700">
-            <Sparkles className="w-3.5 h-3.5 text-accent-500" />
+            <BrainCircuit className="w-3.5 h-3.5 text-accent-500" />
             AI hôm nay: {aiUsage.usedToday} lượt
           </span>
           <button
@@ -388,10 +388,10 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       {/* Split Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
         {/* Left: Question, Part 2 Cue Card & Microphone Recorder */}
-        <div className="lg:col-span-5 overflow-y-auto bg-[#FBF9FF] p-6 border-b lg:border-b-0 lg:border-r border-brand-100 space-y-5">
+        <div className="lg:col-span-5 overflow-y-auto bg-[#F7F4EE] p-6 border-b lg:border-b-0 lg:border-r border-brand-100 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full bg-brand-700 text-white text-xs font-extrabold">
-              SPEAKING PART {currentQ.partNumber} · Câu {qIdx + 1}/{exam.questions.length}
+              Speaking · Part {currentQ.partNumber} · Câu {qIdx + 1}/{exam.questions.length}
             </span>
             <button
               type="button"
@@ -457,14 +457,14 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           )}
 
           {/* Audio Recorder Console */}
-          <div className="rounded-3xl bg-brand-900 text-white p-6 shadow-glow-purple space-y-4 text-center">
+          <div className="rounded-2xl bg-[#EFE9DF] border border-[#1F1B16]/10 text-[#1F1B16] p-6 shadow-soft space-y-4 text-center">
             <div className="flex items-center justify-center">
               {!isRecording ? (
                 <button
                   type="button"
                   disabled={Boolean(mockEndedNotice) || gradingQId === currentQ.id}
                   onClick={startRecording}
-                  className="w-20 h-20 rounded-full bg-accent-700 hover:scale-105 active:scale-95 transition-transform flex items-center justify-center shadow-glow-orange disabled:opacity-40"
+                  className="w-20 h-20 rounded-full bg-accent-700 active:scale-95 transition-transform flex items-center justify-center disabled:opacity-40"
                   title="Bấm để bắt đầu ghi âm"
                 >
                   <Mic className="w-9 h-9 text-white" />
@@ -473,7 +473,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                 <button
                   type="button"
                   onClick={stopRecording}
-                  className="w-20 h-20 rounded-full bg-rose-600 hover:bg-rose-700 animate-pulse flex items-center justify-center shadow-xl ring-4 ring-rose-400/40"
+                  className="w-20 h-20 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center ring-2 ring-rose-200"
                   title="Bấm để dừng ghi âm"
                 >
                   <Square className="w-8 h-8 text-white fill-current" />
@@ -484,19 +484,19 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
             <div>
               {isRecording ? (
                 <div className="space-y-1">
-                  <div className="text-lg font-extrabold text-amber-300 font-mono">
+                  <div className="text-lg font-semibold text-brand-700 font-mono tabular-nums">
                     {formatMMSS(recordElapsed)} / {formatMMSS(currentQ.speakSeconds)}
                   </div>
-                  <div className="text-xs text-brand-200">
+                  <div className="text-xs text-slate-600">
                     Đang thu âm giọng nói của bạn... Bấm nút vuông đỏ khi nói xong.
                   </div>
                 </div>
               ) : currentRec ? (
-                <div className="text-xs font-semibold text-emerald-300">
+                <div className="text-xs font-semibold text-emerald-700">
                   ✓ Đã ghi âm ({formatMMSS(currentRec.durationSec)}) — Nghe lại hoặc bấm Chấm AI bên dưới
                 </div>
               ) : (
-                <div className="text-xs text-brand-200">
+                <div className="text-xs text-slate-600">
                   Nhấn nút Micro màu cam để bắt đầu trả lời bằng tiếng Anh
                 </div>
               )}
@@ -510,7 +510,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
 
             {/* Playback & Grade Actions */}
             {currentRec && !isRecording && (
-              <div className="space-y-3 pt-2 border-t border-white/10">
+              <div className="space-y-3 pt-3 border-t border-[#1F1B16]/10">
                 <audio src={currentRec.url} controls className="w-full h-9" />
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   {config.mode === 'practice' && (
@@ -518,7 +518,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                       type="button"
                       onClick={startRecording}
                       disabled={gradingQId === currentQ.id}
-                      className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold inline-flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-[#5E554A] text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Ghi âm lại
                     </button>
@@ -527,7 +527,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                     type="button"
                     onClick={handleGradeCurrent}
                     disabled={gradingQId === currentQ.id}
-                    className="px-5 py-2.5 rounded-xl bg-accent-700 hover:opacity-95 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-glow-orange disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {gradingQId === currentQ.id ? (
                       <>
@@ -535,7 +535,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-4 h-4" /> Chấm Speaking bằng AI
+                        <BrainCircuit className="w-4 h-4" /> Chấm Speaking bằng AI
                       </>
                     )}
                   </button>
@@ -557,7 +557,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                     : 'text-brand-800 hover:bg-brand-100'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" /> Đánh giá AI (4 tiêu chí + Phát âm)
+                <BrainCircuit className="w-3.5 h-3.5" /> Đánh giá AI (4 tiêu chí + Phát âm)
               </button>
               <button
                 onClick={() => setRightTab('sample')}
@@ -612,7 +612,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
               )}
 
               {!currentFeedback && !currentErr && gradingQId !== currentQ.id && (
-                <div className="rounded-2xl border-2 border-dashed border-brand-200 bg-[#FCFBFF] p-10 text-center space-y-2.5">
+                <div className="rounded-2xl border border-brand-200 bg-[#F7F4EE] p-10 text-center space-y-2.5">
                   <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
                     <Mic className="w-6 h-6" />
                   </div>
@@ -626,7 +626,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
               )}
             </>
           ) : (
-            <div className="rounded-2xl bg-[#FCFBFF] border border-brand-200 p-6 space-y-4">
+            <div className="rounded-2xl bg-[#F7F4EE] border border-brand-200 p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="font-extrabold text-sm text-brand-900 flex items-center gap-2">
                   <BookOpenCheck className="w-4 h-4 text-accent-500" />

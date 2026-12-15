@@ -248,7 +248,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const currentPart = exam.parts[activePartIdx];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8F7FC] flex flex-col">
+    <div className="exam-screen fixed inset-0 z-50 bg-[#F7F4EE] flex flex-col">
       {/* CBT Top Bar */}
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
@@ -272,7 +272,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         {/* Center Timer + Mock Proctoring Counter */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
-            <Clock className={`w-4 h-4 ${secondsLeft < 180 && config.durationMinutes > 0 ? 'text-red-500 animate-pulse' : 'text-accent-500'}`} />
+            <Clock className={`w-4 h-4 ${secondsLeft < 180 && config.durationMinutes > 0 ? 'text-red-600' : 'text-accent-500'}`} />
             {config.durationMinutes === 0 ? (
               <span>Không giới hạn</span>
             ) : (
@@ -324,7 +324,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           {!submitted ? (
             <button
               onClick={() => handleSubmit()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold shadow-glow-orange transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold transition-colors"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
             </button>
@@ -361,22 +361,22 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
       {/* Result Banner if submitted */}
       {submitted && (
-        <div className="bg-brand-800 text-white px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="bg-[#EFE9DF] text-[#1F1B16] border-y border-[#1F1B16]/10 px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <Award className="w-7 h-7 text-amber-300" />
             <div>
               <div className="text-sm font-extrabold">
-                Kết quả Reading: Đúng {scoreSummary.correctCount}/{scoreSummary.total} câu — Quy đổi Band{' '}
-                <span className="text-amber-300 text-base">{scoreSummary.band.toFixed(1)}</span>
+                Kết quả Reading: Đúng {scoreSummary.correctCount}/{scoreSummary.total} câu — Band{' '}
+                <span className="text-brand-700 text-base tabular-nums">{scoreSummary.band.toFixed(1)}</span>
               </div>
-              <div className="text-xs text-brand-100">
+              <div className="text-xs text-slate-600">
                 Điểm đã được tự động lưu vào biểu đồ tiến độ tại Trang chủ. Xem giải thích chi tiết từng câu bên phải.
               </div>
             </div>
           </div>
           <button
             onClick={onExit}
-            className="px-4 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold"
+            className="px-4 py-1.5 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-xs font-medium"
           >
             Quay về thư viện đề
           </button>
@@ -388,12 +388,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
         {/* Left Pane: Passage */}
         <div
-          className="h-1/2 lg:h-full overflow-y-auto bg-[#FBF9FF] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
+          className="h-1/2 lg:h-full overflow-y-auto bg-[#F7F4EE] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
           style={{ width: window.innerWidth >= 1024 ? `${splitPercent}%` : '100%' }}
         >
           <div className="max-w-2xl mx-auto">
-            <div className="inline-block text-xs font-extrabold uppercase tracking-wider text-brand-700 bg-brand-100 px-3 py-1 rounded-full mb-2">
-              PART {currentPart.partNumber}
+            <div className="inline-block text-xs font-semibold text-brand-700 bg-brand-100 px-3 py-1 rounded-md mb-2">
+              Part {currentPart.partNumber}
             </div>
             {currentPart.subtitle && (
               <p className="text-xs text-slate-500 italic mb-3">{currentPart.subtitle}</p>
@@ -453,7 +453,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 {group.legend && group.legend.length > 0 && (
                   <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
                     {group.type === 'Matching Headings' && (
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-brand-700 mb-1">
+                      <div className="text-[11px] font-semibold text-brand-700 mb-1">
                         List of Headings
                       </div>
                     )}

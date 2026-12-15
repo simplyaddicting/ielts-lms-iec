@@ -92,3 +92,82 @@
     animation: none;
   }
 }
+
+/* Unslop by @heydamir (CC BY 4.0): warm paper and ink for exam workspaces */
+.exam-screen {
+  background-color: #f7f4ee;
+  color: #1f1b16;
+}
+
+.exam-screen :is([class~="bg-white"], [class~="bg-white/95"]) {
+  background-color: #fdfbf7;
+}
+
+.exam-screen :is(
+  [class~="bg-brand-50"], [class~="bg-brand-50/70"], [class~="bg-brand-50/80"],
+  [class~="bg-brand-100"], [class~="bg-brand-200"], [class~="bg-brand-50/40"], [class~="bg-brand-50/80"],
+  [class~="bg-accent-50"], [class~="bg-accent-50/70"], [class~="bg-accent-100"],
+  [class~="bg-slate-50"], [class~="bg-slate-100"]
+) {
+  background-color: #efe9df;
+}
+
+.exam-screen :is([class~="bg-brand-800"], [class~="bg-brand-900"], [class~="bg-brand-950"]) {
+  background-color: #1f1b16;
+}
+
+.exam-screen :is([class~="bg-brand-500"], [class~="bg-brand-600"], [class~="bg-brand-700"], [class~="bg-accent-600"], [class~="bg-accent-700"]) {
+  background-color: #5b21b6;
+}
+
+.exam-screen :is([class~="hover:bg-brand-50"], [class~="hover:bg-brand-100"]):hover {
+  background-color: #efe9df;
+}
+
+.exam-screen :is([class~="hover:bg-brand-700"], [class~="hover:bg-brand-800"], [class~="hover:bg-accent-700"], [class~="hover:bg-accent-800"]):hover {
+  background-color: #4c1d95;
+}
+
+.exam-screen :is([class~="text-brand-950"], [class~="text-brand-900"], [class~="text-brand-800"], [class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: #1f1b16;
+}
+
+.exam-screen :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: #5e554a;
+}
+
+.exam-screen :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: #7b7266;
+}
+
+.exam-screen :is([class~="text-brand-200"], [class~="text-brand-100"]) {
+  color: #5e554a;
+}
+
+.exam-screen :is([class~="text-brand-700"], [class~="text-brand-600"], [class~="text-brand-500"], [class~="text-accent-700"], [class~="text-accent-600"], [class~="text-accent-500"]) {
+  color: #5b21b6;
+}
+
+.exam-screen :is([class~="border-brand-50"], [class~="border-brand-100"], [class~="border-brand-200"], [class~="border-slate-200"], [class~="border-slate-300"]) {
+  border-color: rgb(31 27 22 / 10%);
+}
+
+.exam-screen :is([class~="font-extrabold"], [class~="font-bold"], [class~="font-black"]) {
+  font-weight: 600;
+}
+
+.exam-screen [class~="uppercase"] {
+  text-transform: none;
+}
+
+.exam-screen [class~="tracking-wider"] {
+  letter-spacing: 0;
+}
+
+.exam-screen [class~="transition-all"] {
+  transition-property: color, background-color, border-color, opacity, transform;
+}
+
+.exam-screen [class~="hover:scale-105"]:hover {
+  transform: none;
+}

@@ -5,7 +5,7 @@ import {
   Send,
   BookOpenCheck,
   CheckCircle2,
-  Sparkles,
+  BrainCircuit,
   RotateCcw,
   Maximize2,
   Minimize2,
@@ -212,7 +212,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8F7FC] flex flex-col">
+    <div className="exam-screen fixed inset-0 z-50 bg-[#F7F4EE] flex flex-col">
       {/* Top Bar */}
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -252,7 +252,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
             className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 border border-brand-100 text-[11px] font-bold text-brand-700"
             title="Số lượt chấm AI đã dùng hôm nay"
           >
-            <Sparkles className="w-3.5 h-3.5 text-accent-500" />
+            <BrainCircuit className="w-3.5 h-3.5 text-accent-500" />
             AI hôm nay: {aiUsage.usedToday} lượt
           </span>
           <button
@@ -269,7 +269,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           {!submitted ? (
             <button
               onClick={() => handleSubmit()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold shadow-glow-orange"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold"
             >
               Nộp & Chấm AI <Send className="w-3.5 h-3.5" />
             </button>
@@ -306,11 +306,11 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
       {/* Split Screen */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
         {/* Left: Prompt + Chart + Essay preview when submitted */}
-        <div className="overflow-y-auto bg-[#FBF9FF] p-6 lg:p-8 border-b lg:border-b-0 lg:border-r border-brand-100 space-y-5">
+        <div className="overflow-y-auto bg-[#F7F4EE] p-6 lg:p-8 border-b lg:border-b-0 lg:border-r border-brand-100 space-y-5">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 rounded-full bg-brand-700 text-white text-xs font-extrabold">
-                WRITING TASK {currentTask.taskNumber}
+              <span className="px-3 py-1 rounded-md bg-brand-700 text-white text-xs font-semibold">
+                Writing task {currentTask.taskNumber}
               </span>
               <span className="px-3 py-1 rounded-full bg-accent-100 text-accent-700 text-xs font-bold">
                 {currentTask.category}
@@ -341,7 +341,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           {submitted && (
             <div className="rounded-2xl bg-white border border-brand-200 p-5 space-y-2.5 shadow-soft">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-brand-800">
+                <span className="text-xs font-semibold text-brand-800">
                   Bài làm của bạn (Task {currentTask.taskNumber})
                 </span>
                 <span className="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
@@ -427,7 +427,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                         : 'text-brand-800 hover:bg-brand-100'
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5" /> Báo cáo AI chấm bài
+                    <BrainCircuit className="w-3.5 h-3.5" /> Báo cáo AI chấm bài
                   </button>
                   <button
                     onClick={() => setRightTab('sample')}
@@ -446,9 +446,9 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                   gradingTaskNum !== currentTask.taskNumber && (
                     <button
                       onClick={() => runAIGradingForTask(activeTaskIdx)}
-                      className="px-4 py-1.5 rounded-xl bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-glow-purple"
+                      className="px-4 py-1.5 rounded-lg bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> Chấm Task {currentTask.taskNumber} bằng AI
+                      <BrainCircuit className="w-3.5 h-3.5" /> Chấm Task {currentTask.taskNumber} bằng AI
                     </button>
                   )}
               </div>
@@ -496,7 +496,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
                   )}
                 </>
               ) : (
-                <div className="rounded-2xl bg-[#FCFBFF] border border-brand-200 p-5 space-y-3">
+                <div className="rounded-2xl bg-[#F7F4EE] border border-brand-200 p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="font-extrabold text-sm text-brand-900 flex items-center gap-2">
                       <BookOpenCheck className="w-4 h-4 text-brand-600" />

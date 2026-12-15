@@ -302,7 +302,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8F7FC] flex flex-col">
+    <div className="exam-screen fixed inset-0 z-50 bg-[#F7F4EE] flex flex-col">
       {/* Top Bar */}
       <header className="h-14 bg-white border-b border-brand-100 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -364,7 +364,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           {!submitted ? (
             <button
               onClick={() => handleSubmit()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-bold shadow-glow-orange"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
             </button>
@@ -400,10 +400,10 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       )}
 
       {/* CBT Audio Player Bar */}
-      <div className="bg-brand-950 text-white px-4 sm:px-8 py-3 flex flex-wrap items-center gap-4 shrink-0">
+      <div className="bg-[#EFE9DF] text-[#1F1B16] border-y border-[#1F1B16]/10 px-4 sm:px-8 py-3 flex flex-wrap items-center gap-4 shrink-0">
         {currentPart.audioUrl ? (
           <div className="w-full flex flex-wrap items-center gap-4">
-            <span className="text-xs font-bold text-accent-400 inline-flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-brand-700 inline-flex items-center gap-1.5">
               <Volume2 className="w-4 h-4" /> Audio chính thức — Part {currentPart.partNumber}
             </span>
             <audio
@@ -427,7 +427,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
               {config.mode === 'practice' && (
                 <button
                   onClick={() => speakFromLine(0)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-2 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-[#5E554A] text-xs font-medium inline-flex items-center gap-1"
                   title="Nghe lại từ đầu Part"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Nghe lại
@@ -437,9 +437,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
             {/* Progress Bar */}
             <div className="flex-1 min-w-[200px]">
-              <div className="flex items-center justify-between text-[11px] text-brand-200 mb-1">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
                 <span className="font-semibold inline-flex items-center gap-1.5">
-                  <Volume2 className="w-3.5 h-3.5 text-accent-400" />
+                  <Volume2 className="w-3.5 h-3.5 text-brand-700" />
                   {isPlaying
                     ? `Đang phát: ${currentPart.transcript[currentLineIdx]?.speaker || 'Audio'}`
                     : `Part ${currentPart.partNumber} — Nhấn Play để bắt đầu nghe`}
@@ -448,9 +448,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                   Đoạn {Math.min(currentLineIdx + 1, currentPart.transcript.length)}/{currentPart.transcript.length}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+              <div className="h-2 rounded-full bg-[#D8D0C3] overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-brand-400 to-accent-400 transition-all duration-300"
+                  className="h-full bg-brand-600 transition-colors duration-300"
                   style={{ width: `${Math.min(100, Math.max(4, progressPct))}%` }}
                 />
               </div>
@@ -458,13 +458,13 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
             {/* Speed Selector (Practice mode only) */}
             {config.mode === 'practice' && (
-              <div className="flex items-center gap-1 bg-white/10 rounded-lg p-1">
+              <div className="flex items-center gap-1 bg-[#F7F4EE] border border-[#1F1B16]/10 rounded-lg p-1">
                 {[0.85, 1, 1.2].map((spd) => (
                   <button
                     key={spd}
                     onClick={() => setPlaybackRate(spd)}
                     className={`px-2 py-1 rounded text-[11px] font-bold ${
-                      playbackRate === spd ? 'bg-accent-700 text-white' : 'text-brand-200 hover:text-white'
+                      playbackRate === spd ? 'bg-brand-600 text-white' : 'text-slate-600 hover:text-brand-700'
                     }`}
                   >
                     {spd}x
@@ -478,17 +478,17 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
       {/* Result Banner */}
       {submitted && (
-        <div className="bg-brand-800 text-white px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#EFE9DF] text-[#1F1B16] border-y border-[#1F1B16]/10 px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <Award className="w-6 h-6 text-amber-300" />
+            <Award className="w-6 h-6 text-brand-700" />
             <div className="text-sm font-bold">
               Kết quả Listening: {scoreSummary.correctCount}/{scoreSummary.total} câu đúng — Band{' '}
-              <span className="text-amber-300">{scoreSummary.band.toFixed(1)}</span> (đã lưu vào Trang chủ)
+              <span className="text-brand-700 tabular-nums">{scoreSummary.band.toFixed(1)}</span> (đã lưu vào Trang chủ)
             </div>
           </div>
           <button
             onClick={onExit}
-            className="px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold"
+            className="px-3.5 py-1.5 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-xs font-medium"
           >
             Về thư viện đề
           </button>
@@ -502,7 +502,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           {/* Questions Area */}
           <div className={`${showTranscript ? 'lg:col-span-7' : ''} space-y-6`}>
             <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card">
-              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-accent-700 bg-accent-50 px-3 py-1 rounded-full mb-2">
+              <span className="inline-block text-xs font-semibold text-accent-700 bg-accent-50 px-3 py-1 rounded-md mb-2">
                 Part {currentPart.partNumber}
               </span>
               <h2 className="text-xl font-extrabold text-brand-950">{currentPart.title}</h2>
