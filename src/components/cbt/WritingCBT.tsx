@@ -13,18 +13,20 @@ import {
   Loader2,
   AlertTriangle
 } from 'lucide-react';
-import { WritingExam, CBTConfig, InProgressAttempt, WritingAIFeedback } from '../../types';
+import { WritingExam, CBTConfig, InProgressAttempt, WritingAIFeedback, FullTestStepMeta } from '../../types';
 import { WritingChart } from './WritingChart';
 import { WritingAIFeedbackPanel } from './WritingAIFeedbackPanel';
 import { useApp } from '../../context/AppContext';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 import { gradeWritingWithAI } from '../../lib/aiClient';
 
 interface WritingCBTProps {
   exam: WritingExam;
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
+  fullTestMeta?: FullTestStepMeta;
   onExit: () => void;
 }
 
@@ -38,6 +40,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   exam,
   config,
   initialDraft,
+  fullTestMeta,
   onExit
 }) => {
   const {
@@ -53,6 +56,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   const [activeTaskIdx, setActiveTaskIdx] = useState(initialDraft?.activePartIdx || 0);
   const [essays, setEssays] = useState<Record<number, string>>(initialDraft?.essays || {});
   const [submitted, setSubmitted] = useState(false);
+  const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [rightTab, setRightTab] = useState<'ai' | 'sample'>('ai');
 
@@ -154,9 +158,21 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   const handleSubmit = (reason?: string) => {
     if (submitted) return;
     setSubmitted(true);
-    setRightTab('ai');
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
+
+    if (fullTestMeta) {
+      fullTestMeta.onFinishStep({
+        skill: 'writing',
+        examId: exam.id,
+        examTitle: exam.title,
+        essays: { ...essays },
+        tasks: exam.tasks
+      });
+      return;
+    }
+
+    setRightTab('ai');
 
     // Automatically trigger AI grading for the currently active task if it has >= 30 words
     const activeEssayWords = countWords(essays[currentTask.taskNumber] || '');
@@ -223,7 +239,11 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
             <ArrowLeft className="w-4 h-4" /> {!submitted ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
-            <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
+            <div className="text-xs font-bold text-brand-950 truncate">
+              {fullTestMeta
+                ? `[Full Test · Kĩ năng ${fullTestMeta.stepIndex + 1}/${fullTestMeta.totalSteps}] ${exam.title}`
+                : exam.title}
+            </div>
             <div className="text-[11px] text-slate-600">
               {config.mode === 'mock' ? 'Thi thử Writing CBT' : 'Luyện tập Writing'}
             </div>
@@ -268,10 +288,17 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           </button>
           {!submitted ? (
             <button
-              onClick={() => handleSubmit()}
+              onClick={() => (fullTestMeta ? setConfirmEarlySubmit(true) : handleSubmit())}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold"
             >
-              Nộp & Chấm AI <Send className="w-3.5 h-3.5" />
+              {fullTestMeta ? 'Nộp bài' : 'Nộp & Chấm AI'} <Send className="w-3.5 h-3.5" />
+            </button>
+          ) : fullTestMeta ? (
+            <button
+              onClick={() => fullTestMeta.onFinishStep()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
+            >
+              {fullTestMeta.isLastStep ? 'Hoàn thành Full Test' : 'Tiếp tục (Nghỉ 10 phút)'}
             </button>
           ) : (
             <button
@@ -542,6 +569,17 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           );
         })}
       </footer>
+
+      <EarlySubmitConfirmModal
+        open={confirmEarlySubmit}
+        skillLabel="Writing"
+        isLastStep={Boolean(fullTestMeta?.isLastStep)}
+        onCancel={() => setConfirmEarlySubmit(false)}
+        onConfirm={() => {
+          setConfirmEarlySubmit(false);
+          handleSubmit();
+        }}
+      />
     </div>
   );
 };

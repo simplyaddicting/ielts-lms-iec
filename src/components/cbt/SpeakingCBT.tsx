@@ -17,17 +17,19 @@ import {
   ChevronLeft,
   CheckCircle2
 } from 'lucide-react';
-import { SpeakingExam, CBTConfig, SpeakingAIFeedback, InProgressAttempt } from '../../types';
+import { SpeakingExam, CBTConfig, SpeakingAIFeedback, InProgressAttempt, FullTestStepMeta } from '../../types';
 import { SpeakingAIFeedbackPanel } from './SpeakingAIFeedbackPanel';
 import { useApp } from '../../context/AppContext';
 import { gradeSpeakingWithAI } from '../../lib/aiClient';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 
 interface SpeakingCBTProps {
   exam: SpeakingExam;
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
+  fullTestMeta?: FullTestStepMeta;
   onExit: () => void;
 }
 
@@ -41,6 +43,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
   exam,
   config,
   initialDraft,
+  fullTestMeta,
   onExit
 }) => {
   const {
@@ -75,6 +78,9 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
   const [recordElapsed, setRecordElapsed] = useState(0);
   const [micError, setMicError] = useState('');
   const [mockEndedNotice, setMockEndedNotice] = useState('');
+  const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
+  const [mockSubmitted, setMockSubmitted] = useState(false);
+  const [mockBatchGrading, setMockBatchGrading] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -158,6 +164,9 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
 
   const startRecording = async () => {
     setMicError('');
+    if (config.mode === 'mock' && recordings[currentQ.id]) {
+      return;
+    }
     setPrepRunning(false);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -216,7 +225,10 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       recorder.start(250);
       setIsRecording(true);
 
-      const maxCap = Math.max(60, (currentQ.speakSeconds || 60) + 30);
+      const maxCap =
+        config.mode === 'mock'
+          ? currentQ.speakSeconds || 45
+          : Math.max(60, (currentQ.speakSeconds || 60) + 30);
       recordTimerRef.current = window.setInterval(() => {
         const secs = Math.round((Date.now() - recordStartRef.current) / 1000);
         setRecordElapsed(secs);
@@ -298,6 +310,75 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
     (Object.values(notes).some((n) => n.trim().length > 0) ||
       Object.keys(feedbackMap).length > 0);
 
+  const finishFullTestSpeaking = () => {
+    stopRecordingCleanup();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    removeInProgressAttempt(draftId);
+    if (fullTestMeta) {
+      const recEntries: Record<number, { blob: Blob; durationSec: number }> = {};
+      Object.entries(recordings).forEach(([k, v]) => {
+        recEntries[Number(k)] = { blob: v.blob, durationSec: v.durationSec };
+      });
+      fullTestMeta.onFinishStep({
+        skill: 'speaking',
+        examId: exam.id,
+        examTitle: exam.title,
+        questions: exam.questions,
+        recordings: recEntries,
+        notes: { ...notes }
+      });
+    }
+  };
+
+  const handleSubmitStandaloneMock = async () => {
+    stopRecordingCleanup();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    removeInProgressAttempt(draftId);
+    setMockSubmitted(true);
+    setMockBatchGrading(true);
+
+    for (let i = 0; i < exam.questions.length; i++) {
+      const q = exam.questions[i];
+      const rec = recordings[q.id];
+      if (!rec || feedbackMap[q.id]) continue;
+      try {
+        const fb = await gradeSpeakingWithAI({
+          partNumber: q.partNumber,
+          topicTitle: exam.title,
+          question: q.question,
+          cueBullets: q.cueBullets,
+          audioBlob: rec.blob,
+          durationSeconds: rec.durationSec
+        });
+        setFeedbackMap((prev) => ({ ...prev, [q.id]: fb }));
+        recordAIUsage();
+        addScoreRecord({
+          skill: 'speaking',
+          examId: exam.id,
+          examTitle: exam.questions.length > 1 ? `${exam.title} (Câu ${i + 1})` : exam.title,
+          band: fb.overallBand,
+          mode: 'mock',
+          details: {
+            speakingItems: [
+              {
+                questionId: q.id,
+                partNumber: q.partNumber,
+                question: q.question,
+                feedback: fb
+              }
+            ]
+          }
+        });
+      } catch (err: any) {
+        setErrorMap((prev) => ({
+          ...prev,
+          [q.id]: err?.message || 'Không thể chấm Speaking bằng AI lúc này.'
+        }));
+      }
+    }
+    setMockBatchGrading(false);
+  };
+
   const handleExit = () => {
     stopRecordingCleanup();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -334,7 +415,11 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
             <ArrowLeft className="w-4 h-4" /> {hasUnfinishedDraft ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
-            <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
+            <div className="text-xs font-bold text-brand-950 truncate">
+              {fullTestMeta
+                ? `[Full Test · Kĩ năng ${fullTestMeta.stepIndex + 1}/${fullTestMeta.totalSteps}] ${exam.title}`
+                : exam.title}
+            </div>
             <div className="text-[11px] text-slate-600">
               {config.mode === 'mock'
                 ? 'Thi thử Speaking AI chuẩn CBT'
@@ -354,10 +439,27 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
               {proctoring.maxLeaves}
             </span>
           )}
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 border border-brand-100 text-[11px] font-bold text-brand-700">
-            <BrainCircuit className="w-3.5 h-3.5 text-accent-500" />
-            AI hôm nay: {aiUsage.usedToday} lượt
-          </span>
+          {fullTestMeta ? (
+            <button
+              onClick={() => setConfirmEarlySubmit(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
+            >
+              Nộp phần Speaking
+            </button>
+          ) : config.mode === 'mock' && !mockSubmitted ? (
+            <button
+              onClick={handleSubmitStandaloneMock}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
+            >
+              Nộp bài thi
+            </button>
+          ) : null}
+          {config.mode !== 'mock' && (
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 border border-brand-100 text-[11px] font-bold text-brand-700">
+              <BrainCircuit className="w-3.5 h-3.5 text-accent-500" />
+              AI hôm nay: {aiUsage.usedToday} lượt
+            </span>
+          )}
           <button
             onClick={proctoring.toggleFullscreen}
             title={proctoring.isFullscreen ? 'Thu nhỏ màn hình' : 'Bật toàn màn hình'}
@@ -385,7 +487,184 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
         </div>
       )}
 
-      {/* Split Workspace */}
+      {/* Workspace */}
+      {config.mode === 'mock' && !mockSubmitted ? (
+        /* MOCK MODE: Centered, enlarged Question + Single-shot Recorder only (no AI button, no Band 8.0 sample) */
+        <div className="flex-1 overflow-y-auto flex items-center justify-center p-6 sm:p-10">
+          <div className="w-full max-w-3xl mx-auto space-y-6">
+            <div className="flex items-center justify-between gap-2">
+              <span className="px-3.5 py-1.5 rounded-full bg-brand-700 text-white text-xs sm:text-sm font-bold">
+                Speaking · Part {currentQ.partNumber} · Câu {qIdx + 1}/{exam.questions.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => speakPrompt(currentQ.question)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-brand-200 text-xs sm:text-sm font-bold text-brand-700 hover:bg-brand-50 shadow-soft"
+              >
+                <Volume2 className="w-4 h-4 text-accent-500" /> Nghe câu hỏi
+              </button>
+            </div>
+
+            {/* Enlarged Examiner Question Card */}
+            <div className="rounded-2xl bg-white border border-brand-200 p-6 sm:p-8 shadow-card space-y-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-brand-950 leading-snug">
+                {currentQ.question}
+              </h2>
+
+              {currentQ.cueBullets && currentQ.cueBullets.length > 0 && (
+                <div className="pt-3 border-t border-brand-100 space-y-2.5">
+                  <div className="text-sm font-bold text-brand-700">You should say:</div>
+                  <ul className="space-y-2 text-sm sm:text-base text-slate-700 list-disc pl-6">
+                    {currentQ.cueBullets.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="text-xs sm:text-sm font-semibold text-slate-600 flex items-center gap-2 pt-2">
+                <Clock className="w-4 h-4 text-accent-500" />
+                Thời gian trả lời tối đa: {formatMMSS(currentQ.speakSeconds)}
+              </div>
+            </div>
+
+            {/* Part 2 Preparation Timer + Scratchpad */}
+            {currentQ.partNumber === 2 && (
+              <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-amber-900">
+                    Giấy nháp chuẩn bị Part 2 (1 phút)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (prepRunning) setPrepRunning(false);
+                      else {
+                        if (prepLeft === 0) setPrepLeft(60);
+                        setPrepRunning(true);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold"
+                  >
+                    {prepRunning ? `Đang đếm: ${formatMMSS(prepLeft)}` : `Bấm giờ 1 phút (${formatMMSS(prepLeft)})`}
+                  </button>
+                </div>
+                <textarea
+                  rows={3}
+                  value={notes[currentQ.id] || ''}
+                  onChange={(e) => setNotes((p) => ({ ...p, [currentQ.id]: e.target.value }))}
+                  placeholder="Ghi nhanh từ khóa dàn ý cho Cue Card tại đây..."
+                  className="w-full rounded-xl border border-amber-200 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+            )}
+
+            {/* Centered Enlarged Single-Shot Recorder */}
+            <div className="rounded-2xl bg-[#EFE9DF] border border-[#1F1B16]/10 text-[#1F1B16] p-7 sm:p-8 shadow-soft space-y-4 text-center">
+              <div className="flex items-center justify-center">
+                {!isRecording ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(mockEndedNotice) || Boolean(currentRec)}
+                    onClick={startRecording}
+                    className="w-24 h-24 rounded-full bg-accent-700 active:scale-95 transition-transform flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                    title={currentRec ? 'Chỉ được ghi âm 1 lần trong chế độ Thi thử' : 'Bấm để bắt đầu ghi âm'}
+                  >
+                    <Mic className="w-10 h-10 text-white" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    className="w-24 h-24 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center ring-4 ring-rose-200"
+                    title="Bấm để dừng ghi âm"
+                  >
+                    <Square className="w-9 h-9 text-white fill-current" />
+                  </button>
+                )}
+              </div>
+
+              <div>
+                {isRecording ? (
+                  <div className="space-y-1.5">
+                    <div className="text-2xl font-semibold text-brand-700 font-mono tabular-nums">
+                      {formatMMSS(Math.max(0, currentQ.speakSeconds - recordElapsed))} / {formatMMSS(currentQ.speakSeconds)}
+                    </div>
+                    <div className="text-sm text-slate-600">
+                      Đang ghi âm... Hệ thống sẽ tự động dừng khi hết giờ ({formatMMSS(currentQ.speakSeconds)}).
+                    </div>
+                  </div>
+                ) : currentRec ? (
+                  <div className="text-sm font-semibold text-emerald-700">
+                    ✓ Đã ghi âm ({formatMMSS(currentRec.durationSec)}) · Chỉ được ghi âm 1 lần trong chế độ Thi thử
+                  </div>
+                ) : (
+                  <div className="text-sm text-slate-600">
+                    Nhấn nút Micro để bắt đầu trả lời (chỉ được ghi âm 1 lần trong thời gian cố định)
+                  </div>
+                )}
+              </div>
+
+              {micError && (
+                <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 text-xs text-rose-700">
+                  {micError}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : config.mode === 'mock' && mockSubmitted ? (
+        /* Standalone Mock Speaking Final Summary after submitting */
+        <div className="flex-1 overflow-y-auto p-6 sm:p-10">
+          <div className="max-w-3xl mx-auto rounded-2xl bg-white border border-brand-200 p-6 sm:p-8 space-y-5 shadow-card">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-brand-100">
+              <div>
+                <h2 className="text-xl font-bold text-brand-950">Kết quả Thi thử Speaking</h2>
+                <p className="text-xs text-slate-500 mt-0.5">{exam.title}</p>
+              </div>
+              <button
+                onClick={handleExit}
+                className="px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
+              >
+                Về thư viện đề
+              </button>
+            </div>
+            {mockBatchGrading && (
+              <div className="rounded-xl bg-brand-50 border border-brand-200 p-4 flex items-center gap-3 text-xs text-brand-800">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Đang chấm điểm AI cho các câu trả lời đã ghi âm...</span>
+              </div>
+            )}
+            <div className="space-y-4">
+              {exam.questions.map((q, idx) => {
+                const fb = feedbackMap[q.id];
+                const err = errorMap[q.id];
+                const rec = recordings[q.id];
+                return (
+                  <div key={q.id} className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#1F1B16]">
+                        Part {q.partNumber} · Câu {idx + 1}: {q.question}
+                      </span>
+                      {fb && (
+                        <span className="px-2.5 py-1 rounded-lg bg-brand-600 text-white text-xs font-mono font-bold shrink-0">
+                          Band {fb.overallBand.toFixed(1)}
+                        </span>
+                      )}
+                    </div>
+                    {fb && <SpeakingAIFeedbackPanel partNumber={q.partNumber} feedback={fb} />}
+                    {err && <div className="text-xs text-rose-700">{err}</div>}
+                    {!rec && !fb && !err && (
+                      <div className="text-xs text-slate-500">Chưa có bản ghi âm cho câu hỏi này.</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+      /* PRACTICE MODE: Original Split Workspace */
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
         {/* Left: Question, Part 2 Cue Card & Microphone Recorder */}
         <div className="lg:col-span-5 overflow-y-auto bg-[#F7F4EE] p-6 border-b lg:border-b-0 lg:border-r border-brand-100 space-y-5">
@@ -647,6 +926,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Bottom Question Navigator */}
       <footer className="bg-white border-t border-brand-100 px-4 py-2.5 flex items-center justify-between gap-3 overflow-x-auto shrink-0">
@@ -706,6 +986,17 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           </button>
         </div>
       </footer>
+
+      <EarlySubmitConfirmModal
+        open={confirmEarlySubmit}
+        skillLabel="Speaking"
+        isLastStep={Boolean(fullTestMeta?.isLastStep)}
+        onCancel={() => setConfirmEarlySubmit(false)}
+        onConfirm={() => {
+          setConfirmEarlySubmit(false);
+          finishFullTestSpeaking();
+        }}
+      />
     </div>
   );
 };

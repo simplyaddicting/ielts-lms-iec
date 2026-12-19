@@ -17,7 +17,8 @@ import {
   Cloud,
   HardDrive,
   CheckCircle2,
-  FileUp
+  FileUp,
+  ClipboardCheck
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -28,6 +29,7 @@ import {
   ListeningExam,
   WritingExam,
   SpeakingExam,
+  FullTestExam,
   SpeakingPartLabel,
   SpeakingQuestionItem,
   VocabTopic,
@@ -39,6 +41,7 @@ import {
   VideoCategory
 } from '../types';
 import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder';
+import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
   READING_TEMPLATE,
@@ -62,6 +65,7 @@ export const AdminCMS: React.FC = () => {
     listeningExams,
     writingExams,
     speakingExams,
+    fullTests,
     vocabTopics,
     dictationTopics,
     videoLessons,
@@ -74,6 +78,102 @@ export const AdminCMS: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ContentKind>('reading');
   const [toast, setToast] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  // Full Test form state
+  const [ftEditing, setFtEditing] = useState<FullTestExam | null>(null);
+  const [ftTitle, setFtTitle] = useState('');
+  const [ftSource, setFtSource] = useState('Đề trung tâm Cô Hòa');
+  const [ftReadingId, setFtReadingId] = useState('');
+  const [ftListeningId, setFtListeningId] = useState('');
+  const [ftWritingId, setFtWritingId] = useState('');
+  const [ftSpeakingId, setFtSpeakingId] = useState('');
+  const [ftSpeakingComposeMode, setFtSpeakingComposeMode] = useState<'compose' | 'full'>('compose');
+  const [ftSpP1A, setFtSpP1A] = useState('');
+  const [ftSpP1B, setFtSpP1B] = useState('');
+  const [ftSpP1C, setFtSpP1C] = useState('');
+  const [ftSpP2, setFtSpP2] = useState('');
+  const [ftSpP3, setFtSpP3] = useState('');
+
+  const spPart1List = speakingExams.filter((e) => e.partLabel === 'Part 1');
+  const spPart2List = speakingExams.filter((e) => e.partLabel === 'Part 2');
+  const spPart3List = speakingExams.filter((e) => e.partLabel === 'Part 3');
+
+  const resetFullTestForm = () => {
+    setFtEditing(null);
+    setFtTitle('');
+    setFtSource('Đề trung tâm Cô Hòa');
+    setFtReadingId(readingExams[0]?.id || '');
+    setFtListeningId(listeningExams[0]?.id || '');
+    setFtWritingId(writingExams[0]?.id || '');
+    setFtSpeakingId(speakingExams.find((e) => e.partLabel === 'Full 3 Parts')?.id || speakingExams[0]?.id || '');
+    setFtSpeakingComposeMode('compose');
+    setFtSpP1A(spPart1List[0]?.id || '');
+    setFtSpP1B(spPart1List[1]?.id || spPart1List[0]?.id || '');
+    setFtSpP1C(spPart1List[2]?.id || spPart1List[0]?.id || '');
+    setFtSpP2(spPart2List[0]?.id || '');
+    setFtSpP3(spPart3List[0]?.id || '');
+  };
+
+  const startEditFullTest = (ft: FullTestExam) => {
+    setFtEditing(ft);
+    setFtTitle(ft.title);
+    setFtSource(ft.source || 'Đề trung tâm Cô Hòa');
+    setFtReadingId(ft.readingId);
+    setFtListeningId(ft.listeningId);
+    setFtWritingId(ft.writingId);
+    setFtSpeakingId(ft.speakingId);
+    if (ft.speakingPart1Ids && ft.speakingPart1Ids.length > 0) {
+      setFtSpeakingComposeMode('compose');
+      setFtSpP1A(ft.speakingPart1Ids[0] || '');
+      setFtSpP1B(ft.speakingPart1Ids[1] || '');
+      setFtSpP1C(ft.speakingPart1Ids[2] || '');
+      setFtSpP2(ft.speakingPart2Id || '');
+      setFtSpP3(ft.speakingPart3Id || '');
+    } else {
+      setFtSpeakingComposeMode('full');
+    }
+  };
+
+  const handleSaveFullTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const rId = ftReadingId || readingExams[0]?.id || '';
+    const lId = ftListeningId || listeningExams[0]?.id || '';
+    const wId = ftWritingId || writingExams[0]?.id || '';
+    const sId = ftSpeakingId || speakingExams.find((x) => x.partLabel === 'Full 3 Parts')?.id || speakingExams[0]?.id || '';
+    if (!ftTitle.trim() || !rId || !lId || !wId || !sId) {
+      notify('Vui lòng nhập tên Full Test và chọn đủ 4 bài thi L/R/W/S.');
+      return;
+    }
+    const p1Ids =
+      ftSpeakingComposeMode === 'compose'
+        ? [
+            ftSpP1A || spPart1List[0]?.id,
+            ftSpP1B || spPart1List[1]?.id || spPart1List[0]?.id,
+            ftSpP1C || spPart1List[2]?.id || spPart1List[0]?.id
+          ].filter((v): v is string => Boolean(v))
+        : undefined;
+    const item: FullTestExam = {
+      id: ftEditing?.id || `full-test-${Date.now()}`,
+      title: ftTitle.trim(),
+      readingId: rId,
+      listeningId: lId,
+      writingId: wId,
+      speakingId: sId,
+      ...(ftSpeakingComposeMode === 'compose'
+        ? {
+            speakingPart1Ids: p1Ids,
+            speakingPart2Id: ftSpP2 || spPart2List[0]?.id,
+            speakingPart3Id: ftSpP3 || spPart3List[0]?.id
+          }
+        : {}),
+      source: ftSource.trim() || 'Đề trung tâm Cô Hòa',
+      tag: 'Full 4 Kĩ năng Chuẩn CBT',
+      attemptsCount: ftEditing?.attemptsCount ?? 0
+    };
+    await saveContentItem('fulltest', item);
+    notify(ftEditing ? 'Đã cập nhật đề Full Test!' : 'Đã tạo đề Full Test mới!');
+    resetFullTestForm();
+  };
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -1025,6 +1125,7 @@ export const AdminCMS: React.FC = () => {
     { id: 'listening', label: 'Listening', icon: Headphones, count: listeningExams.length },
     { id: 'writing', label: 'Writing', icon: PenTool, count: writingExams.length },
     { id: 'speaking', label: 'Speaking', icon: Mic, count: speakingExams.length },
+    { id: 'fulltest', label: 'Full Test', icon: ClipboardCheck, count: fullTests.length },
     { id: 'vocabulary', label: 'Từ vựng', icon: Layers, count: vocabTopics.length },
     { id: 'dictation', label: 'Nghe chính tả', icon: Mic2, count: dictationTopics.length },
     { id: 'video', label: 'Video', icon: PlaySquare, count: videoLessons.length }
@@ -1918,6 +2019,245 @@ export const AdminCMS: React.FC = () => {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: FULL TEST (LRWS BUNDLE) */}
+      {activeTab === 'fulltest' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <form onSubmit={handleSaveFullTest} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
+            <h2 className="font-extrabold text-base text-brand-950">
+              {ftEditing ? 'Chỉnh sửa đề Full Test (4 Kĩ năng)' : 'Ghép đề Full Test mới (L · R · W · S)'}
+            </h2>
+            {renderEditingBanner(ftEditing?.title, resetFullTestForm)}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                value={ftTitle}
+                onChange={(e) => setFtTitle(e.target.value)}
+                placeholder="Tên đề Full Test (VD: Full Test 04: Environment & Tech)"
+                className="sm:col-span-2 rounded-xl border border-brand-200 bg-brand-50/40 px-3.5 py-2.5 text-sm font-medium text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <input
+                value={ftSource}
+                onChange={(e) => setFtSource(e.target.value)}
+                placeholder="Nguồn đề (VD: Đề trung tâm Cô Hòa)"
+                className="sm:col-span-2 rounded-xl border border-brand-200 bg-brand-50/40 px-3.5 py-2.5 text-sm text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">1. Đề Listening</label>
+                <select
+                  value={ftListeningId || listeningExams[0]?.id || ''}
+                  onChange={(e) => setFtListeningId(e.target.value)}
+                  className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
+                >
+                  {listeningExams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title} ({ex.defaultMinutes}p)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">2. Đề Reading</label>
+                <select
+                  value={ftReadingId || readingExams[0]?.id || ''}
+                  onChange={(e) => setFtReadingId(e.target.value)}
+                  className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
+                >
+                  {readingExams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title} ({ex.defaultMinutes}p)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">3. Đề Writing</label>
+                <select
+                  value={ftWritingId || writingExams[0]?.id || ''}
+                  onChange={(e) => setFtWritingId(e.target.value)}
+                  className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
+                >
+                  {writingExams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title} ({ex.defaultMinutes}p)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2 rounded-xl border border-brand-200 bg-brand-50/30 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700">
+                    4. Đề Speaking (Chuẩn Full: 3 chủ đề Part 1 + Part 2 + Part 3)
+                  </label>
+                  <div className="inline-flex bg-white p-0.5 rounded-lg border border-brand-200">
+                    <button
+                      type="button"
+                      onClick={() => setFtSpeakingComposeMode('compose')}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
+                        ftSpeakingComposeMode === 'compose'
+                          ? 'bg-brand-600 text-white'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      Ghép 3 Part 1 + P2 + P3
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFtSpeakingComposeMode('full')}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
+                        ftSpeakingComposeMode === 'full'
+                          ? 'bg-brand-600 text-white'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      Chọn đề Full có sẵn
+                    </button>
+                  </div>
+                </div>
+
+                {ftSpeakingComposeMode === 'compose' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 1 — Chủ đề 1</span>
+                      <select
+                        value={ftSpP1A || spPart1List[0]?.id || ''}
+                        onChange={(e) => setFtSpP1A(e.target.value)}
+                        className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                      >
+                        {spPart1List.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title} ({ex.questions.length} câu)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 1 — Chủ đề 2</span>
+                      <select
+                        value={ftSpP1B || spPart1List[1]?.id || spPart1List[0]?.id || ''}
+                        onChange={(e) => setFtSpP1B(e.target.value)}
+                        className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                      >
+                        {spPart1List.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title} ({ex.questions.length} câu)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 1 — Chủ đề 3</span>
+                      <select
+                        value={ftSpP1C || spPart1List[2]?.id || spPart1List[0]?.id || ''}
+                        onChange={(e) => setFtSpP1C(e.target.value)}
+                        className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                      >
+                        {spPart1List.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title} ({ex.questions.length} câu)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-1">
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 2 — Cue Card</span>
+                      <select
+                        value={ftSpP2 || spPart2List[0]?.id || ''}
+                        onChange={(e) => setFtSpP2(e.target.value)}
+                        className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                      >
+                        {spPart2List.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 3 — Thảo luận chuyên sâu</span>
+                      <select
+                        value={ftSpP3 || spPart3List[0]?.id || ''}
+                        onChange={(e) => setFtSpP3(e.target.value)}
+                        className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                      >
+                        {spPart3List.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title} ({ex.questions.length} câu)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ) : (
+                  <select
+                    value={ftSpeakingId || speakingExams[0]?.id || ''}
+                    onChange={(e) => setFtSpeakingId(e.target.value)}
+                    className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-950"
+                  >
+                    {speakingExams.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title} ({ex.questions.length} câu)
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {(() => {
+              const rM = readingExams.find((x) => x.id === (ftReadingId || readingExams[0]?.id))?.defaultMinutes || 0;
+              const lM = listeningExams.find((x) => x.id === (ftListeningId || listeningExams[0]?.id))?.defaultMinutes || 0;
+              const wM = writingExams.find((x) => x.id === (ftWritingId || writingExams[0]?.id))?.defaultMinutes || 0;
+              const sM = speakingExams.find((x) => x.id === (ftSpeakingId || speakingExams[0]?.id))?.defaultMinutes || 0;
+              return (
+                <div className="rounded-xl bg-brand-50 border border-brand-100 px-4 py-2.5 text-xs font-bold text-brand-800">
+                  Tổng thời gian tự động tính: {lM + rM + wM + sM} phút (L {lM}p + R {rM}p + W {wM}p + S {sM}p)
+                </div>
+              );
+            })()}
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm"
+            >
+              {ftEditing ? 'Cập nhật đề Full Test' : 'Đăng đề Full Test lên hệ thống'}
+            </button>
+          </form>
+
+          <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-2.5">
+            <h3 className="font-extrabold text-sm text-brand-950">Kho đề Full Test ({fullTests.length})</h3>
+            <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+              {fullTests.map((ft) => {
+                const r = readingExams.find((x) => x.id === ft.readingId);
+                const l = listeningExams.find((x) => x.id === ft.listeningId);
+                const w = writingExams.find((x) => x.id === ft.writingId);
+                const s = resolveFullTestSpeaking(ft, speakingExams);
+                const mins = (r?.defaultMinutes || 0) + (l?.defaultMinutes || 0) + (w?.defaultMinutes || 0) + (s?.defaultMinutes || 0);
+                return (
+                  <div key={ft.id} className="p-3 rounded-xl border border-brand-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-brand-950 truncate">{ft.title}</div>
+                      <div className="text-[11px] text-slate-500">
+                        Speaking: {s?.questions.length || 0} câu · L/R/W/S
+                      </div>
+                    </div>
+                    {renderItemActions(
+                      () => startEditFullTest(ft),
+                      () => {
+                        if (ftEditing?.id === ft.id) resetFullTestForm();
+                        void handleDeleteContentItem('fulltest', ft.id);
+                      }
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

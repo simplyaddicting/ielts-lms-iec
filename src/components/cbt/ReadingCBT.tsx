@@ -15,12 +15,13 @@ import {
   Minimize2,
   ShieldAlert
 } from 'lucide-react';
-import { ReadingExam, CBTConfig, InProgressAttempt, ScoreRecord } from '../../types';
+import { ReadingExam, CBTConfig, InProgressAttempt, ScoreRecord, FullTestStepMeta } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ReadingCBTProps {
@@ -28,6 +29,7 @@ interface ReadingCBTProps {
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
   reviewRecord?: ScoreRecord;
+  fullTestMeta?: FullTestStepMeta;
   onExit: () => void;
 }
 
@@ -36,6 +38,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   config,
   initialDraft,
   reviewRecord,
+  fullTestMeta,
   onExit
 }) => {
   const exam = useMemo(() => {
@@ -75,6 +78,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   );
   const [flagged, setFlagged] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
+  const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
@@ -207,6 +211,15 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         )
       }
     });
+    if (fullTestMeta) {
+      fullTestMeta.onFinishStep({
+        skill: 'reading',
+        examTitle: exam.title,
+        correctCount,
+        totalQuestions,
+        band
+      });
+    }
   };
 
   const handleSaveAndExit = () => {
@@ -261,7 +274,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           <div className="hidden sm:block h-5 w-px bg-slate-200" />
           <div className="truncate">
             <span className="text-xs font-bold text-brand-950 truncate block">
-              {exam.title}
+              {fullTestMeta
+                ? `[Full Test · Kĩ năng ${fullTestMeta.stepIndex + 1}/${fullTestMeta.totalSteps}] ${exam.title}`
+                : exam.title}
             </span>
             <span className="text-[11px] text-slate-600 font-medium">
               {config.mode === 'mock' ? 'Chế độ Thi thử chuẩn CBT' : 'Chế độ Luyện tập'}
@@ -323,7 +338,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           </div>
           {!submitted ? (
             <button
-              onClick={() => handleSubmit()}
+              onClick={() => (fullTestMeta ? setConfirmEarlySubmit(true) : handleSubmit())}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold transition-colors"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
@@ -375,10 +390,18 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
             </div>
           </div>
           <button
-            onClick={onExit}
-            className="px-4 py-1.5 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-xs font-medium"
+            onClick={fullTestMeta ? () => fullTestMeta.onFinishStep() : onExit}
+            className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${
+              fullTestMeta
+                ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+                : 'bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10'
+            }`}
           >
-            Quay về thư viện đề
+            {fullTestMeta
+              ? fullTestMeta.isLastStep
+                ? 'Hoàn thành Full Test'
+                : 'Tiếp tục (Nghỉ 10 phút)'
+              : 'Quay về thư viện đề'}
           </button>
         </div>
       )}
@@ -763,6 +786,17 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           );
         })}
       </footer>
+
+      <EarlySubmitConfirmModal
+        open={confirmEarlySubmit}
+        skillLabel="Reading"
+        isLastStep={Boolean(fullTestMeta?.isLastStep)}
+        onCancel={() => setConfirmEarlySubmit(false)}
+        onConfirm={() => {
+          setConfirmEarlySubmit(false);
+          handleSubmit();
+        }}
+      />
     </div>
   );
 };

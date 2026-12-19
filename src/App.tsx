@@ -5,6 +5,8 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/Sidebar';
 import { Dashboard } from './components/Dashboard';
 import { SkillLibrary } from './components/SkillLibrary';
+import { FullTestLibrary } from './components/FullTestLibrary';
+import { FullTestRunner } from './components/cbt/FullTestRunner';
 import { ReadingCBT } from './components/cbt/ReadingCBT';
 import { ListeningCBT } from './components/cbt/ListeningCBT';
 import { WritingCBT } from './components/cbt/WritingCBT';
@@ -16,6 +18,7 @@ import { VideoTutorials } from './components/VideoTutorials';
 import { AdminCMS } from './components/AdminCMS';
 import { AuthModal } from './components/AuthModal';
 import { BrandIdentity } from './components/BrandIdentity';
+import { resolveFullTestSpeaking } from './utils/fullTestSpeaking';
 import {
   NavSection,
   SkillType,
@@ -26,23 +29,24 @@ import {
   ListeningExam
 } from './types';
 
-const SECTION_ORDER: Record<NavSection, number> = {
+  const SECTION_ORDER: Record<NavSection, number> = {
   dashboard: 0,
   reading: 1,
   listening: 2,
   writing: 3,
   speaking: 4,
-  review: 5,
-  vocabulary: 5,
-  paraphrase: 6,
-  dictation: 7,
-  videos: 8,
-  admin: 9
+  fulltest: 5,
+  review: 6,
+  vocabulary: 6,
+  paraphrase: 7,
+  dictation: 8,
+  videos: 9,
+  admin: 10
 };
 
 function AppShell() {
   const { user, loading } = useAuth();
-  const { readingExams, listeningExams, writingExams, speakingExams } = useApp();
+  const { readingExams, listeningExams, writingExams, speakingExams, fullTests } = useApp();
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -55,6 +59,10 @@ function AppShell() {
     examId: string;
     config: CBTConfig;
     initialDraft?: InProgressAttempt;
+  } | null>(null);
+  const [activeFullTest, setActiveFullTest] = useState<{
+    fullTestId: string;
+    skillOrder: SkillType[];
   } | null>(null);
   const [activeReviewRecord, setActiveReviewRecord] = useState<ScoreRecord | null>(null);
 
@@ -80,6 +88,12 @@ function AppShell() {
   const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return false;
     setActiveSession({ skill, examId, config });
+    return true;
+  };
+
+  const handleStartFullTest = (fullTestId: string, skillOrder: SkillType[]) => {
+    if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi Full Test.')) return false;
+    setActiveFullTest({ fullTestId, skillOrder });
     return true;
   };
 
@@ -154,6 +168,20 @@ function AppShell() {
     );
   }
 
+  if (activeFullTest) {
+    return (
+      <FullTestRunner
+        fullTestId={activeFullTest.fullTestId}
+        skillOrder={activeFullTest.skillOrder}
+        onExit={() => setActiveFullTest(null)}
+        onNavigateDashboard={() => {
+          setActiveFullTest(null);
+          handleNavigate('dashboard');
+        }}
+      />
+    );
+  }
+
   if (activeSession) {
     if (activeSession.skill === 'reading') {
       const exam = readingExams.find((e) => e.id === activeSession.examId);
@@ -195,7 +223,16 @@ function AppShell() {
       }
     }
     if (activeSession.skill === 'speaking') {
-      const exam = speakingExams.find((e) => e.id === activeSession.examId);
+      const exam =
+        speakingExams.find((e) => e.id === activeSession.examId) ||
+        (activeSession.examId.startsWith('composed-')
+          ? (() => {
+              const ft = fullTests.find(
+                (f) => f.id === activeSession.examId.replace(/^composed-/, '')
+              );
+              return ft ? resolveFullTestSpeaking(ft, speakingExams) : undefined;
+            })()
+          : undefined);
       if (exam) {
         return (
           <SpeakingCBT
@@ -274,6 +311,12 @@ function AppShell() {
             )}
             {activeSection === 'speaking' && (
               <SkillLibrary skill="speaking" onStartExam={handleStartExam} />
+            )}
+            {activeSection === 'fulltest' && (
+              <FullTestLibrary
+                onStartFullTest={handleStartFullTest}
+                onStartExam={handleStartExam}
+              />
             )}
             {(activeSection === 'vocabulary' || activeSection === 'review') && (
               <VocabularyPractice />

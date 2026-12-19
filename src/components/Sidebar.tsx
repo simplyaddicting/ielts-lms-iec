@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   LogIn,
   LogOut,
-  BookmarkCheck
+  BookmarkCheck,
+  ClipboardCheck
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
@@ -50,7 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onCloseMobile();
   };
 
-  const isSkillActive = ['reading', 'listening', 'writing', 'speaking'].includes(activeSection);
+  const isSkillActive = ['reading', 'listening', 'writing', 'speaking', 'fulltest'].includes(activeSection);
   const isReviewActive = ['review', 'vocabulary', 'paraphrase', 'dictation'].includes(activeSection);
 
   const navRowBase =
@@ -155,6 +156,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
                 );
               })}
+
+              {/* Full Test (4 skills LRWS) */}
+              <button
+                onClick={() => handleNav('fulltest')}
+                className={`${navRowBase} ${
+                  activeSection === 'fulltest'
+                    ? 'font-medium border bg-[#FEF2F2] text-[#991B1B] border-[#DC2626]/20'
+                    : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
+                }`}
+              >
+                <ClipboardCheck
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: activeSection === 'fulltest' ? '#DC2626' : '#7B7266' }}
+                  strokeWidth={1.5}
+                />
+                <span>Full Test</span>
+              </button>
             </div>
           </div>
         </div>

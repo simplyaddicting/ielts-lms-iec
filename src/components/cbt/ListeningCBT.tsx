@@ -16,12 +16,13 @@ import {
   Minimize2,
   ShieldAlert
 } from 'lucide-react';
-import { ListeningExam, CBTConfig, InProgressAttempt, ScoreRecord } from '../../types';
+import { ListeningExam, CBTConfig, InProgressAttempt, ScoreRecord, FullTestStepMeta } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SelectionHighlighter, clearAllHighlights } from './SelectionHighlighter';
 import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
+import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ListeningCBTProps {
@@ -29,6 +30,7 @@ interface ListeningCBTProps {
   config: CBTConfig;
   initialDraft?: InProgressAttempt;
   reviewRecord?: ScoreRecord;
+  fullTestMeta?: FullTestStepMeta;
   onExit: () => void;
 }
 
@@ -37,6 +39,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   config,
   initialDraft,
   reviewRecord,
+  fullTestMeta,
   onExit
 }) => {
   const exam = useMemo(() => {
@@ -76,6 +79,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   );
   const [showTranscript, setShowTranscript] = useState(Boolean(reviewRecord));
   const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
+  const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
 
   // Audio playback via Web Speech API
@@ -234,11 +238,12 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
     const { earned: correctCount, possible: totalQuestions } = getScoreTotals();
+    const band = estimateIeltsSkillBand('listening', correctCount, totalQuestions, exam.format);
     addScoreRecord({
       skill: 'listening',
       examId: rawExam.id,
       examTitle: exam.title,
-      band: estimateIeltsSkillBand('listening', correctCount, totalQuestions, exam.format),
+      band,
       correctCount,
       totalQuestions,
       mode: config.mode,
@@ -263,6 +268,15 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
         )
       }
     });
+    if (fullTestMeta) {
+      fullTestMeta.onFinishStep({
+        skill: 'listening',
+        examTitle: exam.title,
+        correctCount,
+        totalQuestions,
+        band
+      });
+    }
   };
 
   const handleSaveAndExit = () => {
@@ -313,7 +327,11 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             <ArrowLeft className="w-4 h-4" /> {!submitted ? 'Lưu & Thoát' : 'Thoát'}
           </button>
           <div className="truncate">
-            <div className="text-xs font-bold text-brand-950 truncate">{exam.title}</div>
+            <div className="text-xs font-bold text-brand-950 truncate">
+              {fullTestMeta
+                ? `[Full Test · Kĩ năng ${fullTestMeta.stepIndex + 1}/${fullTestMeta.totalSteps}] ${exam.title}`
+                : exam.title}
+            </div>
             <div className="text-[11px] text-slate-600">
               {config.mode === 'mock' ? 'Thi thử Listening CBT (Khóa tua)' : 'Luyện tập Listening'}
             </div>
@@ -363,7 +381,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           )}
           {!submitted ? (
             <button
-              onClick={() => handleSubmit()}
+              onClick={() => (fullTestMeta ? setConfirmEarlySubmit(true) : handleSubmit())}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-700 hover:bg-accent-800 text-white text-xs font-semibold"
             >
               Nộp bài <Send className="w-3.5 h-3.5" />
@@ -487,10 +505,18 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             </div>
           </div>
           <button
-            onClick={onExit}
-            className="px-3.5 py-1.5 rounded-lg bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10 text-xs font-medium"
+            onClick={fullTestMeta ? () => fullTestMeta.onFinishStep() : onExit}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+              fullTestMeta
+                ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+                : 'bg-[#FDFBF7] hover:bg-[#F7F4EE] border border-[#1F1B16]/10'
+            }`}
           >
-            Về thư viện đề
+            {fullTestMeta
+              ? fullTestMeta.isLastStep
+                ? 'Hoàn thành Full Test'
+                : 'Tiếp tục (Nghỉ 10 phút)'
+              : 'Về thư viện đề'}
           </button>
         </div>
       )}
@@ -763,6 +789,17 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           );
         })}
       </footer>
+
+      <EarlySubmitConfirmModal
+        open={confirmEarlySubmit}
+        skillLabel="Listening"
+        isLastStep={Boolean(fullTestMeta?.isLastStep)}
+        onCancel={() => setConfirmEarlySubmit(false)}
+        onConfirm={() => {
+          setConfirmEarlySubmit(false);
+          handleSubmit();
+        }}
+      />
     </div>
   );
 };

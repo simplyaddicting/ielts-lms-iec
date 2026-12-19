@@ -235,22 +235,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <button
           type="button"
           onClick={openModal}
-          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#4338CA] shadow-card hover:bg-[#EEF2FF]/35 transition-colors duration-150 flex flex-col justify-between"
+          className="text-left rounded-2xl bg-[#E31837] p-5 border border-[#E31837] shadow-card hover:bg-[#C91430] transition-colors duration-150 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between w-full">
-            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <span className="w-7 h-7 rounded-md bg-[#EEF2FF] text-[#4338CA] flex items-center justify-center">
+            <span className="text-[13px] text-white flex items-center gap-2">
+              <span className="w-7 h-7 rounded-md bg-white/20 text-white flex items-center justify-center">
                 <Target className="w-4 h-4" strokeWidth={1.5} />
               </span>
               Mục tiêu Overall
             </span>
-            <span className="text-[12px] text-[#4338CA]">Chỉnh sửa</span>
+            <span className="text-[12px] text-white">Chỉnh sửa</span>
           </div>
           <div className="mt-4">
-            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
+            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-white">
               {goals.overall.toFixed(1)}
             </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#7B7266] mt-2">
+            <div className="text-[12px] font-mono tabular-nums text-white/[0.85] mt-2">
               R {goals.reading.toFixed(1)} · L {goals.listening.toFixed(1)} · W {goals.writing.toFixed(1)} · S {(goals.speaking ?? 7.0).toFixed(1)}
             </div>
           </div>
@@ -260,46 +260,46 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
         <button
           type="button"
           onClick={openModal}
-          className="text-left rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#0F766E] shadow-card hover:bg-[#F0FDFA]/50 transition-colors duration-150 flex flex-col justify-between"
+          className="text-left rounded-2xl bg-[#E31837] p-5 border border-[#E31837] shadow-card hover:bg-[#C91430] transition-colors duration-150 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between w-full">
-            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <span className="w-7 h-7 rounded-md bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center">
+            <span className="text-[13px] text-white flex items-center gap-2">
+              <span className="w-7 h-7 rounded-md bg-white/20 text-white flex items-center justify-center">
                 <Calendar className="w-4 h-4" strokeWidth={1.5} />
               </span>
               Ngày thi dự kiến
             </span>
-            <span className="text-[12px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#F0FDFA] text-[#115E59] border border-[#0F766E]/15">
+            <span className="text-[12px] px-2 py-0.5 rounded bg-white/20 text-white border border-white/25">
               Còn {daysLeft} ngày
             </span>
           </div>
           <div className="mt-4">
-            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
+            <div className="text-[28px] leading-none font-medium font-mono tabular-nums text-white">
               {formattedExamDate}
             </div>
-            <div className="text-[12px] text-[#7B7266] mt-2">
+            <div className="text-[12px] text-white/[0.85] mt-2">
               Lộ trình ôn tập theo ngày thi
             </div>
           </div>
         </button>
 
         {/* Chuỗi vào học */}
-        <div className="rounded-2xl bg-[#FDFBF7] p-5 border border-[#1F1B16]/[0.08] border-t-2 border-t-[#B45309] shadow-card flex flex-col justify-between">
+        <div className="rounded-2xl bg-[#E31837] p-5 border border-[#E31837] shadow-card flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] text-[#5E554A] flex items-center gap-2">
-              <span className="w-7 h-7 rounded-md bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+            <span className="text-[13px] text-white flex items-center gap-2">
+              <span className="w-7 h-7 rounded-md bg-white/20 text-white flex items-center justify-center">
                 <Flame className="w-4 h-4" strokeWidth={1.5} />
               </span>
               Chuỗi vào học
             </span>
-            <span className="text-[12px] text-[#7B7266]">7 ngày gần nhất</span>
+            <span className="text-[12px] text-white/[0.85]">7 ngày gần nhất</span>
           </div>
           <div className="mt-4">
             <div className="flex items-baseline gap-2">
-              <span className="text-[28px] leading-none font-medium font-mono tabular-nums text-[#1F1B16]">
+              <span className="text-[28px] leading-none font-medium font-mono tabular-nums text-white">
                 {streakDays} ngày
               </span>
-              <span className="text-[12px] text-[#7B7266]">liên tiếp</span>
+              <span className="text-[12px] text-white/[0.85]">liên tiếp</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3">
               {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => {
@@ -312,10 +312,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                     key={d}
                     className={`flex-1 text-center py-1 rounded text-[11px] font-mono transition-colors duration-150 ${
                       isToday
-                        ? 'bg-[#B45309] text-white font-medium'
+                        ? 'bg-white text-[#B8102A] font-medium'
                         : isActive
-                        ? 'bg-[#FEF3C7] text-[#92400E] font-medium'
-                        : 'bg-[#EFE9DF] text-[#7B7266]'
+                        ? 'bg-white/20 text-white font-medium'
+                        : 'bg-black/[0.15] text-white/[0.85]'
                     }`}
                   >
                     {d}
@@ -488,7 +488,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       y={chartH - 4}
                       textAnchor="middle"
                       fontSize="10"
-                      fontFamily="'JetBrains Mono', monospace"
+                      fontFamily="inherit"
                       fill="#7B7266"
                     >
                       {p.date.slice(5)}

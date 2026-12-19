@@ -4,6 +4,7 @@ export type NavSection =
   | 'listening'
   | 'writing'
   | 'speaking'
+  | 'fulltest'
   | 'review'
   | 'vocabulary'
   | 'paraphrase'
@@ -25,6 +26,7 @@ export type ContentKind =
   | 'listening'
   | 'writing'
   | 'speaking'
+  | 'fulltest'
   | 'vocabulary'
   | 'dictation'
   | 'video';
@@ -443,4 +445,59 @@ export interface AIUsageStats {
   date: string; // YYYY-MM-DD (local date)
   usedToday: number;
   totalUsed: number;
+}
+
+// --- FULL TEST (LRWS BUNDLE) ---
+export interface FullTestExam {
+  id: string;
+  title: string;
+  readingId: string;
+  listeningId: string;
+  writingId: string;
+  speakingId: string;
+  speakingPart1Ids?: string[];
+  speakingPart2Id?: string;
+  speakingPart3Id?: string;
+  source?: string;
+  tag?: string;
+  attemptsCount: number;
+}
+
+export type FullTestStepResult =
+  | {
+      skill: 'reading';
+      examTitle: string;
+      correctCount: number;
+      totalQuestions: number;
+      band: number;
+    }
+  | {
+      skill: 'listening';
+      examTitle: string;
+      correctCount: number;
+      totalQuestions: number;
+      band: number;
+    }
+  | {
+      skill: 'writing';
+      examId: string;
+      examTitle: string;
+      essays: Record<number, string>;
+      tasks: WritingTaskItem[];
+    }
+  | {
+      skill: 'speaking';
+      examId: string;
+      examTitle: string;
+      questions: SpeakingQuestionItem[];
+      recordings: Record<number, { blob: Blob; durationSec: number }>;
+      notes: Record<number, string>;
+    };
+
+export interface FullTestStepMeta {
+  stepIndex: number;
+  totalSteps: number;
+  testTitle: string;
+  isLastStep: boolean;
+  onFinishStep: (result?: FullTestStepResult) => void;
 }

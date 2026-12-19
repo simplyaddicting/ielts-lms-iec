@@ -74,6 +74,34 @@ export const SPEAKING_EXAMS: SpeakingExam[] = [
     ]
   },
   {
+    id: 'speak-p1-hobbies',
+    title: 'Hobbies, Music & Free Time',
+    format: 'single',
+    source: 'Đề trung tâm Cô Hòa',
+    partLabel: 'Part 1',
+    tag: 'Đề thường gặp',
+    defaultMinutes: 5,
+    attemptsCount: 1540,
+    questions: [
+      {
+        id: 1,
+        partNumber: 1,
+        question: 'What do you usually like to do in your spare time?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'When I have free time, I mostly enjoy listening to acoustic playlists and going for a light jog around the local park to clear my head after studying.'
+      },
+      {
+        id: 2,
+        partNumber: 1,
+        question: 'Have your hobbies changed since you were a child?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'Yes, quite a bit. As a child I spent hours drawing and playing board games, whereas nowadays I lean toward more active outdoor pursuits and podcasts.'
+      }
+    ]
+  },
+  {
     id: 'speak-p2-skill',
     title: 'A Practical Skill You Learned Outside School',
     format: 'single',
@@ -138,6 +166,7 @@ export const SPEAKING_EXAMS: SpeakingExam[] = [
     defaultMinutes: 14,
     attemptsCount: 845,
     questions: [
+      // Part 1 Topic 1: Travel & Holidays (3 questions)
       {
         id: 1,
         partNumber: 1,
@@ -156,6 +185,57 @@ export const SPEAKING_EXAMS: SpeakingExam[] = [
       },
       {
         id: 3,
+        partNumber: 1,
+        question: 'What kind of accommodation do you usually choose when you travel?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'I usually book boutique homestays or small local hotels because they feel warmer than large chains and the hosts often give great food recommendations.'
+      },
+      // Part 1 Topic 2: Daily Routine & Morning Habits (3 questions)
+      {
+        id: 4,
+        partNumber: 1,
+        question: 'What is your favourite part of the day?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'My favourite time is early morning before 8 a.m. Everything feels calm and unhurried, which makes it ideal for planning my priorities over a cup of coffee.'
+      },
+      {
+        id: 5,
+        partNumber: 1,
+        question: 'Do you follow the same routine on weekends as on weekdays?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'Not really. Weekdays are fairly structured around classes and deadlines, while on weekends I sleep in a little and keep my afternoons flexible for family or exercise.'
+      },
+      {
+        id: 6,
+        partNumber: 1,
+        question: 'Is there anything about your daily schedule you would like to improve?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'I would like to cut down on scrolling on my phone late at night so I can fall asleep earlier and wake up feeling more refreshed.'
+      },
+      // Part 1 Topic 3: Weather & Seasons (2 questions)
+      {
+        id: 7,
+        partNumber: 1,
+        question: 'What kind of weather do you like the most?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'I love cool, breezy autumn weather when the humidity drops and you can walk outside comfortably without needing heavy jackets.'
+      },
+      {
+        id: 8,
+        partNumber: 1,
+        question: 'Does the weather affect your mood or daily plans?',
+        speakSeconds: 45,
+        sampleAnswer:
+          'Definitely. Bright sunshine tends to make me feel much more energetic, whereas prolonged heavy rain often nudges me toward indoor activities like reading.'
+      },
+      // Part 2: Cue Card
+      {
+        id: 9,
         partNumber: 2,
         question: 'Describe a memorable journey you took by public transport.',
         cueBullets: [
@@ -169,13 +249,22 @@ export const SPEAKING_EXAMS: SpeakingExam[] = [
         sampleAnswer:
           'A journey that stands out vividly in my memory is a scenic coastal train trip I took with my cousin from Da Nang to Hue last spring. Instead of flying or taking a bus, we chose the daytime railway specifically for its panoramic views along the Hai Van Pass. Throughout the three-hour ride, lush mountain slopes rose steeply on one side while turquoise waves crashed against rocky cliffs on the other. We even struck up a warm conversation with an elderly retired teacher sitting across from us, who shared fascinating stories about local history. I still cherish that trip because it taught me that slowing down can turn ordinary transit into the highlight of a holiday.'
       },
+      // Part 3: Discussion
       {
-        id: 4,
+        id: 10,
         partNumber: 3,
         question: 'What are the main environmental impacts of mass international tourism?',
         speakSeconds: 60,
         sampleAnswer:
           'Mass tourism generates substantial carbon emissions from long-haul flights and places immense strain on local water supplies and waste management systems. In fragile coastal or heritage destinations, overcrowding can also erode ecosystems and drive up housing prices for local residents unless authorities enforce sustainable visitor limits.'
+      },
+      {
+        id: 11,
+        partNumber: 3,
+        question: 'How can governments encourage tourists to travel more sustainably?',
+        speakSeconds: 60,
+        sampleAnswer:
+          'Authorities can invest in clean rail networks to replace short-haul flights, introduce eco-certifications for hotels, and channel tourism taxes directly into conservation projects.'
       }
     ]
   }

@@ -6,6 +6,7 @@ import {
   ListeningExam,
   WritingExam,
   SpeakingExam,
+  FullTestExam,
   VocabTopic,
   DictationTopic,
   VideoLesson,
@@ -19,6 +20,7 @@ import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
 import { WRITING_EXAMS } from '../data/writingExams';
 import { SPEAKING_EXAMS } from '../data/speakingExams';
+import { FULL_TESTS } from '../data/fullTests';
 import { VOCAB_TOPICS } from '../data/vocabularyData';
 import { DICTATION_TOPICS } from '../data/dictationData';
 import { VIDEO_LESSONS } from '../data/videoData';
@@ -43,6 +45,7 @@ interface ContentLibraryState {
   listeningExams: ListeningExam[];
   writingExams: WritingExam[];
   speakingExams: SpeakingExam[];
+  fullTests: FullTestExam[];
   vocabTopics: VocabTopic[];
   dictationTopics: DictationTopic[];
   videoLessons: VideoLesson[];
@@ -115,6 +118,7 @@ const DEFAULT_CONTENT: ContentLibraryState = {
   listeningExams: LISTENING_EXAMS,
   writingExams: WRITING_EXAMS,
   speakingExams: SPEAKING_EXAMS,
+  fullTests: FULL_TESTS,
   vocabTopics: VOCAB_TOPICS,
   dictationTopics: DICTATION_TOPICS,
   videoLessons: VIDEO_LESSONS
@@ -125,6 +129,7 @@ const KIND_TO_KEY: Record<ContentKind, keyof ContentLibraryState> = {
   listening: 'listeningExams',
   writing: 'writingExams',
   speaking: 'speakingExams',
+  fulltest: 'fullTests',
   vocabulary: 'vocabTopics',
   dictation: 'dictationTopics',
   video: 'videoLessons'
@@ -428,6 +433,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             listening: [],
             writing: [],
             speaking: [],
+            fulltest: [],
             vocabulary: [],
             dictation: [],
             video: []
@@ -446,6 +452,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             listeningExams: mergeById(LISTENING_EXAMS, grouped.listening, deletedIds),
             writingExams: mergeById(WRITING_EXAMS, grouped.writing, deletedIds),
             speakingExams: mergeById(SPEAKING_EXAMS, grouped.speaking, deletedIds),
+            fullTests: mergeById(FULL_TESTS, grouped.fulltest, deletedIds),
             vocabTopics: mergeById(VOCAB_TOPICS, grouped.vocabulary, deletedIds),
             dictationTopics: mergeById(DICTATION_TOPICS, grouped.dictation, deletedIds),
             videoLessons: mergeById(VIDEO_LESSONS, grouped.video, deletedIds)
@@ -459,6 +466,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               listening: LISTENING_EXAMS,
               writing: WRITING_EXAMS,
               speaking: SPEAKING_EXAMS,
+              fulltest: FULL_TESTS,
               vocabulary: VOCAB_TOPICS,
               dictation: DICTATION_TOPICS,
               video: VIDEO_LESSONS
@@ -497,6 +505,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             listeningExams: mergeById(LISTENING_EXAMS, saved.overrides?.listeningExams || [], del),
             writingExams: mergeById(WRITING_EXAMS, saved.overrides?.writingExams || [], del),
             speakingExams: mergeById(SPEAKING_EXAMS, saved.overrides?.speakingExams || [], del),
+            fullTests: mergeById(FULL_TESTS, saved.overrides?.fullTests || [], del),
             vocabTopics: mergeById(VOCAB_TOPICS, saved.overrides?.vocabTopics || [], del),
             dictationTopics: mergeById(DICTATION_TOPICS, saved.overrides?.dictationTopics || [], del),
             videoLessons: mergeById(VIDEO_LESSONS, saved.overrides?.videoLessons || [], del)
@@ -584,6 +593,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         listeningExams: parsed.listeningExams || content.listeningExams,
         writingExams: parsed.writingExams || content.writingExams,
         speakingExams: parsed.speakingExams || content.speakingExams,
+        fullTests: parsed.fullTests || content.fullTests,
         vocabTopics: parsed.vocabTopics || content.vocabTopics,
         dictationTopics: parsed.dictationTopics || content.dictationTopics,
         videoLessons: parsed.videoLessons || content.videoLessons
