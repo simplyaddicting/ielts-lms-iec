@@ -889,8 +889,7 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
                       </div>
                     </div>
 
-                    {(selectedSingleExam.skill === 'reading' ||
-                      selectedSingleExam.skill === 'listening') && (
+                    {selectedSingleExam.skill === 'reading' && (
                       <label className="flex items-center justify-between cursor-pointer pt-3 border-t border-[#1F1B16]/[0.08]">
                         <div>
                           <div className="text-[13px] font-medium text-[#1F1B16]">

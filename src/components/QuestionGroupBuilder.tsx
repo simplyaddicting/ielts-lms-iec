@@ -94,6 +94,8 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
   const [instruction, setInstruction] = useState(DEFAULT_INSTRUCTIONS[typeList[0]]);
   const [groupImageUrl, setGroupImageUrl] = useState('');
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadingGroupId, setUploadingGroupId] = useState<string | null>(null);
+  const [groupImgError, setGroupImgError] = useState('');
 
   const [legendText, setLegendText] = useState('');
   const [legendItems, setLegendItems] = useState<{ key: string; text: string }[]>([]);
@@ -157,6 +159,20 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
       setGroupImageUrl(url);
     } finally {
       setUploadingImg(false);
+    }
+  };
+
+  const handleUploadGroupImage = async (groupId: string, file: File | undefined) => {
+    if (!file) return;
+    setUploadingGroupId(groupId);
+    setGroupImgError('');
+    try {
+      const url = await uploadMediaFile(file, 'images');
+      updateSavedGroup(groupId, (group) => ({ ...group, imageUrl: url }));
+    } catch (err: any) {
+      setGroupImgError(err?.message || 'Không thể tải ảnh lên. Vui lòng thử lại.');
+    } finally {
+      setUploadingGroupId(null);
     }
   };
 
@@ -317,6 +333,43 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
                   <div>
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">Hướng dẫn nhóm</label>
                     <input value={g.instruction} onChange={(e) => updateSavedGroup(g.id, (group) => ({ ...group, instruction: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs" />
+                  </div>
+                  <div className="rounded-lg border border-brand-200 bg-brand-50/40 p-2.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-brand-900">
+                        Ảnh sơ đồ / Flow chart / Bản đồ {g.imageUrl ? '— Đã gắn ảnh ✓' : '(tùy chọn)'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">
+                          <Upload className="w-3 h-3" />
+                          {uploadingGroupId === g.id ? 'Đang tải...' : g.imageUrl ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              void handleUploadGroupImage(g.id, e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {g.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => updateSavedGroup(g.id, (group) => ({ ...group, imageUrl: undefined }))}
+                            className="px-2 py-1 rounded-md bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold"
+                          >
+                            Xóa ảnh
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {groupImgError && (
+                      <div className="text-[11px] text-rose-600 font-semibold">{groupImgError}</div>
+                    )}
+                    {g.imageUrl && (
+                      <img src={g.imageUrl} alt="Ảnh sơ đồ nhóm" className="max-h-48 w-full object-contain rounded-md bg-white border border-slate-200 p-1" />
+                    )}
                   </div>
                   {g.legend && (
                     <div>

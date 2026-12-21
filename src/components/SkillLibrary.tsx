@@ -713,7 +713,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                   </div>
                 </div>
 
-                {skill !== 'writing' && skill !== 'speaking' && (
+                {skill === 'reading' && (
                   <label className="flex items-center justify-between pt-2.5 border-t border-[#1F1B16]/[0.08] cursor-pointer">
                     <span className="flex items-center gap-2 text-[13px] text-[#1F1B16]">
                       <Sliders className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />

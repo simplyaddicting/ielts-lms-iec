@@ -369,7 +369,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           >
             <Eraser className="w-3.5 h-3.5" /> Xóa highlight
           </button>
-          {(config.mode === 'practice' || submitted) && (
+          {submitted && (
             <button
               onClick={() => setShowTranscript(!showTranscript)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
@@ -394,6 +394,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             <button
               onClick={() => {
                 setSubmitted(false);
+                setShowTranscript(false);
                 setAutoSubmitNotice('');
                 setAnswers({});
                 setSecondsLeft(config.durationMinutes * 60);
