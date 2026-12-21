@@ -14,7 +14,8 @@ import {
   Award,
   Maximize2,
   Minimize2,
-  ShieldAlert
+  ShieldAlert,
+  X
 } from 'lucide-react';
 import { ReadingExam, CBTConfig, InProgressAttempt, ScoreRecord, FullTestStepMeta } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -82,6 +83,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
+  const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -469,8 +471,23 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 </div>
 
                 {group.imageUrl && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3">
-                    <img src={group.imageUrl} alt={group.title} className="w-full max-h-72 object-contain rounded-lg" />
+                  <div className="rounded-xl border border-slate-200 bg-[#FDFBF7] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-500">Sơ đồ / Flow chart đề bài</span>
+                      <button
+                        type="button"
+                        onClick={() => setZoomedImageUrl(group.imageUrl!)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-200 hover:border-brand-400 text-[11px] font-bold text-brand-700"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" /> Phóng to
+                      </button>
+                    </div>
+                    <img
+                      src={group.imageUrl}
+                      alt={group.title}
+                      onClick={() => setZoomedImageUrl(group.imageUrl!)}
+                      className="w-full max-h-[460px] object-contain rounded-lg cursor-zoom-in bg-white"
+                    />
                   </div>
                 )}
 
@@ -799,6 +816,32 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           handleSubmit();
         }}
       />
+
+      {zoomedImageUrl && (
+        <div
+          onClick={() => setZoomedImageUrl(null)}
+          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-4xl w-full max-h-[90vh] rounded-2xl bg-white p-3 shadow-2xl flex flex-col"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomedImageUrl(null)}
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-slate-700 shadow-md flex items-center justify-center hover:bg-rose-50 hover:text-rose-600"
+              aria-label="Đóng ảnh"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={zoomedImageUrl}
+              alt="Phóng to sơ đồ"
+              className="w-full max-h-[82vh] object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
