@@ -78,7 +78,7 @@ const QUESTION_TYPES_BY_SKILL: Record<SkillType, string[]> = {
     'Matching',
     'Other Types'
   ],
-  writing: ['Task 1', 'Task 2', 'Line Graph', 'Bar Chart', 'Pie Chart', 'Opinion', 'Discussion', 'Problem & Solution'],
+  writing: ['Task 1', 'Task 2', 'Line Graph', 'Bar Chart', 'Pie Chart', 'Process', 'Map', 'Opinion', 'Discussion', 'Problem & Solution'],
   speaking: ['Part 1', 'Part 2', 'Part 3', 'Full 3 Parts', 'Đề thường gặp', 'Đề mới quý này', 'Full Test CBT']
 };
 

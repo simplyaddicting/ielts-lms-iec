@@ -182,6 +182,7 @@ export type WritingCategory =
   | 'Bar Chart'
   | 'Pie Chart'
   | 'Process'
+  | 'Map'
   | 'Opinion'
   | 'Discussion'
   | 'Problem & Solution';
