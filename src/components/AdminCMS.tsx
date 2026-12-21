@@ -42,6 +42,7 @@ import {
 } from '../types';
 import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder';
 import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
+import { ListeningBulkUploadModal } from './ListeningBulkUploadModal';
 import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
@@ -80,6 +81,7 @@ export const AdminCMS: React.FC = () => {
   const [toast, setToast] = useState('');
   const [uploading, setUploading] = useState(false);
   const [relabelModalOpen, setRelabelModalOpen] = useState(false);
+  const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
 
   // Full Test form state
   const [ftEditing, setFtEditing] = useState<FullTestExam | null>(null);
@@ -1563,13 +1565,22 @@ export const AdminCMS: React.FC = () => {
             <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold text-sm text-brand-950">Danh sách đề Listening ({listeningExams.length})</h3>
-                <button
-                  type="button"
-                  onClick={() => setRelabelModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold"
-                >
-                  Sửa nhãn hàng loạt
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setBulkUploadModalOpen(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+                  >
+                    <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRelabelModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold"
+                  >
+                    Sửa nhãn hàng loạt
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 {listeningExams.map((e) => (
@@ -2844,6 +2855,13 @@ export const AdminCMS: React.FC = () => {
         open={relabelModalOpen}
         exams={listeningExams}
         onClose={() => setRelabelModalOpen(false)}
+        onSaveExam={(exam) => saveContentItem('listening', exam)}
+        onDoneNotice={notify}
+      />
+
+      <ListeningBulkUploadModal
+        open={bulkUploadModalOpen}
+        onClose={() => setBulkUploadModalOpen(false)}
         onSaveExam={(exam) => saveContentItem('listening', exam)}
         onDoneNotice={notify}
       />

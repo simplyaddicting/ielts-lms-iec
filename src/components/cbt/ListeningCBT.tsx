@@ -1,4 +1,4 @@
-import { buildQuestionNumbers, formatQuestionNumber, formatGroupTitle } from '../../utils/ieltsQuestionNumbers';
+import { buildQuestionNumbers, formatQuestionNumber, formatGroupTitle, stripLeadingQuestionNumber } from '../../utils/ieltsQuestionNumbers';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
@@ -721,7 +721,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                             </span>
                             {!q.options && /_{3,}|\[blank\]/i.test(q.prompt) ? (
                               <span className="leading-[2.1]">
-                                {q.prompt.split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
+                                {stripLeadingQuestionNumber(q.prompt).split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
                                   <React.Fragment key={segIdx}>
                                     {seg}
                                     {segIdx < arr.length - 1 && (
@@ -740,7 +740,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                                 ))}
                               </span>
                             ) : (
-                              <span>{q.prompt}</span>
+                              <span>{stripLeadingQuestionNumber(q.prompt)}</span>
                             )}
                           </div>
                         </div>

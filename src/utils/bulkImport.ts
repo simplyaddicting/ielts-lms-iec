@@ -1,4 +1,5 @@
 import { BuiltQuestionGroup } from '../components/QuestionGroupBuilder';
+import { stripLeadingQuestionNumber } from './ieltsQuestionNumbers';
 import {
   ReadingQuestionType,
   ListeningQuestionType,
@@ -119,6 +120,21 @@ SAMPLE: Online platforms have democratised education by giving learners instant 
 
 // ==================== PARSERS ====================
 
+function normalizeGroupType(rawType: string): string {
+  const t = rawType.trim();
+  if (/map|diagram|flow[\s-]?chart|plan/i.test(t)) return 'Map, Diagram Label';
+  if (/many answers|two answers|multiple.*many/i.test(t)) return 'Multiple Choice (Many Answers)';
+  if (/multiple choice/i.test(t)) return 'Multiple Choice (One Answer)';
+  if (/matching information/i.test(t)) return 'Matching Information';
+  if (/matching headings/i.test(t)) return 'Matching Headings';
+  if (/matching features/i.test(t)) return 'Matching Features';
+  if (/^matching/i.test(t)) return 'Matching';
+  if (/note completion/i.test(t)) return 'Note Completion';
+  if (/form completion/i.test(t)) return 'Form Completion';
+  if (/gap|summary|sentence|table|completion/i.test(t)) return 'Gap Filling';
+  return t;
+}
+
 function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
   const groups: BuiltQuestionGroup[] = [];
 
@@ -135,17 +151,23 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
 
     lines.forEach((line) => {
       if (/^TYPE:/i.test(line)) {
-        type = line.replace(/^TYPE:/i, '').trim();
+        type = normalizeGroupType(line.replace(/^TYPE:/i, '').trim());
       } else if (/^INSTRUCTION:/i.test(line)) {
         instruction = line.replace(/^INSTRUCTION:/i, '').trim();
       } else if (/^LEGEND:/i.test(line)) {
         const body = line.replace(/^LEGEND:/i, '').trim();
-        const m = body.match(/^([ivx]+|[A-H])[.):\s]+(.*)$/i);
-        if (m) {
-          legend.push({ key: m[1].trim(), text: m[2].trim() });
-        } else {
-          legend.push({ key: String(legend.length + 1), text: body });
-        }
+        const segments = body
+          .split(/\s*;\s*(?=(?:[ivx]+|[A-H])[.):\s]+)/i)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        segments.forEach((seg) => {
+          const m = seg.match(/^([ivx]+|[A-H])[.):\s]+(.*)$/i);
+          if (m) {
+            legend.push({ key: m[1].trim(), text: m[2].trim() });
+          } else {
+            legend.push({ key: String(legend.length + 1), text: seg });
+          }
+        });
       } else if (/^Q:/i.test(line)) {
         const parts = line.split('|').map((p) => p.trim());
         let prompt = '';
@@ -154,7 +176,7 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
         let options: string[] | undefined;
 
         parts.forEach((p) => {
-          if (/^Q:/i.test(p)) prompt = p.replace(/^Q:/i, '').trim();
+          if (/^Q:/i.test(p)) prompt = stripLeadingQuestionNumber(p.replace(/^Q:/i, '').trim());
           else if (/^A:/i.test(p)) answer = p.replace(/^A:/i, '').trim();
           else if (/^E:/i.test(p)) explanation = p.replace(/^E:/i, '').trim();
           else if (/^OPTS:/i.test(p)) {
@@ -180,8 +202,13 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
               ? legend.map((l) => l.key)
               : undefined);
 
+          const cleanPrompt =
+            finalOptions && /\s+_{3,}$/.test(prompt)
+              ? prompt.replace(/\s+_{3,}$/, '').trim()
+              : prompt;
+
           questions.push({
-            prompt,
+            prompt: cleanPrompt,
             options: finalOptions,
             maxSelect: isMany ? Math.max(2, answer.split(',').filter(Boolean).length) : undefined,
             answer: isMany

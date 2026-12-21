@@ -42,3 +42,14 @@ export function formatGroupTitle(
   if (!first || !last) return title;
   return `${first.start === last.end ? 'Question' : 'Questions'} ${formatQuestionNumber({ start: first.start, end: last.end })}`;
 }
+
+/**
+ * Remove accidental leading question numbers imported from .txt files
+ * (e.g. "18 According to...", "19. What is...", "Q20) ..."),
+ * while preserving real data numbers like "1990 was..." or "20 percent...".
+ */
+export function stripLeadingQuestionNumber(prompt: string): string {
+  return prompt
+    .replace(/^(?:Q(?:uestion)?\s*)?(?:[1-9]|[1-3]\d|40)(?:\s*[.):\-]\s*|\s+(?=[A-Z]))/, '')
+    .trimStart();
+}
