@@ -94,6 +94,13 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   const playingRef = useRef(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const lastAllowedTimeRef = useRef<number>(0);
+  const [mp3Playing, setMp3Playing] = useState(false);
+  const [mp3CurrentTime, setMp3CurrentTime] = useState(0);
+  const [mp3Duration, setMp3Duration] = useState(0);
+  const [mp3Volume, setMp3Volume] = useState(1);
+  const [mp3FinishedOnce, setMp3FinishedOnce] = useState(false);
 
   const [secondsLeft, setSecondsLeft] = useState(
     initialDraft
@@ -116,6 +123,11 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     // Stop audio when changing part
     stopAudio();
     setCurrentLineIdx(0);
+    lastAllowedTimeRef.current = 0;
+    setMp3CurrentTime(0);
+    setMp3Duration(0);
+    setMp3Playing(false);
+    setMp3FinishedOnce(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePartIdx]);
 
@@ -138,6 +150,10 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   const stopAudio = () => {
     playingRef.current = false;
     setIsPlaying(false);
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      setMp3Playing(false);
+    }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -426,18 +442,110 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       {/* CBT Audio Player Bar */}
       <div className="bg-[#EFE9DF] text-[#1F1B16] border-y border-[#1F1B16]/10 px-4 sm:px-8 py-3 flex flex-wrap items-center gap-4 shrink-0">
         {currentPart.audioUrl ? (
-          <div className="w-full flex flex-wrap items-center gap-4">
-            <span className="text-xs font-semibold text-brand-700 inline-flex items-center gap-1.5">
-              <Volume2 className="w-4 h-4" /> Audio chính thức — Part {currentPart.partNumber}
-            </span>
-            <audio
-              key={currentPart.audioUrl}
-              src={currentPart.audioUrl}
-              controls
-              controlsList={config.mode === 'mock' ? 'nodownload noplaybackrate' : undefined}
-              className="flex-1 h-9 min-w-[240px]"
-            />
-          </div>
+          config.mode === 'mock' && !submitted ? (
+            <div className="w-full flex flex-wrap items-center gap-4">
+              <audio
+                key={`${currentPart.audioUrl}-mock`}
+                ref={audioElRef}
+                src={currentPart.audioUrl}
+                onLoadedMetadata={(e) => {
+                  setMp3Duration(e.currentTarget.duration || 0);
+                  e.currentTarget.volume = mp3Volume;
+                }}
+                onTimeUpdate={(e) => {
+                  const ct = e.currentTarget.currentTime;
+                  if (Math.abs(ct - lastAllowedTimeRef.current) <= 1.5 || ct > lastAllowedTimeRef.current && ct - lastAllowedTimeRef.current <= 1.5) {
+                    lastAllowedTimeRef.current = ct;
+                  }
+                  setMp3CurrentTime(ct);
+                }}
+                onSeeking={(e) => {
+                  const el = e.currentTarget;
+                  if (Math.abs(el.currentTime - lastAllowedTimeRef.current) > 1.5) {
+                    el.currentTime = lastAllowedTimeRef.current;
+                  }
+                }}
+                onPlay={() => setMp3Playing(true)}
+                onPause={() => setMp3Playing(false)}
+                onEnded={() => {
+                  setMp3Playing(false);
+                  setMp3FinishedOnce(true);
+                }}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={mp3FinishedOnce}
+                onClick={() => {
+                  const el = audioElRef.current;
+                  if (!el || mp3FinishedOnce) return;
+                  if (el.paused) {
+                    void el.play();
+                  } else {
+                    el.pause();
+                  }
+                }}
+                className="w-10 h-10 rounded-full bg-accent-700 hover:bg-accent-800 disabled:opacity-40 flex items-center justify-center text-white shadow-sm shrink-0"
+                title={mp3FinishedOnce ? 'Đã phát hết audio (chế độ Thi thử)' : mp3Playing ? 'Tạm dừng' : 'Phát Audio'}
+              >
+                {mp3Playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+              </button>
+
+              <div className="flex-1 min-w-[200px]">
+                <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+                  <span className="font-semibold inline-flex items-center gap-1.5 text-brand-700">
+                    <Volume2 className="w-3.5 h-3.5" />
+                    {mp3FinishedOnce
+                      ? `Part ${currentPart.partNumber} — Đã phát hết (Khóa tua trong Thi thử)`
+                      : mp3Playing
+                        ? `Đang phát Audio chính thức — Part ${currentPart.partNumber} (Khóa tua)`
+                        : `Audio chính thức — Part ${currentPart.partNumber} (Khóa tua)`}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatTime(Math.floor(mp3CurrentTime))} / {formatTime(Math.floor(mp3Duration))}
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[#D8D0C3] overflow-hidden select-none pointer-events-none">
+                  <div
+                    className="h-full bg-brand-600"
+                    style={{
+                      width: `${mp3Duration > 0 ? Math.min(100, (mp3CurrentTime / mp3Duration) * 100) : 0}%`
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Volume2 className="w-4 h-4 text-slate-600" />
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={mp3Volume}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setMp3Volume(v);
+                    if (audioElRef.current) audioElRef.current.volume = v;
+                  }}
+                  aria-label="Âm lượng"
+                  className="w-20 accent-brand-600 cursor-pointer"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="w-full flex flex-wrap items-center gap-4">
+              <span className="text-xs font-semibold text-brand-700 inline-flex items-center gap-1.5">
+                <Volume2 className="w-4 h-4" /> Audio chính thức — Part {currentPart.partNumber}
+              </span>
+              <audio
+                key={currentPart.audioUrl}
+                src={currentPart.audioUrl}
+                controls
+                className="flex-1 h-9 min-w-[240px]"
+              />
+            </div>
+          )
         ) : (
           <>
             <div className="flex items-center gap-2">
