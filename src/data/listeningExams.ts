@@ -121,8 +121,8 @@ export const LISTENING_EXAMS: ListeningExam[] = [
     title: '[Full Test 01] Campus Orientation & Marine Biology Lecture',
     format: 'full',
     source: 'Bộ đề chuẩn Cô Hòa 2026',
-    partLabel: 'Full 2 Parts (Demo)',
-    questionTypes: ['Multiple Choice', 'Note Completion'],
+    partLabel: 'Full 4 Parts',
+    questionTypes: ['Multiple Choice', 'Note Completion', 'Matching', 'Gap Filling'],
     defaultMinutes: 32,
     attemptsCount: 530,
     tag: 'Full Test CBT',
@@ -233,6 +233,117 @@ export const LISTENING_EXAMS: ListeningExam[] = [
                 answer: 'climate',
                 hint: 'Nghe câu kết thúc bài giảng.',
                 explanation: 'Giảng viên nói: "one of the most cost-effective climate solutions available."'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        partNumber: 3,
+        title: 'Part 3: Research Project on Urban Microclimates',
+        context: 'Two environmental science students, Maya and Liam, are discussing their field assignment with Dr. Evans.',
+        transcript: [
+          {
+            speaker: 'Maya',
+            text: 'Dr. Evans, we compared temperature readings across three city parks and noticed the shaded square with mature trees stayed nearly four degrees cooler than the concrete plaza.'
+          },
+          {
+            speaker: 'Dr. Evans',
+            text: 'Good observation. Before you submit the final report, make sure you calibrate the humidity sensors again—early morning condensation often skews the raw figures.'
+          }
+        ],
+        questionGroups: [
+          {
+            title: 'Questions 7–9',
+            instruction: 'Choose the correct letter, A, B, or C.',
+            type: 'Multiple Choice',
+            questions: [
+              {
+                id: 7,
+                type: 'Multiple Choice',
+                prompt: 'How much cooler was the tree-shaded square compared with the concrete plaza?',
+                options: [
+                  { key: 'A', text: 'About 2 degrees' },
+                  { key: 'B', text: 'Nearly 4 degrees' },
+                  { key: 'C', text: 'Over 6 degrees' }
+                ],
+                answer: 'B',
+                hint: 'Nghe so sánh nhiệt độ của Maya.',
+                explanation: 'Maya nói: "stayed nearly four degrees cooler than the concrete plaza."'
+              },
+              {
+                id: 8,
+                type: 'Multiple Choice',
+                prompt: 'What does Dr. Evans advise the students to recalibrate before submission?',
+                options: [
+                  { key: 'A', text: 'The wind speed meters' },
+                  { key: 'B', text: 'The humidity sensors' },
+                  { key: 'C', text: 'The solar panels' }
+                ],
+                answer: 'B',
+                hint: 'Nghe lời khuyên của Dr. Evans.',
+                explanation: 'Dr. Evans nhắc: "make sure you calibrate the humidity sensors again".'
+              },
+              {
+                id: 9,
+                type: 'Multiple Choice',
+                prompt: 'What causes the raw sensor readings to become inaccurate?',
+                options: [
+                  { key: 'A', text: 'Early morning condensation' },
+                  { key: 'B', text: 'Traffic vibrations' },
+                  { key: 'C', text: 'Battery voltage drops' }
+                ],
+                answer: 'A',
+                hint: 'Nghe lý do sai số buổi sáng.',
+                explanation: 'Dr. Evans giải thích: "early morning condensation often skews the raw figures."'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        partNumber: 4,
+        title: 'Part 4: Deep-Ocean Thermal Vents and Early Life',
+        context: 'You will hear part of a university marine biology lecture on hydrothermal vents.',
+        transcript: [
+          {
+            speaker: 'Lecturer',
+            text: 'In 1977, oceanographers exploring the Galapagos Rift discovered thriving ecosystems clustered around hydrothermal vents—places where superheated, mineral-rich water erupts from the ocean floor. Unlike surface food webs driven by sunlight, vent communities rely on chemosynthesis, a process in which specialized bacteria convert dissolved sulfur into organic nutrients.'
+          },
+          {
+            speaker: 'Lecturer',
+            text: 'Because these extreme environments mirror conditions thought to exist on ancient Earth—and potentially beneath the icy crust of moons like Europa—biologists study vent microbes to understand how life first emerged.'
+          }
+        ],
+        questionGroups: [
+          {
+            title: 'Questions 10–12',
+            instruction: 'Complete the lecture notes below. Write ONE WORD ONLY for each answer.',
+            type: 'Gap Filling',
+            questions: [
+              {
+                id: 10,
+                type: 'Gap Filling',
+                prompt: 'Hydrothermal vents release superheated water rich in minerals from the ocean ________.',
+                answer: 'floor',
+                hint: 'Nghe vị trí nước phun ra.',
+                explanation: 'Giảng viên nói: "erupts from the ocean floor."'
+              },
+              {
+                id: 11,
+                type: 'Gap Filling',
+                prompt: 'Bacteria around vents produce nutrients from dissolved ________ instead of sunlight.',
+                answer: 'sulfur',
+                hint: 'Nghe chất hóa học vi khuẩn chuyển hóa.',
+                explanation: 'Giảng viên nói: "convert dissolved sulfur into organic nutrients."'
+              },
+              {
+                id: 12,
+                type: 'Gap Filling',
+                prompt: 'Studying vent microbes may reveal clues about life on icy moons such as ________.',
+                answer: 'Europa',
+                hint: 'Nghe tên mặt trăng được nhắc ở câu cuối.',
+                explanation: 'Giảng viên nhắc đến: "beneath the icy crust of moons like Europa".'
               }
             ]
           }

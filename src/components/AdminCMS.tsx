@@ -94,6 +94,17 @@ export const AdminCMS: React.FC = () => {
   const [ftSpP2, setFtSpP2] = useState('');
   const [ftSpP3, setFtSpP3] = useState('');
 
+  const fullReadingExams = readingExams.filter((e) => e.parts.length >= 3);
+  const fullListeningExams = listeningExams.filter((e) => e.parts.length >= 4);
+  const fullWritingExams = writingExams.filter((e) => e.tasks.length >= 2);
+  const fullSpeakingExams = speakingExams.filter(
+    (e) =>
+      e.partLabel === 'Full 3 Parts' ||
+      (e.questions.some((q) => q.partNumber === 1) &&
+        e.questions.some((q) => q.partNumber === 2) &&
+        e.questions.some((q) => q.partNumber === 3))
+  );
+
   const spPart1List = speakingExams.filter((e) => e.partLabel === 'Part 1');
   const spPart2List = speakingExams.filter((e) => e.partLabel === 'Part 2');
   const spPart3List = speakingExams.filter((e) => e.partLabel === 'Part 3');
@@ -102,10 +113,10 @@ export const AdminCMS: React.FC = () => {
     setFtEditing(null);
     setFtTitle('');
     setFtSource('Đề trung tâm Cô Hòa');
-    setFtReadingId(readingExams[0]?.id || '');
-    setFtListeningId(listeningExams[0]?.id || '');
-    setFtWritingId(writingExams[0]?.id || '');
-    setFtSpeakingId(speakingExams.find((e) => e.partLabel === 'Full 3 Parts')?.id || speakingExams[0]?.id || '');
+    setFtReadingId(fullReadingExams[0]?.id || '');
+    setFtListeningId(fullListeningExams[0]?.id || '');
+    setFtWritingId(fullWritingExams[0]?.id || '');
+    setFtSpeakingId(fullSpeakingExams[0]?.id || '');
     setFtSpeakingComposeMode('compose');
     setFtSpP1A(spPart1List[0]?.id || '');
     setFtSpP1B(spPart1List[1]?.id || spPart1List[0]?.id || '');
@@ -136,12 +147,12 @@ export const AdminCMS: React.FC = () => {
 
   const handleSaveFullTest = async (e: React.FormEvent) => {
     e.preventDefault();
-    const rId = ftReadingId || readingExams[0]?.id || '';
-    const lId = ftListeningId || listeningExams[0]?.id || '';
-    const wId = ftWritingId || writingExams[0]?.id || '';
-    const sId = ftSpeakingId || speakingExams.find((x) => x.partLabel === 'Full 3 Parts')?.id || speakingExams[0]?.id || '';
-    if (!ftTitle.trim() || !rId || !lId || !wId || !sId) {
-      notify('Vui lòng nhập tên Full Test và chọn đủ 4 bài thi L/R/W/S.');
+    const rId = ftReadingId || fullReadingExams[0]?.id || '';
+    const lId = ftListeningId || fullListeningExams[0]?.id || '';
+    const wId = ftWritingId || fullWritingExams[0]?.id || '';
+    const sId = ftSpeakingId || fullSpeakingExams[0]?.id || '';
+    if (!ftTitle.trim() || !rId || !lId || !wId || (!sId && ftSpeakingComposeMode === 'full')) {
+      notify('Vui lòng nhập tên Full Test và chọn đủ 4 đề Full (Reading 3 bài, Listening 4 parts, Writing 2 tasks, Speaking 3 phần).');
       return;
     }
     const p1Ids =
@@ -2050,45 +2061,54 @@ export const AdminCMS: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">1. Đề Listening</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">1. Đề Listening (đủ 4 Parts)</label>
                 <select
-                  value={ftListeningId || listeningExams[0]?.id || ''}
+                  value={ftListeningId || fullListeningExams[0]?.id || ''}
                   onChange={(e) => setFtListeningId(e.target.value)}
                   className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
                 >
-                  {listeningExams.map((ex) => (
+                  {fullListeningExams.map((ex) => (
                     <option key={ex.id} value={ex.id}>
-                      {ex.title} ({ex.defaultMinutes}p)
+                      {ex.title} ({ex.parts.length} parts · {ex.defaultMinutes}p)
                     </option>
                   ))}
+                  {fullListeningExams.length === 0 && (
+                    <option value="">Chưa có đề Listening đủ 4 Parts</option>
+                  )}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">2. Đề Reading</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">2. Đề Reading (đủ 3 Passages)</label>
                 <select
-                  value={ftReadingId || readingExams[0]?.id || ''}
+                  value={ftReadingId || fullReadingExams[0]?.id || ''}
                   onChange={(e) => setFtReadingId(e.target.value)}
                   className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
                 >
-                  {readingExams.map((ex) => (
+                  {fullReadingExams.map((ex) => (
                     <option key={ex.id} value={ex.id}>
-                      {ex.title} ({ex.defaultMinutes}p)
+                      {ex.title} ({ex.parts.length} passages · {ex.defaultMinutes}p)
                     </option>
                   ))}
+                  {fullReadingExams.length === 0 && (
+                    <option value="">Chưa có đề Reading đủ 3 Passages</option>
+                  )}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">3. Đề Writing</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">3. Đề Writing (đủ 2 Tasks)</label>
                 <select
-                  value={ftWritingId || writingExams[0]?.id || ''}
+                  value={ftWritingId || fullWritingExams[0]?.id || ''}
                   onChange={(e) => setFtWritingId(e.target.value)}
                   className="w-full rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
                 >
-                  {writingExams.map((ex) => (
+                  {fullWritingExams.map((ex) => (
                     <option key={ex.id} value={ex.id}>
-                      {ex.title} ({ex.defaultMinutes}p)
+                      {ex.title} ({ex.tasks.length} tasks · {ex.defaultMinutes}p)
                     </option>
                   ))}
+                  {fullWritingExams.length === 0 && (
+                    <option value="">Chưa có đề Writing đủ 2 Tasks</option>
+                  )}
                 </select>
               </div>
               <div className="sm:col-span-2 rounded-xl border border-brand-200 bg-brand-50/30 p-3.5 space-y-3">
@@ -2197,13 +2217,13 @@ export const AdminCMS: React.FC = () => {
                   </div>
                 ) : (
                   <select
-                    value={ftSpeakingId || speakingExams[0]?.id || ''}
+                    value={ftSpeakingId || fullSpeakingExams[0]?.id || ''}
                     onChange={(e) => setFtSpeakingId(e.target.value)}
                     className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-950"
                   >
-                    {speakingExams.map((ex) => (
+                    {fullSpeakingExams.map((ex) => (
                       <option key={ex.id} value={ex.id}>
-                        {ex.title} ({ex.questions.length} câu)
+                        {ex.title} ({ex.questions.length} câu · đủ 3 Parts)
                       </option>
                     ))}
                   </select>
