@@ -41,6 +41,7 @@ import {
   VideoCategory
 } from '../types';
 import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder';
+import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
 import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
@@ -78,6 +79,7 @@ export const AdminCMS: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ContentKind>('reading');
   const [toast, setToast] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [relabelModalOpen, setRelabelModalOpen] = useState(false);
 
   // Full Test form state
   const [ftEditing, setFtEditing] = useState<FullTestExam | null>(null);
@@ -1559,7 +1561,16 @@ export const AdminCMS: React.FC = () => {
             </form>
 
             <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-              <h3 className="font-bold text-sm text-brand-950">Danh sách đề Listening ({listeningExams.length})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-brand-950">Danh sách đề Listening ({listeningExams.length})</h3>
+                <button
+                  type="button"
+                  onClick={() => setRelabelModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold"
+                >
+                  Sửa nhãn hàng loạt
+                </button>
+              </div>
               <div className="space-y-2">
                 {listeningExams.map((e) => (
                   <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
@@ -2828,6 +2839,14 @@ export const AdminCMS: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ListeningBulkRelabelModal
+        open={relabelModalOpen}
+        exams={listeningExams}
+        onClose={() => setRelabelModalOpen(false)}
+        onSaveExam={(exam) => saveContentItem('listening', exam)}
+        onDoneNotice={notify}
+      />
     </div>
   );
 };
