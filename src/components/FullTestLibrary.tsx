@@ -672,7 +672,7 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
                 <div
                   key={fullTest.id}
                   style={{ borderTopColor: '#DC2626' }}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#FEF2F2]/20 transition-colors duration-150"
+                  className="rounded-2xl bg-[#F6EAE0] border border-[#1F1B16]/[0.10] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F2E0D2] transition-colors duration-150"
                 >
                   <div>
                     {/* Top Badges */}

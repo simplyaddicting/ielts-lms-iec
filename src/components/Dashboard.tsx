@@ -54,6 +54,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
   const [draftGoals, setDraftGoals] = useState<UserGoals>(goals);
   const [reviewRecord, setReviewRecord] = useState<ScoreRecord | null>(null);
   const [historyFilter, setHistoryFilter] = useState<'all' | SkillType>('all');
+  const [hoveredPointId, setHoveredPointId] = useState<string | null>(null);
 
   const recentHistory = useMemo(() => {
     const list = [...scoreHistory].reverse();
@@ -459,42 +460,66 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                 />
 
                 {/* Data Points */}
-                {points.map((p) => (
-                  <g key={p.id} className="cursor-pointer">
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r="5"
-                      fill="#FDFBF7"
-                      stroke={skillColor(p.skill)}
-                      strokeWidth="2.25"
-                    />
-                    <title>
-                      {`${p.examTitle} (${p.skill.toUpperCase()}) — Band ${p.band.toFixed(1)} (${p.date})`}
-                    </title>
-                    <text
-                      x={p.x}
-                      y={p.y - 10}
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontFamily="'JetBrains Mono', monospace"
-                      fontWeight="500"
-                      fill="#1F1B16"
+                {points.map((p) => {
+                  const isHovered = hoveredPointId === p.id;
+                  const tooltipX = Math.min(Math.max(p.x, 76), chartW - 76);
+                  const tooltipY = p.y > 46 ? p.y - 34 : p.y + 18;
+                  return (
+                    <g
+                      key={p.id}
+                      className="cursor-pointer"
+                      onMouseEnter={() => setHoveredPointId(p.id)}
+                      onMouseLeave={() => setHoveredPointId((prev) => (prev === p.id ? null : prev))}
                     >
-                      {p.band.toFixed(1)}
-                    </text>
-                    <text
-                      x={p.x}
-                      y={chartH - 4}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fontFamily="inherit"
-                      fill="#7B7266"
-                    >
-                      {p.date.slice(5)}
-                    </text>
-                  </g>
-                ))}
+                      <circle cx={p.x} cy={p.y} r="14" fill="transparent" />
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={isHovered ? 6.5 : 5}
+                        fill="#FDFBF7"
+                        stroke={skillColor(p.skill)}
+                        strokeWidth={isHovered ? 3 : 2.25}
+                      />
+                      <title>
+                        {`${p.examTitle} (${p.skill.toUpperCase()}) — Band ${p.band.toFixed(1)} (${p.date})`}
+                      </title>
+                      <text
+                        x={p.x}
+                        y={p.y - 10}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontFamily="'JetBrains Mono', monospace"
+                        fontWeight="500"
+                        fill="#1F1B16"
+                      >
+                        {p.band.toFixed(1)}
+                      </text>
+                      {isHovered && (
+                        <g pointerEvents="none">
+                          <rect
+                            x={tooltipX - 66}
+                            y={tooltipY}
+                            width="132"
+                            height="22"
+                            rx="6"
+                            fill="#1F1B16"
+                          />
+                          <text
+                            x={tooltipX}
+                            y={tooltipY + 14.5}
+                            textAnchor="middle"
+                            fontSize="10.5"
+                            fontFamily="'JetBrains Mono', monospace"
+                            fontWeight="500"
+                            fill="#FDFBF7"
+                          >
+                            {`${p.date} · Band ${p.band.toFixed(1)}`}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
               </svg>
             )}
           </div>

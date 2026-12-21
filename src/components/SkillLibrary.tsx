@@ -401,7 +401,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 <div
                   key={exam.id}
                   style={palette.topAccentStyle}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#EEF2FF]/25 transition-colors duration-150"
+                  className="rounded-2xl bg-[#F6EAE0] border border-[#1F1B16]/[0.10] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F2E0D2] transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -456,7 +456,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 <div
                   key={exam.id}
                   style={palette.topAccentStyle}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#FEF3C7]/20 transition-colors duration-150"
+                  className="rounded-2xl bg-[#F6EAE0] border border-[#1F1B16]/[0.10] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F2E0D2] transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -513,7 +513,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                   <div
                     key={exam.id}
                     style={palette.topAccentStyle}
-                    className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F0FDFA]/30 transition-colors duration-150"
+                    className="rounded-2xl bg-[#F6EAE0] border border-[#1F1B16]/[0.10] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F2E0D2] transition-colors duration-150"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -575,7 +575,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
                 <div
                   key={exam.id}
                   style={palette.topAccentStyle}
-                  className="rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#FFF1F2]/25 transition-colors duration-150"
+                  className="rounded-2xl bg-[#F6EAE0] border border-[#1F1B16]/[0.10] border-t-2 shadow-card p-5 flex flex-col justify-between gap-4 hover:bg-[#F2E0D2] transition-colors duration-150"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
