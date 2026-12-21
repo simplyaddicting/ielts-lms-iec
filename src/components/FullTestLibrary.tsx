@@ -19,7 +19,8 @@ import {
   RotateCcw,
   Sliders,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Shuffle
 } from 'lucide-react';
 import {
   FullTestExam,
@@ -37,7 +38,7 @@ import { requestExamFullscreen } from '../hooks/useExamProctoring';
 import { LucideIcon } from 'lucide-react';
 
 interface FullTestLibraryProps {
-  onStartFullTest: (fullTestId: string, skillOrder: SkillType[]) => boolean | void;
+  onStartFullTest: (fullTestId: string, skillOrder: SkillType[], customFullTest?: FullTestExam) => boolean | void;
   onStartExam: (skill: SkillType, examId: string, config: CBTConfig) => boolean | void;
 }
 
@@ -122,6 +123,7 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
 
   // Full Test pre-start modal + Drag & Drop order state
   const [modalFullTest, setModalFullTest] = useState<ResolvedFullTest | null>(null);
+  const [customRandomFullTest, setCustomRandomFullTest] = useState<FullTestExam | null>(null);
   const [skillOrder, setSkillOrder] = useState<SkillType[]>(DEFAULT_ORDER);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -252,7 +254,96 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
   };
 
   const openStartModal = (item: ResolvedFullTest) => {
+    setCustomRandomFullTest(null);
     setModalFullTest(item);
+    setSkillOrder(DEFAULT_ORDER);
+    setDraggedIdx(null);
+    setDragOverIdx(null);
+  };
+
+  const pickRandom = <T,>(arr: T[]): T | undefined =>
+    arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : undefined;
+
+  const handleOpenRandomExisting = () => {
+    const completePool = filteredTests.filter(
+      (item) => item.reading && item.listening && item.writing && item.speaking
+    );
+    const fallbackPool = resolvedTests.filter(
+      (item) => item.reading && item.listening && item.writing && item.speaking
+    );
+    const chosen = pickRandom(completePool.length > 0 ? completePool : fallbackPool);
+    if (chosen) {
+      openStartModal(chosen);
+    }
+  };
+
+  const handleOpenRandomComposed = () => {
+    const rPool = readingExams.filter((e) => e.parts.length >= 3);
+    const lPool = listeningExams.filter((e) => e.parts.length >= 4);
+    const wPool = writingExams.filter((e) => e.tasks.length >= 2);
+    const reading = pickRandom(rPool.length > 0 ? rPool : readingExams);
+    const listening = pickRandom(lPool.length > 0 ? lPool : listeningExams);
+    const writing = pickRandom(wPool.length > 0 ? wPool : writingExams);
+
+    const p1Pool = speakingExams.filter((e) => e.partLabel === 'Part 1');
+    const p2Pool = speakingExams.filter((e) => e.partLabel === 'Part 2');
+    const p3Pool = speakingExams.filter((e) => e.partLabel === 'Part 3');
+    const fullSpPool = speakingExams.filter((e) => e.partLabel === 'Full 3 Parts');
+
+    let speakingPart1Ids: string[] | undefined;
+    let speakingPart2Id: string | undefined;
+    let speakingPart3Id: string | undefined;
+    let speakingId = fullSpPool[0]?.id || speakingExams[0]?.id || '';
+
+    if (p1Pool.length >= 3 && p2Pool.length >= 1 && p3Pool.length >= 1) {
+      const shuffledP1 = [...p1Pool].sort(() => Math.random() - 0.5).slice(0, 3);
+      speakingPart1Ids = shuffledP1.map((e) => e.id);
+      speakingPart2Id = pickRandom(p2Pool)?.id;
+      speakingPart3Id = pickRandom(p3Pool)?.id;
+    } else if (fullSpPool.length > 0) {
+      speakingId = pickRandom(fullSpPool)!.id;
+    }
+
+    if (!reading || !listening || !writing || !speakingId) return;
+
+    const adhoc: FullTestExam = {
+      id: `full-random-${Date.now()}`,
+      title: 'Full Test Ngẫu Nhiên (L · R · W · S)',
+      readingId: reading.id,
+      listeningId: listening.id,
+      writingId: writing.id,
+      speakingId,
+      speakingPart1Ids,
+      speakingPart2Id,
+      speakingPart3Id,
+      source: 'Ghép ngẫu nhiên từ kho đề',
+      tag: 'Full 4 Kĩ năng Ngẫu nhiên',
+      attemptsCount: 0
+    };
+
+    const speaking = resolveFullTestSpeaking(adhoc, speakingExams);
+    if (!speaking) return;
+
+    setCustomRandomFullTest(adhoc);
+    setModalFullTest({
+      fullTest: adhoc,
+      reading,
+      listening,
+      writing,
+      speaking,
+      typesBySkill: {
+        reading: reading.questionTypes,
+        listening: listening.questionTypes,
+        writing: Array.from(new Set([writing.taskType, writing.category, ...writing.tasks.map((t) => t.category)].filter(Boolean) as string[])),
+        speaking: Array.from(new Set([speaking.partLabel, speaking.tag]))
+      },
+      sourcesBySkill: {
+        reading: normalizeSource(reading.source),
+        listening: normalizeSource(listening.source),
+        writing: normalizeSource(writing.source),
+        speaking: normalizeSource(speaking.source)
+      }
+    });
     setSkillOrder(DEFAULT_ORDER);
     setDraggedIdx(null);
     setDragOverIdx(null);
@@ -281,10 +372,15 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
 
   const handleConfirmStartFullTest = () => {
     if (!modalFullTest) return;
-    const started = onStartFullTest(modalFullTest.fullTest.id, skillOrder);
+    const started = onStartFullTest(
+      modalFullTest.fullTest.id,
+      skillOrder,
+      customRandomFullTest || undefined
+    );
     if (started === false) return;
     requestExamFullscreen();
     setModalFullTest(null);
+    setCustomRandomFullTest(null);
   };
 
   const openSingleSkillModal = (item: ResolvedFullTest, skill: SkillType) => {
@@ -362,19 +458,39 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative w-full md:w-72">
-          <Search
-            className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm đề Full Test"
-            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] text-[13px] text-[#1F1B16] placeholder:text-[#7B7266] focus:outline-none focus:ring-2 focus:ring-[#DC2626]"
-          />
+        {/* Random + Search */}
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <button
+            type="button"
+            onClick={handleOpenRandomExisting}
+            className="h-9 px-3.5 rounded-lg bg-[#FDFBF7] hover:bg-[#EFE9DF] border border-[#1F1B16]/[0.12] text-[12px] font-medium text-[#1F1B16] inline-flex items-center gap-1.5 transition-colors shrink-0"
+            title="Chọn ngẫu nhiên 1 bộ Full Test có sẵn"
+          >
+            <Shuffle className="w-3.5 h-3.5 text-[#DC2626]" strokeWidth={1.5} />
+            Chọn ngẫu nhiên
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenRandomComposed}
+            className="h-9 px-3.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shrink-0"
+            title="Tự động ghép ngẫu nhiên 4 kĩ năng (L/R/W/S) thành 1 bài Full Test mới"
+          >
+            <Shuffle className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Ghép ngẫu nhiên 4 kĩ năng
+          </button>
+          <div className="relative flex-1 md:w-64">
+            <Search
+              className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm kiếm đề Full Test"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] text-[13px] text-[#1F1B16] placeholder:text-[#7B7266] focus:outline-none focus:ring-2 focus:ring-[#DC2626]"
+            />
+          </div>
         </div>
       </div>
 

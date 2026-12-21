@@ -26,7 +26,8 @@ import {
   InProgressAttempt,
   ScoreRecord,
   ReadingExam,
-  ListeningExam
+  ListeningExam,
+  FullTestExam
 } from './types';
 
   const SECTION_ORDER: Record<NavSection, number> = {
@@ -63,6 +64,7 @@ function AppShell() {
   const [activeFullTest, setActiveFullTest] = useState<{
     fullTestId: string;
     skillOrder: SkillType[];
+    customFullTest?: FullTestExam;
   } | null>(null);
   const [activeReviewRecord, setActiveReviewRecord] = useState<ScoreRecord | null>(null);
 
@@ -91,9 +93,13 @@ function AppShell() {
     return true;
   };
 
-  const handleStartFullTest = (fullTestId: string, skillOrder: SkillType[]) => {
+  const handleStartFullTest = (
+    fullTestId: string,
+    skillOrder: SkillType[],
+    customFullTest?: FullTestExam
+  ) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi Full Test.')) return false;
-    setActiveFullTest({ fullTestId, skillOrder });
+    setActiveFullTest({ fullTestId, skillOrder, customFullTest });
     return true;
   };
 
@@ -173,6 +179,7 @@ function AppShell() {
       <FullTestRunner
         fullTestId={activeFullTest.fullTestId}
         skillOrder={activeFullTest.skillOrder}
+        customFullTest={activeFullTest.customFullTest}
         onExit={() => setActiveFullTest(null)}
         onNavigateDashboard={() => {
           setActiveFullTest(null);

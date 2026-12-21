@@ -18,6 +18,7 @@ import {
 import {
   SkillType,
   CBTConfig,
+  FullTestExam,
   FullTestStepMeta,
   FullTestStepResult,
   WritingAIFeedback,
@@ -36,6 +37,7 @@ import { exitExamFullscreen } from '../../hooks/useExamProctoring';
 interface FullTestRunnerProps {
   fullTestId: string;
   skillOrder: SkillType[];
+  customFullTest?: FullTestExam;
   onExit: () => void;
   onNavigateDashboard: () => void;
 }
@@ -62,6 +64,7 @@ function countWords(text: string): number {
 export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
   fullTestId,
   skillOrder,
+  customFullTest,
   onExit,
   onNavigateDashboard
 }) => {
@@ -76,7 +79,7 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
     saveWritingReview
   } = useApp();
 
-  const fullTest = fullTests.find((ft) => ft.id === fullTestId);
+  const fullTest = customFullTest || fullTests.find((ft) => ft.id === fullTestId);
   const reading = fullTest ? readingExams.find((e) => e.id === fullTest.readingId) : undefined;
   const listening = fullTest ? listeningExams.find((e) => e.id === fullTest.listeningId) : undefined;
   const writing = fullTest ? writingExams.find((e) => e.id === fullTest.writingId) : undefined;

@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   X,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Shuffle
 } from 'lucide-react';
 import {
   SkillType,
@@ -223,6 +224,20 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
     setSelectedExam(null);
   };
 
+  const handleOpenRandomSkillExam = () => {
+    const pool =
+      skill === 'reading'
+        ? filteredReading.map((e) => ({ exam: e, label: e.passageLabel || 'Reading' }))
+        : skill === 'listening'
+          ? filteredListening.map((e) => ({ exam: e, label: e.partLabel || 'Listening' }))
+          : skill === 'writing'
+            ? filteredWriting.map((e) => ({ exam: e, label: e.taskLabel || 'Writing' }))
+            : filteredSpeaking.map((e) => ({ exam: e, label: e.partLabel || 'Speaking' }));
+    if (pool.length === 0) return;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    openModeModal(picked.exam, picked.label);
+  };
+
   const Icon = meta.icon;
   const palette = SKILL_PALETTE[skill];
 
@@ -240,16 +255,27 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
           </div>
         </div>
 
-        {/* Search input */}
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm đề thi"
-            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] text-[13px] text-[#1F1B16] placeholder:text-[#7B7266] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
-          />
+        {/* Random + Search input */}
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <button
+            type="button"
+            onClick={handleOpenRandomSkillExam}
+            className="h-9 px-3.5 rounded-lg bg-[#FDFBF7] hover:bg-[#EFE9DF] border border-[#1F1B16]/[0.12] text-[12px] font-medium text-[#1F1B16] inline-flex items-center gap-1.5 transition-colors shrink-0"
+            title="Chọn ngẫu nhiên 1 đề từ danh sách đang lọc"
+          >
+            <Shuffle className="w-3.5 h-3.5" style={{ color: palette.ink }} strokeWidth={1.5} />
+            Chọn ngẫu nhiên
+          </button>
+          <div className="relative flex-1 md:w-64">
+            <Search className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm kiếm đề thi"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] text-[13px] text-[#1F1B16] placeholder:text-[#7B7266] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
+            />
+          </div>
         </div>
       </div>
 
