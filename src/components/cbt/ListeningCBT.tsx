@@ -1,3 +1,4 @@
+import { buildQuestionNumbers, formatQuestionNumber, formatGroupTitle } from '../../utils/ieltsQuestionNumbers';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
@@ -63,6 +64,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
+  const questionNumbers = useMemo(() => buildQuestionNumbers(exam.parts), [exam]);
   const {
     addScoreRecord,
     saveInProgressAttempt,
@@ -538,7 +540,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             {currentPart.questionGroups.map((group, gIdx) => (
               <div key={gIdx} className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
                 <div className="border-b border-brand-100 pb-3">
-                  <h3 className="text-base font-extrabold text-brand-800">{group.title}</h3>
+                  <h3 className="text-base font-extrabold text-brand-800">{formatGroupTitle(group.title, group.questions, questionNumbers)}</h3>
                   <p className="text-xs text-slate-500 mt-1">{group.instruction}</p>
                 </div>
 
@@ -582,8 +584,8 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2 mb-2.5">
                           <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800 leading-relaxed flex-1">
-                            <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                              {q.id}
+                            <span className="min-w-[24px] h-6 px-1 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                              {formatQuestionNumber(questionNumbers.get(q.id))}
                             </span>
                             {!q.options && /_{3,}|\[blank\]/i.test(q.prompt) ? (
                               <span className="leading-[2.1]">

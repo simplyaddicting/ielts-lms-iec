@@ -1,3 +1,4 @@
+import { buildQuestionNumbers, formatQuestionNumber, formatGroupTitle } from '../../utils/ieltsQuestionNumbers';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
@@ -62,6 +63,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
       }))
     };
   }, [rawExam, config.shuffleQuestions]);
+  const questionNumbers = useMemo(() => buildQuestionNumbers(exam.parts), [exam]);
   const {
     addScoreRecord,
     saveInProgressAttempt,
@@ -462,7 +464,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
             {currentPart.questionGroups.map((group, gIdx) => (
               <div key={gIdx} className="space-y-4">
                 <div className="border-b border-brand-100 pb-3">
-                  <h3 className="text-base font-extrabold text-brand-800">{group.title}</h3>
+                  <h3 className="text-base font-extrabold text-brand-800">{formatGroupTitle(group.title, group.questions, questionNumbers)}</h3>
                   <p className="text-xs text-slate-600 mt-1">{group.instruction}</p>
                 </div>
 
@@ -516,8 +518,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2 mb-2.5">
                           <div className="flex items-start gap-2.5 text-sm font-medium text-slate-800 leading-relaxed flex-1">
-                            <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                              {q.id}
+                            <span className="min-w-[24px] h-6 px-1 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                              {formatQuestionNumber(questionNumbers.get(q.id))}
                             </span>
                             {(q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
                             /_{3,}|\[blank\]/i.test(q.prompt) ? (
@@ -758,7 +760,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                           e.stopPropagation();
                           document.getElementById(`read-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         }}
-                        className={`w-6 h-6 rounded-md text-[11px] font-bold transition-all ${
+                        className={`min-w-[24px] px-1 h-6 rounded-md text-[11px] font-bold transition-all ${
                           submitted
                             ? ok
                               ? 'bg-emerald-500 text-white'
@@ -772,7 +774,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                             : 'bg-white border border-slate-300 text-slate-600'
                         }`}
                       >
-                        {q.id}
+                        {formatQuestionNumber(questionNumbers.get(q.id))}
                       </button>
                     );
                   })}
