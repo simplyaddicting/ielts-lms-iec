@@ -16,3 +16,4 @@ dist/
 Thumbs.db
 *.log
 .agent/skills/unslop/
+BULK_IMPORT_GUIDE.md

@@ -44,6 +44,7 @@ import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder
 import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
 import { ListeningBulkUploadModal } from './ListeningBulkUploadModal';
 import { ListeningDuplicateCleanupModal } from './ListeningDuplicateCleanupModal';
+import { ContentBulkUploadModal, BulkUploadKind } from './ContentBulkUploadModal';
 import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
@@ -84,6 +85,7 @@ export const AdminCMS: React.FC = () => {
   const [relabelModalOpen, setRelabelModalOpen] = useState(false);
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
   const [dupCleanupModalOpen, setDupCleanupModalOpen] = useState(false);
+  const [contentBulkKind, setContentBulkKind] = useState<BulkUploadKind | null>(null);
 
   // Full Test form state
   const [ftEditing, setFtEditing] = useState<FullTestExam | null>(null);
@@ -1405,7 +1407,16 @@ export const AdminCMS: React.FC = () => {
             </form>
 
             <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-              <h3 className="font-bold text-sm text-brand-950">Danh sách đề Reading ({readingExams.length})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-brand-950">Danh sách đề Reading ({readingExams.length})</h3>
+                <button
+                  type="button"
+                  onClick={() => setContentBulkKind('reading')}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+                >
+                  <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+                </button>
+              </div>
               <div className="space-y-2 max-h-[380px] overflow-y-auto">
                 {readingExams.map((e) => (
                   <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-brand-50/40">
@@ -1749,7 +1760,16 @@ export const AdminCMS: React.FC = () => {
             </form>
 
             <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-              <h3 className="font-bold text-sm text-brand-950">Kho đề Writing ({writingExams.length})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-brand-950">Kho đề Writing ({writingExams.length})</h3>
+                <button
+                  type="button"
+                  onClick={() => setContentBulkKind('writing')}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+                >
+                  <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+                </button>
+              </div>
               <div className="space-y-2">
                 {writingExams.map((e) => (
                   <div key={e.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
@@ -2049,7 +2069,16 @@ export const AdminCMS: React.FC = () => {
             </form>
 
             <div className="rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-              <h3 className="font-bold text-sm text-brand-950">Kho đề Speaking ({speakingExams.length})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-brand-950">Kho đề Speaking ({speakingExams.length})</h3>
+                <button
+                  type="button"
+                  onClick={() => setContentBulkKind('speaking')}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+                >
+                  <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+                </button>
+              </div>
               <div className="space-y-2 max-h-[380px] overflow-y-auto">
                 {speakingExams.map((e) => (
                   <div
@@ -2602,7 +2631,16 @@ export const AdminCMS: React.FC = () => {
           </form>
 
           <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Chủ đề Từ vựng ({vocabTopics.length})</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-sm text-brand-950">Chủ đề Từ vựng ({vocabTopics.length})</h3>
+              <button
+                type="button"
+                onClick={() => setContentBulkKind('vocabulary')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+              >
+                <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+              </button>
+            </div>
             <div className="space-y-2">
               {vocabTopics.map((t) => (
                 <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
@@ -2773,7 +2811,16 @@ export const AdminCMS: React.FC = () => {
           </form>
 
           <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Chủ đề Nghe chính tả ({dictationTopics.length})</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-sm text-brand-950">Chủ đề Nghe chính tả ({dictationTopics.length})</h3>
+              <button
+                type="button"
+                onClick={() => setContentBulkKind('dictation')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+              >
+                <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+              </button>
+            </div>
             <div className="space-y-2">
               {dictationTopics.map((t) => (
                 <div key={t.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
@@ -2849,7 +2896,16 @@ export const AdminCMS: React.FC = () => {
           </form>
 
           <div className="xl:col-span-5 rounded-2xl bg-white p-5 border border-brand-100 shadow-card space-y-3">
-            <h3 className="font-bold text-sm text-brand-950">Kho Video hướng dẫn ({videoLessons.length})</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-sm text-brand-950">Kho Video hướng dẫn ({videoLessons.length})</h3>
+              <button
+                type="button"
+                onClick={() => setContentBulkKind('video')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold"
+              >
+                <FileUp className="w-3.5 h-3.5" /> Bulk Upload
+              </button>
+            </div>
             <div className="space-y-2 max-h-[460px] overflow-y-auto">
               {videoLessons.map((v) => (
                 <div key={v.id} className="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
@@ -2894,6 +2950,29 @@ export const AdminCMS: React.FC = () => {
         onDeleteExam={(id) => deleteContentItem('listening', id)}
         onDoneNotice={notify}
       />
+
+      {contentBulkKind && (
+        <ContentBulkUploadModal
+          open={Boolean(contentBulkKind)}
+          kind={contentBulkKind}
+          existingTitles={
+            contentBulkKind === 'reading'
+              ? readingExams.map((e) => e.title)
+              : contentBulkKind === 'writing'
+                ? writingExams.map((e) => e.title)
+                : contentBulkKind === 'speaking'
+                  ? speakingExams.map((e) => e.title)
+                  : contentBulkKind === 'vocabulary'
+                    ? vocabTopics.map((e) => e.title)
+                    : contentBulkKind === 'dictation'
+                      ? dictationTopics.map((e) => e.title)
+                      : videoLessons.map((e) => e.title)
+          }
+          onClose={() => setContentBulkKind(null)}
+          onSaveItem={saveContentItem}
+          onDoneNotice={notify}
+        />
+      )}
     </div>
   );
 };

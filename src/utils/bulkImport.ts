@@ -629,3 +629,54 @@ export function parseSpeakingImportText(raw: string): {
     questions
   };
 }
+
+export function parseWritingImportText(raw: string): {
+  title: string;
+  taskNumber: 1 | 2;
+  category: string;
+  source: string;
+  promptTitle: string;
+  promptBody: string;
+  sampleAnswer: string;
+  outline: string[];
+  usefulVocab: string[];
+  band7: string;
+  band8: string;
+} {
+  const titleMatch = raw.match(/^TITLE:\s*(.+)$/im);
+  const taskMatch = raw.match(/^TASK:\s*(.+)$/im);
+  const catMatch = raw.match(/^CATEGORY:\s*(.+)$/im);
+  const sourceMatch = raw.match(/^SOURCE:\s*(.+)$/im);
+  const promptTitleMatch = raw.match(/^PROMPT_TITLE:\s*(.+)$/im);
+
+  const promptBlock = raw.match(/\[PROMPT\]([\s\S]*?)(?=\[SAMPLE\]|\[OUTLINE\]|\[VOCAB\]|\[BAND7\]|\[BAND8\]|$)/i);
+  const sampleBlock = raw.match(/\[SAMPLE\]([\s\S]*?)(?=\[OUTLINE\]|\[VOCAB\]|\[BAND7\]|\[BAND8\]|$)/i);
+  const outlineBlock = raw.match(/\[OUTLINE\]([\s\S]*?)(?=\[SAMPLE\]|\[VOCAB\]|\[BAND7\]|\[BAND8\]|$)/i);
+  const vocabBlock = raw.match(/\[VOCAB\]([\s\S]*?)(?=\[SAMPLE\]|\[OUTLINE\]|\[BAND7\]|\[BAND8\]|$)/i);
+  const band7Block = raw.match(/\[BAND7\]([\s\S]*?)(?=\[SAMPLE\]|\[OUTLINE\]|\[VOCAB\]|\[BAND8\]|$)/i);
+  const band8Block = raw.match(/\[BAND8\]([\s\S]*?)(?=\[SAMPLE\]|\[OUTLINE\]|\[VOCAB\]|\[BAND7\]|$)/i);
+
+  const rawTaskStr = taskMatch?.[1] || '';
+  const taskNumber: 1 | 2 = /1/.test(rawTaskStr) ? 1 : 2;
+  const fallbackPrompt = raw
+    .replace(/^(TITLE|TASK|CATEGORY|SOURCE|PROMPT_TITLE):.*$/gim, '')
+    .trim();
+
+  return {
+    title: titleMatch?.[1]?.trim() || '',
+    taskNumber,
+    category: catMatch?.[1]?.trim() || (taskNumber === 1 ? 'Line Graph' : 'Opinion'),
+    source: sourceMatch?.[1]?.trim() || 'Đề trung tâm Cô Hòa',
+    promptTitle: promptTitleMatch?.[1]?.trim() || titleMatch?.[1]?.trim() || `Writing Task ${taskNumber}`,
+    promptBody: promptBlock ? promptBlock[1].trim() : fallbackPrompt,
+    sampleAnswer: sampleBlock ? sampleBlock[1].trim() : '',
+    outline: outlineBlock
+      ? outlineBlock[1].split(/\r?\n/).map((s) => s.replace(/^[-*]\s*/, '').trim()).filter(Boolean)
+      : [],
+    usefulVocab: vocabBlock
+      ? vocabBlock[1].split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean)
+      : [],
+    band7: band7Block ? band7Block[1].trim() : '',
+    band8: band8Block ? band8Block[1].trim() : ''
+  };
+}
