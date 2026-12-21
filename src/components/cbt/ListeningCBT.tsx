@@ -551,9 +551,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                   <p className="text-xs text-slate-500 mt-1">{group.instruction}</p>
                 </div>
 
-                <div className={group.imageUrl && !showTranscript ? 'grid grid-cols-1 md:grid-cols-12 gap-6 items-start' : 'space-y-4'}>
+                <div className={group.imageUrl ? 'grid grid-cols-1 md:grid-cols-12 gap-6 items-start' : 'space-y-4'}>
                 {group.imageUrl && (
-                  <div className={`${!showTranscript ? 'md:col-span-7 md:sticky md:top-2' : ''} rounded-xl border border-slate-200 bg-[#FDFBF7] p-3 space-y-2`}>
+                  <div className="md:col-span-7 md:sticky md:top-2 rounded-xl border border-slate-200 bg-[#FDFBF7] p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-slate-500">Sơ đồ / Flow chart đề bài</span>
                       <button
@@ -573,7 +573,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                   </div>
                 )}
 
-                <div className={`${group.imageUrl && !showTranscript ? 'md:col-span-5' : ''} space-y-3`}>
+                <div className={`${group.imageUrl ? 'md:col-span-5' : ''} space-y-3`}>
                 {group.legend && group.legend.length > 0 && (
                   <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
                     {group.legend.map((item) => (
@@ -723,7 +723,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                             value={val}
                             onChange={(e) => setAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
                             placeholder="Điền từ nghe được..."
-                            className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            className={`${group.imageUrl ? 'w-full' : 'w-full sm:w-64'} rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500`}
                           />
                         )}
 

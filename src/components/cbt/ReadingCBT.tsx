@@ -462,7 +462,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         <div
           className="h-1/2 lg:h-full overflow-y-auto bg-white p-6 lg:p-8 flex-1"
         >
-          <div className="max-w-2xl mx-auto space-y-8">
+          <div className={`${currentPart.questionGroups.some((g) => Boolean(g.imageUrl)) ? 'max-w-4xl' : 'max-w-2xl'} mx-auto space-y-8`}>
             {currentPart.questionGroups.map((group, gIdx) => (
               <div key={gIdx} className="space-y-4">
                 <div className="border-b border-brand-100 pb-3">
@@ -470,8 +470,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                   <p className="text-xs text-slate-600 mt-1">{group.instruction}</p>
                 </div>
 
+                <div className={group.imageUrl ? 'grid grid-cols-1 md:grid-cols-12 gap-5 items-start' : 'space-y-4'}>
                 {group.imageUrl && (
-                  <div className="rounded-xl border border-slate-200 bg-[#FDFBF7] p-3 space-y-2">
+                  <div className="md:col-span-7 md:sticky md:top-2 rounded-xl border border-slate-200 bg-[#FDFBF7] p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-slate-500">Sơ đồ / Flow chart đề bài</span>
                       <button
@@ -486,10 +487,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                       src={group.imageUrl}
                       alt={group.title}
                       onClick={() => setZoomedImageUrl(group.imageUrl!)}
-                      className="w-full max-h-[460px] object-contain rounded-lg cursor-zoom-in bg-white"
+                      className="w-full max-h-[65vh] object-contain rounded-lg cursor-zoom-in bg-white"
                     />
                   </div>
                 )}
+
+                <div className={`${group.imageUrl ? 'md:col-span-5' : ''} space-y-3`}>
 
                 {/* Legend for Classification / Matching Headings */}
                 {group.legend && group.legend.length > 0 && (
@@ -736,6 +739,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                       </div>
                     );
                   })}
+                </div>
+                </div>
                 </div>
               </div>
             ))}
