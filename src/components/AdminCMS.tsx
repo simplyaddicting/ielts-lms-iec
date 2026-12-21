@@ -43,6 +43,7 @@ import {
 import { QuestionGroupBuilder, BuiltQuestionGroup } from './QuestionGroupBuilder';
 import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
 import { ListeningBulkUploadModal } from './ListeningBulkUploadModal';
+import { ListeningDuplicateCleanupModal } from './ListeningDuplicateCleanupModal';
 import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
@@ -82,6 +83,7 @@ export const AdminCMS: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [relabelModalOpen, setRelabelModalOpen] = useState(false);
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
+  const [dupCleanupModalOpen, setDupCleanupModalOpen] = useState(false);
 
   // Full Test form state
   const [ftEditing, setFtEditing] = useState<FullTestExam | null>(null);
@@ -715,6 +717,17 @@ export const AdminCMS: React.FC = () => {
       questionGroups
     };
     const extraParts = lEditingExam ? lEditingExam.parts.slice(1) : [];
+
+    if (!lEditingExam) {
+      const dup = listeningExams.find(
+        (ex) =>
+          ex.title.trim().toLowerCase() === lTitle.trim().toLowerCase() &&
+          ex.partLabel.trim().toLowerCase() === lPartLabel.trim().toLowerCase()
+      );
+      if (dup && !window.confirm(`Đã có đề "${dup.title}" (${dup.partLabel}) trên hệ thống. Bạn vẫn muốn đăng thêm bản mới?`)) {
+        return;
+      }
+    }
 
     const newExam: ListeningExam = {
       id: lEditingExam?.id || `list-custom-${Date.now()}`,
@@ -1579,6 +1592,13 @@ export const AdminCMS: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold"
                   >
                     Sửa nhãn hàng loạt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDupCleanupModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-bold"
+                  >
+                    Xóa đề trùng
                   </button>
                 </div>
               </div>
@@ -2861,8 +2881,17 @@ export const AdminCMS: React.FC = () => {
 
       <ListeningBulkUploadModal
         open={bulkUploadModalOpen}
+        existingExams={listeningExams}
         onClose={() => setBulkUploadModalOpen(false)}
         onSaveExam={(exam) => saveContentItem('listening', exam)}
+        onDoneNotice={notify}
+      />
+
+      <ListeningDuplicateCleanupModal
+        open={dupCleanupModalOpen}
+        exams={listeningExams}
+        onClose={() => setDupCleanupModalOpen(false)}
+        onDeleteExam={(id) => deleteContentItem('listening', id)}
         onDoneNotice={notify}
       />
     </div>

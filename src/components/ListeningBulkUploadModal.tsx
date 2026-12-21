@@ -17,6 +17,7 @@ import { uploadMediaFile } from '../lib/supabase';
 
 interface ListeningBulkUploadModalProps {
   open: boolean;
+  existingExams: ListeningExam[];
   onClose: () => void;
   onSaveExam: (exam: ListeningExam) => Promise<void>;
   onDoneNotice: (msg: string) => void;
@@ -37,6 +38,7 @@ interface ParsedBulkItem {
   totalQuestions: number;
   audioFile?: File;
   diagramFile?: File;
+  duplicateOf?: ListeningExam;
 }
 
 function normalizeToken(str: string): string {
@@ -54,6 +56,7 @@ function extractPartNum(name: string): number {
 
 export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> = ({
   open,
+  existingExams,
   onClose,
   onSaveExam,
   onDoneNotice
@@ -66,6 +69,7 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
   const [errorMsg, setErrorMsg] = useState('');
 
   const selectedCount = useMemo(() => items.filter((i) => i.selected).length, [items]);
+  const duplicateItems = useMemo(() => items.filter((i) => Boolean(i.duplicateOf)), [items]);
 
   if (!open) return null;
 
@@ -162,6 +166,14 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
         defaultSource.trim() ||
         (folderKey !== 'Uploaded' ? folderKey.replace(/\s*\/\s*/g, ' - ') : 'Đề trung tâm Cô Hòa');
 
+      const normTitle = (parsed.title || txtFile.name.replace(/\.txt$/i, '')).trim().toLowerCase();
+      const normPart = (parsed.partLabel || `Part ${partNumber}`).trim().toLowerCase();
+      const duplicateOf = existingExams.find(
+        (ex) =>
+          ex.title.trim().toLowerCase() === normTitle &&
+          ex.partLabel.trim().toLowerCase() === normPart
+      );
+
       parsedItems.push({
         id: `${folderKey}-${txtFile.name}-${idx}`,
         selected: refinedGroups.length > 0,
@@ -179,7 +191,8 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
         questionTypes: Array.from(new Set(refinedGroups.map((g) => g.type as ListeningQuestionType))),
         totalQuestions: refinedGroups.reduce((s, g) => s + g.questions.length, 0),
         audioFile,
-        diagramFile
+        diagramFile,
+        duplicateOf
       });
     }
 
@@ -431,6 +444,28 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
             </div>
           )}
 
+          {duplicateItems.length > 0 && (
+            <div className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  Phát hiện {duplicateItems.length} bài có tên và Part giống đề đã có trên hệ thống.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setItems((prev) =>
+                    prev.map((x) => (x.duplicateOf ? { ...x, selected: false } : x))
+                  )
+                }
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-[11px] font-bold text-amber-900"
+              >
+                Bỏ chọn {duplicateItems.length} bài trùng
+              </button>
+            </div>
+          )}
+
           {items.map((item) => (
             <div
               key={item.id}
@@ -455,6 +490,11 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
                       {item.partLabel}
                     </span>
                     <span className="text-xs font-extrabold text-brand-950 truncate">{item.title}</span>
+                    {item.duplicateOf && (
+                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                        Trùng đề cũ
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11px] text-slate-500">
                     {item.folderKey} · {item.fileName} · {item.totalQuestions} câu · Nguồn: {defaultSource.trim() || item.source}
