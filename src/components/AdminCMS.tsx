@@ -18,7 +18,8 @@ import {
   HardDrive,
   CheckCircle2,
   FileUp,
-  ClipboardCheck
+  ClipboardCheck,
+  Shuffle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -151,6 +152,165 @@ export const AdminCMS: React.FC = () => {
     } else {
       setFtSpeakingComposeMode('full');
     }
+  };
+
+  const handleRandomFullReading = () => {
+    const usedTitles = new Set(
+      readingExams
+        .filter((x) => x.format === 'full')
+        .flatMap((x) => x.parts.map((p) => p.title.trim().toLowerCase()))
+    );
+    const singles = readingExams.filter((x) => x.format === 'single');
+    const unused = singles.filter(
+      (x) =>
+        !usedTitles.has(x.title.trim().toLowerCase()) &&
+        !usedTitles.has((x.parts[0]?.title || '').trim().toLowerCase())
+    );
+    const pool = unused.length >= 3 ? unused : unused.length > 0 ? unused : singles;
+    const pickFor = (label: string, excludeIds: Set<string>) => {
+      const byLabel = pool.filter((x) => !excludeIds.has(x.id) && x.passageLabel === label);
+      const anyAvail = pool.filter((x) => !excludeIds.has(x.id));
+      const src = byLabel.length > 0 ? byLabel : anyAvail;
+      if (src.length === 0) return '';
+      const chosen = src[Math.floor(Math.random() * src.length)];
+      excludeIds.add(chosen.id);
+      return chosen.id;
+    };
+    const picked = new Set<string>();
+    const p1 = pickFor('Passage 1', picked);
+    const p2 = pickFor('Passage 2', picked);
+    const p3 = pickFor('Passage 3', picked);
+    setRFullP1(p1);
+    setRFullP2(p2);
+    setRFullP3(p3);
+    if (!rFullTitle.trim()) {
+      setRFullTitle(`[Full Reading] Ngẫu nhiên ${readingExams.filter((x) => x.format === 'full').length + 1}`);
+    }
+    if (unused.length < 3) {
+      notify(
+        unused.length === 0
+          ? 'Tất cả bài lẻ Reading đều đã nằm trong Full Test khác; đã chọn ngẫu nhiên từ kho hiện có.'
+          : `Đã ưu tiên chọn các bài chưa trùng (${unused.length} bài mới).`
+      );
+    } else {
+      notify('Đã chọn ngẫu nhiên 3 Passage chưa trùng với các Full Test khác!');
+    }
+  };
+
+  const handleRandomFullListening = () => {
+    const usedTitles = new Set(
+      listeningExams
+        .filter((x) => x.format === 'full')
+        .flatMap((x) => x.parts.map((p) => p.title.trim().toLowerCase()))
+    );
+    const singles = listeningExams.filter((x) => x.format === 'single');
+    const unused = singles.filter(
+      (x) =>
+        !usedTitles.has(x.title.trim().toLowerCase()) &&
+        !usedTitles.has((x.parts[0]?.title || '').trim().toLowerCase())
+    );
+    const pool = unused.length >= 4 ? unused : unused.length > 0 ? unused : singles;
+    const picked = new Set<string>();
+    const nextParts = [1, 2, 3, 4].map((num) => {
+      const byPart = pool.filter(
+        (x) => !picked.has(x.id) && (x.partLabel === `Part ${num}` || x.partNumber === num)
+      );
+      const anyAvail = pool.filter((x) => !picked.has(x.id));
+      const src = byPart.length > 0 ? byPart : anyAvail;
+      if (src.length === 0) return '';
+      const chosen = src[Math.floor(Math.random() * src.length)];
+      picked.add(chosen.id);
+      return chosen.id;
+    });
+    setLFullParts(nextParts);
+    if (!lFullTitle.trim()) {
+      setLFullTitle(`[Full Listening] Ngẫu nhiên ${listeningExams.filter((x) => x.format === 'full').length + 1}`);
+    }
+    notify(
+      unused.length >= 4
+        ? 'Đã chọn ngẫu nhiên 4 Part chưa trùng với các Full Test khác!'
+        : 'Đã chọn ngẫu nhiên các Part Listening hiện có (ưu tiên bài chưa trùng).'
+    );
+  };
+
+  const handleRandomFullWriting = () => {
+    const usedPrompts = new Set(
+      writingExams
+        .filter((x) => x.format === 'full')
+        .flatMap((x) => x.tasks.map((t) => t.promptTitle.trim().toLowerCase()))
+    );
+    const t1All = writingExams.filter((x) => x.format === 'single' && x.taskType === 'Task 1');
+    const t2All = writingExams.filter((x) => x.format === 'single' && x.taskType === 'Task 2');
+    const t1Unused = t1All.filter((x) => !usedPrompts.has((x.tasks[0]?.promptTitle || '').trim().toLowerCase()));
+    const t2Unused = t2All.filter((x) => !usedPrompts.has((x.tasks[0]?.promptTitle || '').trim().toLowerCase()));
+    const t1Pool = t1Unused.length > 0 ? t1Unused : t1All;
+    const t2Pool = t2Unused.length > 0 ? t2Unused : t2All;
+    if (t1Pool.length > 0) setWFullT1(t1Pool[Math.floor(Math.random() * t1Pool.length)].id);
+    if (t2Pool.length > 0) setWFullT2(t2Pool[Math.floor(Math.random() * t2Pool.length)].id);
+    if (!wFullTitle.trim()) {
+      setWFullTitle(`[Full Writing] Ngẫu nhiên ${writingExams.filter((x) => x.format === 'full').length + 1}`);
+    }
+    notify('Đã chọn ngẫu nhiên cặp Task 1 + Task 2 (ưu tiên bài chưa trùng)!');
+  };
+
+  const handleRandomFullSpeaking = () => {
+    const usedQs = new Set(
+      speakingExams
+        .filter((x) => x.format === 'full')
+        .flatMap((x) => x.questions.map((q) => q.question.trim().toLowerCase()))
+    );
+    const pickUnused = (part: string) => {
+      const all = speakingExams.filter((x) => x.format === 'single' && x.partLabel === part);
+      const unused = all.filter((x) =>
+        x.questions.every((q) => !usedQs.has(q.question.trim().toLowerCase()))
+      );
+      const pool = unused.length > 0 ? unused : all;
+      return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)].id : '';
+    };
+    setSFullP1(pickUnused('Part 1'));
+    setSFullP2(pickUnused('Part 2'));
+    setSFullP3(pickUnused('Part 3'));
+    if (!sFullTitle.trim()) {
+      setSFullTitle(`[Full Speaking] Ngẫu nhiên ${speakingExams.filter((x) => x.format === 'full').length + 1}`);
+    }
+    notify('Đã chọn ngẫu nhiên Part 1 + Part 2 + Part 3 (ưu tiên bài chưa trùng)!');
+  };
+
+  const handleRandomFullTest4Skills = () => {
+    const usedR = new Set(fullTests.map((ft) => ft.readingId));
+    const usedL = new Set(fullTests.map((ft) => ft.listeningId));
+    const usedW = new Set(fullTests.map((ft) => ft.writingId));
+    const usedS = new Set(
+      fullTests.flatMap((ft) =>
+        [ft.speakingId, ...(ft.speakingPart1Ids || []), ft.speakingPart2Id, ft.speakingPart3Id].filter(
+          (id): id is string => Boolean(id)
+        )
+      )
+    );
+    const pickOne = <T extends { id: string }>(all: T[], used: Set<string>) => {
+      const unused = all.filter((x) => !used.has(x.id));
+      const pool = unused.length > 0 ? unused : all;
+      return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)].id : '';
+    };
+    setFtReadingId(pickOne(fullReadingExams, usedR));
+    setFtListeningId(pickOne(fullListeningExams, usedL));
+    setFtWritingId(pickOne(fullWritingExams, usedW));
+    if (ftSpeakingComposeMode === 'compose') {
+      const unusedP1 = spPart1List.filter((x) => !usedS.has(x.id));
+      const p1Pool = unusedP1.length >= 3 ? unusedP1 : spPart1List;
+      const shuffledP1 = [...p1Pool].sort(() => Math.random() - 0.5);
+      if (shuffledP1[0]) setFtSpP1A(shuffledP1[0].id);
+      if (shuffledP1[1]) setFtSpP1B(shuffledP1[1].id);
+      if (shuffledP1[2]) setFtSpP1C(shuffledP1[2].id);
+      setFtSpP2(pickOne(spPart2List, usedS));
+      setFtSpP3(pickOne(spPart3List, usedS));
+    } else {
+      setFtSpeakingId(pickOne(fullSpeakingExams, usedS));
+    }
+    if (!ftTitle.trim()) {
+      setFtTitle(`Full Test ${String(fullTests.length + 1).padStart(2, '0')} (Ngẫu nhiên)`);
+    }
+    notify('Đã chọn ngẫu nhiên 4 kĩ năng (ưu tiên các đề chưa nằm trong Full Test khác)!');
   };
 
   const handleSaveFullTest = async (e: React.FormEvent) => {
@@ -1385,7 +1545,17 @@ export const AdminCMS: React.FC = () => {
           {/* Existing Reading List + Full Test Builder */}
           <div className="xl:col-span-5 space-y-5">
             <form onSubmit={handleCreateFullReading} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
-              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Reading (60 phút)</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Reading (60 phút)</h3>
+                <button
+                  type="button"
+                  onClick={handleRandomFullReading}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-brand-100 border border-brand-300 text-brand-700 text-[11px] font-bold shrink-0"
+                  title="Chọn ngẫu nhiên 3 Passage chưa trùng với Full Test khác"
+                >
+                  <Shuffle className="w-3 h-3" /> Chọn ngẫu nhiên
+                </button>
+              </div>
               <p className="text-[11px] text-slate-600">Chọn 2–3 bài lẻ có sẵn để ghép thành Full Test chuẩn CBT (tự đánh lại số câu liên tục).</p>
               <input value={rFullTitle} onChange={(e) => setRFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Test 02] Cam 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
               <input value={rFullSource} onChange={(e) => setRFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
@@ -1562,7 +1732,17 @@ export const AdminCMS: React.FC = () => {
 
           <div className="xl:col-span-5 space-y-5">
             <form onSubmit={handleCreateFullListening} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
-              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Listening (32 phút)</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Listening (32 phút)</h3>
+                <button
+                  type="button"
+                  onClick={handleRandomFullListening}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-brand-100 border border-brand-300 text-brand-700 text-[11px] font-bold shrink-0"
+                  title="Chọn ngẫu nhiên 4 Part chưa trùng với Full Test khác"
+                >
+                  <Shuffle className="w-3 h-3" /> Chọn ngẫu nhiên
+                </button>
+              </div>
               <p className="text-[11px] text-slate-600">Chọn 2–4 bài lẻ Listening có sẵn để ghép thành Full Test chuẩn CBT.</p>
               <input value={lFullTitle} onChange={(e) => setLFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Listening 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
               <input value={lFullSource} onChange={(e) => setLFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
@@ -1738,7 +1918,17 @@ export const AdminCMS: React.FC = () => {
 
           <div className="xl:col-span-5 space-y-5">
             <form onSubmit={handleCreateFullWriting} className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3">
-              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Writing (60 phút)</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Writing (60 phút)</h3>
+                <button
+                  type="button"
+                  onClick={handleRandomFullWriting}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-brand-100 border border-brand-300 text-brand-700 text-[11px] font-bold shrink-0"
+                  title="Chọn ngẫu nhiên Task 1 + Task 2 chưa trùng với Full Test khác"
+                >
+                  <Shuffle className="w-3 h-3" /> Chọn ngẫu nhiên
+                </button>
+              </div>
               <p className="text-[11px] text-slate-600">Chọn 1 đề Task 1 + 1 đề Task 2 có sẵn để ghép thành Full Writing Test.</p>
               <input value={wFullTitle} onChange={(e) => setWFullTitle(e.target.value)} placeholder="Tên Full Test (VD: [Full Writing 02])" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs font-semibold" required />
               <input value={wFullSource} onChange={(e) => setWFullSource(e.target.value)} placeholder="Nguồn đề (VD: Cambridge 19)" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs" />
@@ -2028,7 +2218,17 @@ export const AdminCMS: React.FC = () => {
               onSubmit={handleCreateFullSpeaking}
               className="rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 p-5 border border-brand-200 shadow-card space-y-3"
             >
-              <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Speaking (14 phút)</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm text-brand-950">Ghép Full đề Speaking (14 phút)</h3>
+                <button
+                  type="button"
+                  onClick={handleRandomFullSpeaking}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-brand-100 border border-brand-300 text-brand-700 text-[11px] font-bold shrink-0"
+                  title="Chọn ngẫu nhiên Part 1 + Part 2 + Part 3 chưa trùng với Full Test khác"
+                >
+                  <Shuffle className="w-3 h-3" /> Chọn ngẫu nhiên
+                </button>
+              </div>
               <p className="text-[11px] text-slate-600">
                 Chọn các bài lẻ Part 1, Part 2 (Cue Card), Part 3 có sẵn để ghép thành 1 đề Full 3 Parts hoàn chỉnh.
               </p>
@@ -2110,9 +2310,19 @@ export const AdminCMS: React.FC = () => {
       {activeTab === 'fulltest' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveFullTest} className="xl:col-span-7 rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
-            <h2 className="font-extrabold text-base text-brand-950">
-              {ftEditing ? 'Chỉnh sửa đề Full Test (4 Kĩ năng)' : 'Ghép đề Full Test mới (L · R · W · S)'}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-extrabold text-base text-brand-950">
+                {ftEditing ? 'Chỉnh sửa đề Full Test (4 Kĩ năng)' : 'Ghép đề Full Test mới (L · R · W · S)'}
+              </h2>
+              <button
+                type="button"
+                onClick={handleRandomFullTest4Skills}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 text-xs font-bold"
+                title="Chọn ngẫu nhiên các đề chưa nằm trong Full Test khác"
+              >
+                <Shuffle className="w-3.5 h-3.5" /> Chọn ngẫu nhiên 4 kĩ năng
+              </button>
+            </div>
             {renderEditingBanner(ftEditing?.title, resetFullTestForm)}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

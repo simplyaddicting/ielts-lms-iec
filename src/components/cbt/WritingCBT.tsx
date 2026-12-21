@@ -11,7 +11,9 @@ import {
   Minimize2,
   ShieldAlert,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  ZoomIn,
+  ZoomOut
 } from 'lucide-react';
 import { WritingExam, CBTConfig, InProgressAttempt, WritingAIFeedback, FullTestStepMeta } from '../../types';
 import { WritingChart } from './WritingChart';
@@ -57,6 +59,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   const [essays, setEssays] = useState<Record<number, string>>(initialDraft?.essays || {});
   const [submitted, setSubmitted] = useState(false);
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
+  const [imgZoom, setImgZoom] = useState(100);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [rightTab, setRightTab] = useState<'ai' | 'sample'>('ai');
 
@@ -355,12 +358,51 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
 
           {currentTask.chart && <WritingChart chart={currentTask.chart} />}
           {!currentTask.chart && currentTask.chartImageUrl && (
-            <div className="rounded-2xl bg-white border border-brand-100 p-4 shadow-soft">
-              <img
-                src={currentTask.chartImageUrl}
-                alt={currentTask.promptTitle}
-                className="w-full max-h-80 object-contain rounded-xl"
-              />
+            <div className="rounded-2xl bg-white border border-brand-100 p-4 shadow-soft space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-500">
+                  Ảnh biểu đồ / bản đồ (bấm vào ảnh hoặc nút để phóng to)
+                </span>
+                <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setImgZoom((z) => Math.max(100, z - 25))}
+                    disabled={imgZoom <= 100}
+                    className="p-1 rounded bg-white text-slate-700 hover:text-brand-700 disabled:opacity-40"
+                    title="Thu nhỏ"
+                  >
+                    <ZoomOut className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImgZoom(100)}
+                    className="px-2 py-0.5 text-[11px] font-mono font-bold text-slate-700 hover:text-brand-700"
+                    title="Đặt lại 100%"
+                  >
+                    {imgZoom}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImgZoom((z) => Math.min(250, z + 25))}
+                    disabled={imgZoom >= 250}
+                    className="p-1 rounded bg-white text-slate-700 hover:text-brand-700 disabled:opacity-40"
+                    title="Phóng to"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="max-h-[420px] overflow-auto rounded-xl border border-slate-100 bg-white">
+                <img
+                  src={currentTask.chartImageUrl}
+                  alt={currentTask.promptTitle}
+                  onClick={() => setImgZoom((z) => (z > 100 ? 100 : 160))}
+                  style={{ width: `${imgZoom}%`, maxWidth: 'none' }}
+                  className={`h-auto object-contain rounded-lg select-none transition-[width] duration-150 ${
+                    imgZoom > 100 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                  }`}
+                />
+              </div>
             </div>
           )}
 

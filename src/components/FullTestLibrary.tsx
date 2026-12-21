@@ -278,30 +278,56 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
   };
 
   const handleOpenRandomComposed = () => {
+    const usedReadingIds = new Set(fullTests.map((ft) => ft.readingId));
+    const usedListeningIds = new Set(fullTests.map((ft) => ft.listeningId));
+    const usedWritingIds = new Set(fullTests.map((ft) => ft.writingId));
+    const usedSpeakingIds = new Set(
+      fullTests.flatMap((ft) =>
+        [ft.speakingId, ...(ft.speakingPart1Ids || []), ft.speakingPart2Id, ft.speakingPart3Id].filter(
+          (id): id is string => Boolean(id)
+        )
+      )
+    );
+
     const rPool = readingExams.filter((e) => e.parts.length >= 3);
     const lPool = listeningExams.filter((e) => e.parts.length >= 4);
     const wPool = writingExams.filter((e) => e.tasks.length >= 2);
-    const reading = pickRandom(rPool.length > 0 ? rPool : readingExams);
-    const listening = pickRandom(lPool.length > 0 ? lPool : listeningExams);
-    const writing = pickRandom(wPool.length > 0 ? wPool : writingExams);
 
-    const p1Pool = speakingExams.filter((e) => e.partLabel === 'Part 1');
-    const p2Pool = speakingExams.filter((e) => e.partLabel === 'Part 2');
-    const p3Pool = speakingExams.filter((e) => e.partLabel === 'Part 3');
-    const fullSpPool = speakingExams.filter((e) => e.partLabel === 'Full 3 Parts');
+    const unusedR = rPool.filter((e) => !usedReadingIds.has(e.id));
+    const unusedL = lPool.filter((e) => !usedListeningIds.has(e.id));
+    const unusedW = wPool.filter((e) => !usedWritingIds.has(e.id));
+
+    const reading = pickRandom(unusedR.length > 0 ? unusedR : rPool.length > 0 ? rPool : readingExams);
+    const listening = pickRandom(unusedL.length > 0 ? unusedL : lPool.length > 0 ? lPool : listeningExams);
+    const writing = pickRandom(unusedW.length > 0 ? unusedW : wPool.length > 0 ? wPool : writingExams);
+
+    const p1PoolAll = speakingExams.filter((e) => e.partLabel === 'Part 1');
+    const p2PoolAll = speakingExams.filter((e) => e.partLabel === 'Part 2');
+    const p3PoolAll = speakingExams.filter((e) => e.partLabel === 'Part 3');
+    const fullSpPoolAll = speakingExams.filter((e) => e.partLabel === 'Full 3 Parts');
+
+    const unusedP1 = p1PoolAll.filter((e) => !usedSpeakingIds.has(e.id));
+    const unusedP2 = p2PoolAll.filter((e) => !usedSpeakingIds.has(e.id));
+    const unusedP3 = p3PoolAll.filter((e) => !usedSpeakingIds.has(e.id));
+    const unusedFullSp = fullSpPoolAll.filter((e) => !usedSpeakingIds.has(e.id));
+
+    const p1Source = unusedP1.length >= 3 ? unusedP1 : p1PoolAll;
+    const p2Source = unusedP2.length >= 1 ? unusedP2 : p2PoolAll;
+    const p3Source = unusedP3.length >= 1 ? unusedP3 : p3PoolAll;
+    const fullSpSource = unusedFullSp.length > 0 ? unusedFullSp : fullSpPoolAll;
 
     let speakingPart1Ids: string[] | undefined;
     let speakingPart2Id: string | undefined;
     let speakingPart3Id: string | undefined;
-    let speakingId = fullSpPool[0]?.id || speakingExams[0]?.id || '';
+    let speakingId = fullSpSource[0]?.id || speakingExams[0]?.id || '';
 
-    if (p1Pool.length >= 3 && p2Pool.length >= 1 && p3Pool.length >= 1) {
-      const shuffledP1 = [...p1Pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    if (p1Source.length >= 3 && p2Source.length >= 1 && p3Source.length >= 1) {
+      const shuffledP1 = [...p1Source].sort(() => Math.random() - 0.5).slice(0, 3);
       speakingPart1Ids = shuffledP1.map((e) => e.id);
-      speakingPart2Id = pickRandom(p2Pool)?.id;
-      speakingPart3Id = pickRandom(p3Pool)?.id;
-    } else if (fullSpPool.length > 0) {
-      speakingId = pickRandom(fullSpPool)!.id;
+      speakingPart2Id = pickRandom(p2Source)?.id;
+      speakingPart3Id = pickRandom(p3Source)?.id;
+    } else if (fullSpSource.length > 0) {
+      speakingId = pickRandom(fullSpSource)!.id;
     }
 
     if (!reading || !listening || !writing || !speakingId) return;
