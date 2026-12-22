@@ -102,12 +102,43 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Reset prep timer when switching question
+  // Reset prep timer when switching question & auto-play question audio (Part 1, 2, 3)
   useEffect(() => {
     setPrepRunning(false);
     setPrepLeft(currentQ.prepSeconds || 0);
     setMicError('');
-  }, [currentQ.id, currentQ.prepSeconds]);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    if (mockSubmitted) {
+      return () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      };
+    }
+
+    const timer = window.setTimeout(() => {
+      speakPrompt(currentQ.question);
+    }, 150);
+
+    return () => {
+      window.clearTimeout(timer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, [currentQ.id, currentQ.question, currentQ.prepSeconds, mockSubmitted]);
+
+  // Cancel TTS audio immediately if the user switches browser tabs or hides the page
+  useEffect(() => {
+    const handleVisibilityOrHide = () => {
+      if (document.hidden && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityOrHide);
+    window.addEventListener('pagehide', handleVisibilityOrHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityOrHide);
+      window.removeEventListener('pagehide', handleVisibilityOrHide);
+    };
+  }, []);
 
   // Prep countdown tick (Part 2 60s)
   useEffect(() => {
@@ -428,7 +459,33 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          {!mockSubmitted && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={qIdx === 0}
+                onClick={() => {
+                  if (isRecording) stopRecording();
+                  setQIdx((i) => Math.max(0, i - 1));
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-30 inline-flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Câu trước</span>
+              </button>
+              <button
+                type="button"
+                disabled={qIdx === exam.questions.length - 1}
+                onClick={() => {
+                  if (isRecording) stopRecording();
+                  setQIdx((i) => Math.min(exam.questions.length - 1, i + 1));
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-30 inline-flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Câu tiếp</span> <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {config.mode === 'mock' && !mockEndedNotice && (
             <span
               className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
@@ -929,62 +986,37 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       )}
 
       {/* Bottom Question Navigator */}
-      <footer className="bg-white border-t border-brand-100 px-4 py-2.5 flex items-center justify-between gap-3 overflow-x-auto shrink-0">
-        <div className="flex items-center gap-2">
-          {exam.questions.map((q, idx) => {
-            const hasRec = Boolean(recordings[q.id]);
-            const fb = feedbackMap[q.id];
-            const active = idx === qIdx;
-            return (
-              <button
-                key={q.id}
-                onClick={() => {
-                  if (isRecording) stopRecording();
-                  setQIdx(idx);
-                }}
-                className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all shrink-0 ${
-                  active
-                    ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
-                    : 'border-slate-200 text-slate-700 hover:border-brand-300 bg-white'
-                }`}
-              >
-                <span>
-                  P{q.partNumber} · Câu {idx + 1}
+      <footer className="bg-white border-t border-brand-100 px-4 py-2.5 flex items-center gap-2 overflow-x-auto shrink-0">
+        {exam.questions.map((q, idx) => {
+          const hasRec = Boolean(recordings[q.id]);
+          const fb = feedbackMap[q.id];
+          const active = idx === qIdx;
+          return (
+            <button
+              key={q.id}
+              onClick={() => {
+                if (isRecording) stopRecording();
+                setQIdx(idx);
+              }}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all shrink-0 ${
+                active
+                  ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
+                  : 'border-slate-200 text-slate-700 hover:border-brand-300 bg-white'
+              }`}
+            >
+              <span>
+                P{q.partNumber} · Câu {idx + 1}
+              </span>
+              {fb ? (
+                <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[11px] font-extrabold">
+                  {fb.overallBand.toFixed(1)}
                 </span>
-                {fb ? (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[11px] font-extrabold">
-                    {fb.overallBand.toFixed(1)}
-                  </span>
-                ) : hasRec ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            disabled={qIdx === 0}
-            onClick={() => {
-              if (isRecording) stopRecording();
-              setQIdx((i) => Math.max(0, i - 1));
-            }}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-30 inline-flex items-center gap-1"
-          >
-            <ChevronLeft className="w-4 h-4" /> Câu trước
-          </button>
-          <button
-            disabled={qIdx === exam.questions.length - 1}
-            onClick={() => {
-              if (isRecording) stopRecording();
-              setQIdx((i) => Math.min(exam.questions.length - 1, i + 1));
-            }}
-            className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-30 inline-flex items-center gap-1"
-          >
-            Câu tiếp <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+              ) : hasRec ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              ) : null}
+            </button>
+          );
+        })}
       </footer>
 
       <EarlySubmitConfirmModal

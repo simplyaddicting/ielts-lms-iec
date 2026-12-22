@@ -24,6 +24,7 @@ import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
+import { DraggableLegendBank, QuestionDropSlot, isDragDropGroupType } from './MatchingDropZone';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ReadingCBTProps {
@@ -84,6 +85,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
+  const [dragSelectedKey, setDragSelectedKey] = useState<string | null>(null);
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -494,23 +496,40 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
                 <div className={`${group.imageUrl ? 'md:col-span-5' : ''} space-y-3`}>
 
-                {/* Legend for Classification / Matching Headings */}
+                {/* Legend for Classification / Matching Headings / Drag & Drop */}
                 {group.legend && group.legend.length > 0 && (
-                  <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
-                    {group.type === 'Matching Headings' && (
-                      <div className="text-[11px] font-semibold text-brand-700 mb-1">
-                        List of Headings
-                      </div>
-                    )}
-                    {group.legend.map((item) => (
-                      <div key={item.key} className="text-xs flex items-start gap-2.5">
-                        <span className="min-w-[26px] h-6 px-1.5 rounded-md bg-brand-700 text-white font-bold flex items-center justify-center shrink-0">
-                          {item.key}
-                        </span>
-                        <span className="font-semibold text-slate-700 pt-0.5">{item.text}</span>
-                      </div>
-                    ))}
-                  </div>
+                  isDragDropGroupType(group.type, true) ? (
+                    <DraggableLegendBank
+                      title={
+                        group.type === 'Matching Headings'
+                          ? 'List of Headings — Kéo thả tiêu đề vào từng câu bên dưới (hoặc bấm chọn thẻ rồi bấm vào ô)'
+                          : undefined
+                      }
+                      legend={group.legend}
+                      usedKeys={
+                        new Set(
+                          group.questions
+                            .map((q) => (answers[q.id] || '').trim())
+                            .filter(Boolean)
+                        )
+                      }
+                      selectedKey={dragSelectedKey}
+                      submitted={submitted}
+                      onSelectKey={setDragSelectedKey}
+                      onDragStartKey={() => setDragSelectedKey(null)}
+                    />
+                  ) : (
+                    <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
+                      {group.legend.map((item) => (
+                        <div key={item.key} className="text-xs flex items-start gap-2.5">
+                          <span className="min-w-[26px] h-6 px-1.5 rounded-md bg-brand-700 text-white font-bold flex items-center justify-center shrink-0">
+                            {item.key}
+                          </span>
+                          <span className="font-semibold text-slate-700 pt-0.5">{item.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
 
                 {/* Questions */}
@@ -582,7 +601,23 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                         </div>
 
                         {/* Input by Question Type */}
-                        {q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Other Types' ? (
+                        {isDragDropGroupType(group.type, Boolean(group.legend?.length)) && group.legend ? (
+                          <QuestionDropSlot
+                            value={userVal}
+                            legend={group.legend}
+                            placeholder={
+                              group.type === 'Matching Headings'
+                                ? 'Kéo thả Heading vào đây'
+                                : 'Kéo thả đáp án vào đây'
+                            }
+                            submitted={submitted}
+                            selectedKey={dragSelectedKey}
+                            onChange={(nextVal) =>
+                              setAnswers((prev) => ({ ...prev, [q.id]: nextVal }))
+                            }
+                            onClearSelectedKey={() => setDragSelectedKey(null)}
+                          />
+                        ) : q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Other Types' ? (
                           (q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
                           /_{3,}|\[blank\]/i.test(q.prompt) ? null : (
                             <input

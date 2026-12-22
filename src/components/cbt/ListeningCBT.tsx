@@ -26,6 +26,7 @@ import { VocabularySelectionSaver } from './VocabularySelectionSaver';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
+import { DraggableLegendBank, QuestionDropSlot, isDragDropGroupType } from './MatchingDropZone';
 import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
 
 interface ListeningCBTProps {
@@ -86,6 +87,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
+  const [dragSelectedKey, setDragSelectedKey] = useState<string | null>(null);
 
   // Audio playback via Web Speech API
   const [isPlaying, setIsPlaying] = useState(false);
@@ -683,16 +685,33 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
 
                 <div className={`${group.imageUrl ? 'md:col-span-5' : ''} space-y-3`}>
                 {group.legend && group.legend.length > 0 && (
-                  <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
-                    {group.legend.map((item) => (
-                      <div key={item.key} className="text-xs flex items-start gap-2.5">
-                        <span className="min-w-[26px] h-6 px-1.5 rounded-md bg-brand-700 text-white font-bold flex items-center justify-center shrink-0">
-                          {item.key}
-                        </span>
-                        <span className="font-semibold text-slate-700 pt-0.5">{item.text}</span>
-                      </div>
-                    ))}
-                  </div>
+                  isDragDropGroupType(group.type, true) ? (
+                    <DraggableLegendBank
+                      legend={group.legend}
+                      usedKeys={
+                        new Set(
+                          group.questions
+                            .map((q) => (answers[q.id] || '').trim())
+                            .filter(Boolean)
+                        )
+                      }
+                      selectedKey={dragSelectedKey}
+                      submitted={submitted}
+                      onSelectKey={setDragSelectedKey}
+                      onDragStartKey={() => setDragSelectedKey(null)}
+                    />
+                  ) : (
+                    <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-1.5">
+                      {group.legend.map((item) => (
+                        <div key={item.key} className="text-xs flex items-start gap-2.5">
+                          <span className="min-w-[26px] h-6 px-1.5 rounded-md bg-brand-700 text-white font-bold flex items-center justify-center shrink-0">
+                            {item.key}
+                          </span>
+                          <span className="font-semibold text-slate-700 pt-0.5">{item.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
 
                 <div className="space-y-4">
@@ -745,7 +764,16 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                           </div>
                         </div>
 
-                        {(q.type === 'Matching' || q.type === 'Matching Information') && q.options ? (
+                        {isDragDropGroupType(group.type, Boolean(group.legend?.length)) && group.legend ? (
+                          <QuestionDropSlot
+                            value={val}
+                            legend={group.legend}
+                            submitted={submitted}
+                            selectedKey={dragSelectedKey}
+                            onChange={(nextVal) => setAnswers((p) => ({ ...p, [q.id]: nextVal }))}
+                            onClearSelectedKey={() => setDragSelectedKey(null)}
+                          />
+                        ) : (q.type === 'Matching' || q.type === 'Matching Information') && q.options ? (
                           <select
                             disabled={submitted}
                             value={val}
