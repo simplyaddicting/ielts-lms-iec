@@ -271,14 +271,17 @@ export const AdminCMS: React.FC = () => {
     const p1Pool = getPool('Part 1');
     const p2Pool = getPool('Part 2');
     const p3Pool = getPool('Part 3');
-    setSFullP1(p1Pool.length > 0 ? p1Pool[Math.floor(Math.random() * p1Pool.length)].id : '');
+    const shuffledP1 = [...p1Pool].sort(() => Math.random() - 0.5);
+    setSFullP1A(shuffledP1[0]?.id || '');
+    setSFullP1B(shuffledP1[1]?.id || shuffledP1[0]?.id || '');
+    setSFullP1C(shuffledP1[2]?.id || shuffledP1[0]?.id || '');
     const { p2, p3 } = pickPairedSpeakingP2P3(p2Pool, p3Pool);
     setSFullP2(p2?.id || '');
     setSFullP3(p3?.id || '');
     if (!sFullTitle.trim()) {
       setSFullTitle(`[Full Speaking] Ngẫu nhiên ${speakingExams.filter((x) => x.format === 'full').length + 1}`);
     }
-    notify('Đã chọn ngẫu nhiên Part 1 + cặp Part 2 & Part 3 cùng chủ đề (ưu tiên bài chưa trùng)!');
+    notify('Đã chọn ngẫu nhiên 3 chủ đề Part 1 + cặp Part 2 & Part 3 cùng chủ đề (ưu tiên bài chưa trùng)!');
   };
 
   const handleRandomFullTest4Skills = () => {
@@ -437,9 +440,11 @@ export const AdminCMS: React.FC = () => {
   const [sqCueBullets, setSqCueBullets] = useState('');
   const [sqSample, setSqSample] = useState('');
   const [sQuestions, setSQuestions] = useState<Omit<SpeakingQuestionItem, 'id'>[]>([]);
-  // Full Speaking Builder
+  // Full Speaking Builder (3 Part 1 topics + Part 2 + Part 3)
   const [sFullTitle, setSFullTitle] = useState('');
-  const [sFullP1, setSFullP1] = useState('');
+  const [sFullP1A, setSFullP1A] = useState('');
+  const [sFullP1B, setSFullP1B] = useState('');
+  const [sFullP1C, setSFullP1C] = useState('');
   const [sFullP2, setSFullP2] = useState('');
   const [sFullP3, setSFullP3] = useState('');
 
@@ -1143,9 +1148,9 @@ export const AdminCMS: React.FC = () => {
 
   const handleCreateFullSpeaking = async (e: React.FormEvent) => {
     e.preventDefault();
-    const chosenIds = [sFullP1, sFullP2, sFullP3].filter(Boolean);
-    if (!sFullTitle.trim() || chosenIds.length < 2) {
-      notify('Vui lòng nhập tên Full Test Speaking và chọn ít nhất 2 Part từ danh sách bài lẻ.');
+    const chosenIds = [sFullP1A, sFullP1B, sFullP1C, sFullP2, sFullP3].filter(Boolean);
+    if (!sFullTitle.trim() || chosenIds.length < 3) {
+      notify('Vui lòng nhập tên Full Test Speaking và chọn đủ 3 chủ đề Part 1 + Part 2 + Part 3.');
       return;
     }
     let qCounter = 1;
@@ -1174,7 +1179,9 @@ export const AdminCMS: React.FC = () => {
     };
     await saveContentItem('speaking', fullExam);
     setSFullTitle('');
-    setSFullP1('');
+    setSFullP1A('');
+    setSFullP1B('');
+    setSFullP1C('');
     setSFullP2('');
     setSFullP3('');
     notify(`Đã tạo Full đề Speaking (${combinedQuestions.length} câu hỏi) thành công!`);
@@ -2241,7 +2248,7 @@ export const AdminCMS: React.FC = () => {
                 </button>
               </div>
               <p className="text-[11px] text-slate-600">
-                Chọn các bài lẻ Part 1, Part 2 (Cue Card), Part 3 có sẵn để ghép thành 1 đề Full 3 Parts hoàn chỉnh.
+                Chọn 3 chủ đề Part 1 (8–9 câu) + Part 2 (Cue Card) + Part 3 có sẵn để ghép thành 1 đề Full 3 Parts hoàn chỉnh.
               </p>
               <input
                 value={sFullTitle}
@@ -2252,9 +2259,21 @@ export const AdminCMS: React.FC = () => {
               />
               {[
                 {
-                  label: 'Part 1',
-                  val: sFullP1,
-                  onPick: (id: string) => setSFullP1(id),
+                  label: 'Part 1 — Chủ đề 1',
+                  val: sFullP1A,
+                  onPick: (id: string) => setSFullP1A(id),
+                  filterPart: 'Part 1'
+                },
+                {
+                  label: 'Part 1 — Chủ đề 2',
+                  val: sFullP1B,
+                  onPick: (id: string) => setSFullP1B(id),
+                  filterPart: 'Part 1'
+                },
+                {
+                  label: 'Part 1 — Chủ đề 3',
+                  val: sFullP1C,
+                  onPick: (id: string) => setSFullP1C(id),
                   filterPart: 'Part 1'
                 },
                 {
@@ -2268,7 +2287,7 @@ export const AdminCMS: React.FC = () => {
                   filterPart: 'Part 2'
                 },
                 {
-                  label: 'Part 3',
+                  label: 'Part 3 (tự ghép cùng chủ đề P2)',
                   val: sFullP3,
                   onPick: (id: string) => {
                     setSFullP3(id);
