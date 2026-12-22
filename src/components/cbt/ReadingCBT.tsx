@@ -436,9 +436,25 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 : <>Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).</>}
             </div>
             <div ref={passageRef} className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
-              {currentPart.paragraphs.map((para, pIdx) => (
-                <p key={`${currentPart.partNumber}-${pIdx}`} data-vocab-source="true">{para}</p>
-              ))}
+              {currentPart.paragraphs.map((para, pIdx) => {
+                const match = para.match(
+                  /^((?:Paragraph|Section)\s+[A-Z0-9]+|[A-Z][.)]|\[[A-Z]\]|\d{1,2}[.)]|[A-Z](?=\s+[A-Z"“‘(])|\d{1,2}(?=\s+[A-Z"“‘(]))\s+([\s\S]*)$/
+                );
+                return (
+                  <p key={`${currentPart.partNumber}-${pIdx}`} data-vocab-source="true">
+                    {match ? (
+                      <>
+                        <span className="inline-flex items-center justify-center px-2 py-0.5 mr-2 rounded-md bg-brand-100 text-brand-900 font-extrabold border border-brand-200 align-baseline">
+                          {match[1]}
+                        </span>
+                        {match[2]}
+                      </>
+                    ) : (
+                      para
+                    )}
+                  </p>
+                );
+              })}
             </div>
             {submitted && (
               <VocabularySelectionSaver
@@ -462,6 +478,13 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
         {/* Right Pane: Questions */}
         <div
+          onDragOver={(e) => {
+            const container = e.currentTarget;
+            const rect = container.getBoundingClientRect();
+            const edge = 70;
+            if (e.clientY < rect.top + edge) container.scrollTop -= 14;
+            else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
+          }}
           className="h-1/2 lg:h-full overflow-y-auto bg-white p-6 lg:p-8 flex-1"
         >
           <div className={`${currentPart.questionGroups.some((g) => Boolean(g.imageUrl)) ? 'max-w-4xl' : 'max-w-2xl'} mx-auto space-y-8`}>

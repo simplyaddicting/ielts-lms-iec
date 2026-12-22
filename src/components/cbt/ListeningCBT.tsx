@@ -638,7 +638,17 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       )}
 
       {/* Main Content */}
-      <div ref={workspaceRef} className="flex-1 overflow-y-auto p-6">
+      <div
+        ref={workspaceRef}
+        onDragOver={(e) => {
+          const container = e.currentTarget;
+          const rect = container.getBoundingClientRect();
+          const edge = 70;
+          if (e.clientY < rect.top + edge) container.scrollTop -= 14;
+          else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
+        }}
+        className="flex-1 overflow-y-auto p-6"
+      >
         <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
         {(() => {
           const hasDiagram = currentPart.questionGroups.some((g) => Boolean(g.imageUrl));

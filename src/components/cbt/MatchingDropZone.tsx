@@ -38,7 +38,7 @@ export const DraggableLegendBank: React.FC<DraggableLegendBankProps> = ({
   onDragStartKey
 }) => {
   return (
-    <div className="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 space-y-2">
+    <div className="sticky top-0 z-20 rounded-xl bg-brand-50/95 backdrop-blur-sm border border-brand-200 shadow-sm p-3.5 space-y-2 max-h-[38vh] overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-brand-700">
           {title || 'Kéo thả thẻ đáp án vào câu bên dưới (hoặc bấm chọn thẻ rồi bấm vào ô trống)'}
