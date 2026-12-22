@@ -61,7 +61,13 @@ export function resolveFullTestSpeaking(
 }
 
 const normalizeSpeakingTitle = (title?: string) =>
-  (title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  (title || '')
+    .replace(/\(\s*part\s*[123]\s*\)/gi, '')
+    .replace(/[-–—:|]\s*part\s*[123]\b/gi, '')
+    .replace(/\bpart\s*[123]\s*[-–—:|]/gi, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
 
 /**
  * Find a matching Part 3 (or Part 2) exam that shares the same title.
