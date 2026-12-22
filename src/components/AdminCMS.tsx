@@ -46,7 +46,12 @@ import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
 import { ListeningBulkUploadModal } from './ListeningBulkUploadModal';
 import { ListeningDuplicateCleanupModal } from './ListeningDuplicateCleanupModal';
 import { ContentBulkUploadModal, BulkUploadKind } from './ContentBulkUploadModal';
-import { resolveFullTestSpeaking, findMatchingSpeakingCounterpart, pickPairedSpeakingP2P3 } from '../utils/fullTestSpeaking';
+import {
+  resolveFullTestSpeaking,
+  findMatchingSpeakingCounterpart,
+  pickPairedSpeakingP2P3,
+  samplePart1Questions
+} from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
   READING_TEMPLATE,
@@ -1148,14 +1153,25 @@ export const AdminCMS: React.FC = () => {
 
   const handleCreateFullSpeaking = async (e: React.FormEvent) => {
     e.preventDefault();
-    const chosenIds = [sFullP1A, sFullP1B, sFullP1C, sFullP2, sFullP3].filter(Boolean);
+    const p1Ids = [sFullP1A, sFullP1B, sFullP1C].filter(Boolean);
+    const chosenIds = [...p1Ids, sFullP2, sFullP3].filter(Boolean);
     if (!sFullTitle.trim() || chosenIds.length < 3) {
       notify('Vui lòng nhập tên Full Test Speaking và chọn đủ 3 chủ đề Part 1 + Part 2 + Part 3.');
       return;
     }
     let qCounter = 1;
     const combinedQuestions: SpeakingQuestionItem[] = [];
-    chosenIds.forEach((id) => {
+    const part1Picked = p1Ids
+      .flatMap((id) => {
+        const src = speakingExams.find((ex) => ex.id === id);
+        return src ? samplePart1Questions(src.questions, 3) : [];
+      })
+      .slice(0, 9);
+    part1Picked.forEach((q) => {
+      combinedQuestions.push({ ...q, id: qCounter++ });
+    });
+
+    [sFullP2, sFullP3].filter(Boolean).forEach((id) => {
       const src = speakingExams.find((ex) => ex.id === id);
       if (!src) return;
       src.questions.forEach((q) => {

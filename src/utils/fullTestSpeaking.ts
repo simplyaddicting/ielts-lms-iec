@@ -1,8 +1,41 @@
 import { FullTestExam, SpeakingExam, SpeakingQuestionItem } from '../types';
 
 /**
+ * Pick up to `maxCount` Part 1 questions from a topic.
+ * Uses deterministic selection when `seed` is provided so UI renders stay stable,
+ * or random selection when `seed` is omitted.
+ */
+export function samplePart1Questions(
+  questions: SpeakingQuestionItem[],
+  maxCount = 3,
+  seed?: string
+): SpeakingQuestionItem[] {
+  const p1 = questions.filter((q) => q.partNumber === 1);
+  if (p1.length <= maxCount) return p1;
+
+  const copy = [...p1];
+  if (seed) {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    }
+    for (let i = copy.length - 1; i > 0; i--) {
+      hash = (hash * 1664525 + 1013904223) >>> 0;
+      const j = hash % (i + 1);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+  } else {
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+  }
+  return copy.slice(0, maxCount);
+}
+
+/**
  * Resolve the effective SpeakingExam for a FullTestExam.
- * Supports composing from 3 Part 1 topics (8-9 questions) + Part 2 + Part 3,
+ * Supports composing from 3 Part 1 topics (max 3 questions each, 8-9 total) + Part 2 + Part 3,
  * or falling back to a single `speakingId` exam.
  */
 export function resolveFullTestSpeaking(
@@ -25,8 +58,12 @@ export function resolveFullTestSpeaking(
       ? speakingExams.find((e) => e.id === ft.speakingPart3Id)
       : undefined;
 
+    const part1Questions = part1Exams
+      .flatMap((e, idx) => samplePart1Questions(e.questions, 3, `${ft.id}-${e.id}-${idx}`))
+      .slice(0, 9);
+
     const mergedRaw: SpeakingQuestionItem[] = [
-      ...part1Exams.flatMap((e) => e.questions.filter((q) => q.partNumber === 1)),
+      ...part1Questions,
       ...(part2Exam ? part2Exam.questions.filter((q) => q.partNumber === 2) : []),
       ...(part3Exam ? part3Exam.questions.filter((q) => q.partNumber === 3) : [])
     ];
