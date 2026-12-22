@@ -55,13 +55,10 @@ const QUESTION_TYPES_BY_SKILL: Record<SkillType, string[]> = {
   reading: [
     'Matching Headings',
     'True - False - Not Given',
-    'True / False / Not Given',
     'Yes - No - Not Given',
     'Multiple Choice (One Answer)',
-    'Multiple Choice',
     'Matching Information',
     'Matching Features',
-    'Classification',
     'Multiple Choice (Many Answers)',
     'Map, Diagram Label',
     'Gap Filling',
@@ -238,7 +235,14 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
 
       for (const s of ['listening', 'speaking', 'writing', 'reading'] as SkillType[]) {
         if (selectedTypes[s].length > 0) {
-          const hasAny = selectedTypes[s].some((t) => item.typesBySkill[s].includes(t));
+          const normalizedExamTypes = item.typesBySkill[s].map((t) =>
+            t === 'True / False / Not Given'
+              ? 'True - False - Not Given'
+              : t === 'Multiple Choice'
+                ? 'Multiple Choice (One Answer)'
+                : t
+          );
+          const hasAny = selectedTypes[s].some((t) => normalizedExamTypes.includes(t));
           if (!hasAny) return false;
         }
         if (selectedSources[s].length > 0) {
