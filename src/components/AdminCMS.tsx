@@ -46,7 +46,7 @@ import { ListeningBulkRelabelModal } from './ListeningBulkRelabelModal';
 import { ListeningBulkUploadModal } from './ListeningBulkUploadModal';
 import { ListeningDuplicateCleanupModal } from './ListeningDuplicateCleanupModal';
 import { ContentBulkUploadModal, BulkUploadKind } from './ContentBulkUploadModal';
-import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
+import { resolveFullTestSpeaking, findMatchingSpeakingCounterpart, pickPairedSpeakingP2P3 } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
   READING_TEMPLATE,
@@ -130,8 +130,10 @@ export const AdminCMS: React.FC = () => {
     setFtSpP1A(spPart1List[0]?.id || '');
     setFtSpP1B(spPart1List[1]?.id || spPart1List[0]?.id || '');
     setFtSpP1C(spPart1List[2]?.id || spPart1List[0]?.id || '');
-    setFtSpP2(spPart2List[0]?.id || '');
-    setFtSpP3(spPart3List[0]?.id || '');
+    const initP2 = spPart2List[0]?.id || '';
+    const matchedInitP3 = initP2 ? findMatchingSpeakingCounterpart(initP2, 'Part 3', spPart3List) : undefined;
+    setFtSpP2(initP2);
+    setFtSpP3(matchedInitP3?.id || spPart3List[0]?.id || '');
   };
 
   const startEditFullTest = (ft: FullTestExam) => {
@@ -259,21 +261,24 @@ export const AdminCMS: React.FC = () => {
         .filter((x) => x.format === 'full')
         .flatMap((x) => x.questions.map((q) => q.question.trim().toLowerCase()))
     );
-    const pickUnused = (part: string) => {
+    const getPool = (part: string) => {
       const all = speakingExams.filter((x) => x.format === 'single' && x.partLabel === part);
       const unused = all.filter((x) =>
         x.questions.every((q) => !usedQs.has(q.question.trim().toLowerCase()))
       );
-      const pool = unused.length > 0 ? unused : all;
-      return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)].id : '';
+      return unused.length > 0 ? unused : all;
     };
-    setSFullP1(pickUnused('Part 1'));
-    setSFullP2(pickUnused('Part 2'));
-    setSFullP3(pickUnused('Part 3'));
+    const p1Pool = getPool('Part 1');
+    const p2Pool = getPool('Part 2');
+    const p3Pool = getPool('Part 3');
+    setSFullP1(p1Pool.length > 0 ? p1Pool[Math.floor(Math.random() * p1Pool.length)].id : '');
+    const { p2, p3 } = pickPairedSpeakingP2P3(p2Pool, p3Pool);
+    setSFullP2(p2?.id || '');
+    setSFullP3(p3?.id || '');
     if (!sFullTitle.trim()) {
       setSFullTitle(`[Full Speaking] Ngẫu nhiên ${speakingExams.filter((x) => x.format === 'full').length + 1}`);
     }
-    notify('Đã chọn ngẫu nhiên Part 1 + Part 2 + Part 3 (ưu tiên bài chưa trùng)!');
+    notify('Đã chọn ngẫu nhiên Part 1 + cặp Part 2 & Part 3 cùng chủ đề (ưu tiên bài chưa trùng)!');
   };
 
   const handleRandomFullTest4Skills = () => {
@@ -302,15 +307,21 @@ export const AdminCMS: React.FC = () => {
       if (shuffledP1[0]) setFtSpP1A(shuffledP1[0].id);
       if (shuffledP1[1]) setFtSpP1B(shuffledP1[1].id);
       if (shuffledP1[2]) setFtSpP1C(shuffledP1[2].id);
-      setFtSpP2(pickOne(spPart2List, usedS));
-      setFtSpP3(pickOne(spPart3List, usedS));
+      const unusedP2 = spPart2List.filter((x) => !usedS.has(x.id));
+      const unusedP3 = spPart3List.filter((x) => !usedS.has(x.id));
+      const { p2, p3 } = pickPairedSpeakingP2P3(
+        unusedP2.length > 0 ? unusedP2 : spPart2List,
+        unusedP3.length > 0 ? unusedP3 : spPart3List
+      );
+      setFtSpP2(p2?.id || '');
+      setFtSpP3(p3?.id || '');
     } else {
       setFtSpeakingId(pickOne(fullSpeakingExams, usedS));
     }
     if (!ftTitle.trim()) {
       setFtTitle(`Full Test ${String(fullTests.length + 1).padStart(2, '0')} (Ngẫu nhiên)`);
     }
-    notify('Đã chọn ngẫu nhiên 4 kĩ năng (ưu tiên các đề chưa nằm trong Full Test khác)!');
+    notify('Đã chọn ngẫu nhiên 4 kĩ năng (Part 2 & Part 3 tự động đi cặp cùng chủ đề)!');
   };
 
   const handleSaveFullTest = async (e: React.FormEvent) => {
@@ -2240,14 +2251,37 @@ export const AdminCMS: React.FC = () => {
                 required
               />
               {[
-                { label: 'Part 1', val: sFullP1, set: setSFullP1, filterPart: 'Part 1' },
-                { label: 'Part 2 (Cue Card)', val: sFullP2, set: setSFullP2, filterPart: 'Part 2' },
-                { label: 'Part 3', val: sFullP3, set: setSFullP3, filterPart: 'Part 3' }
+                {
+                  label: 'Part 1',
+                  val: sFullP1,
+                  onPick: (id: string) => setSFullP1(id),
+                  filterPart: 'Part 1'
+                },
+                {
+                  label: 'Part 2 (Cue Card)',
+                  val: sFullP2,
+                  onPick: (id: string) => {
+                    setSFullP2(id);
+                    const matched = findMatchingSpeakingCounterpart(id, 'Part 3', speakingExams);
+                    if (matched) setSFullP3(matched.id);
+                  },
+                  filterPart: 'Part 2'
+                },
+                {
+                  label: 'Part 3',
+                  val: sFullP3,
+                  onPick: (id: string) => {
+                    setSFullP3(id);
+                    const matched = findMatchingSpeakingCounterpart(id, 'Part 2', speakingExams);
+                    if (matched) setSFullP2(matched.id);
+                  },
+                  filterPart: 'Part 3'
+                }
               ].map((slot) => (
                 <select
                   key={slot.label}
                   value={slot.val}
-                  onChange={(e) => slot.set(e.target.value)}
+                  onChange={(e) => slot.onPick(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
                 >
                   <option value="">-- Chọn {slot.label} --</option>
@@ -2471,7 +2505,12 @@ export const AdminCMS: React.FC = () => {
                       <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 2 — Cue Card</span>
                       <select
                         value={ftSpP2 || spPart2List[0]?.id || ''}
-                        onChange={(e) => setFtSpP2(e.target.value)}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setFtSpP2(id);
+                          const matched = findMatchingSpeakingCounterpart(id, 'Part 3', spPart3List);
+                          if (matched) setFtSpP3(matched.id);
+                        }}
                         className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
                       >
                         {spPart2List.map((ex) => (
@@ -2482,10 +2521,15 @@ export const AdminCMS: React.FC = () => {
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 3 — Thảo luận chuyên sâu</span>
+                      <span className="block text-[11px] font-semibold text-slate-500 mb-1">Part 3 — Thảo luận chuyên sâu (tự ghép cùng chủ đề P2)</span>
                       <select
                         value={ftSpP3 || spPart3List[0]?.id || ''}
-                        onChange={(e) => setFtSpP3(e.target.value)}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setFtSpP3(id);
+                          const matched = findMatchingSpeakingCounterpart(id, 'Part 2', spPart2List);
+                          if (matched) setFtSpP2(matched.id);
+                        }}
                         className="w-full rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-950"
                       >
                         {spPart3List.map((ex) => (

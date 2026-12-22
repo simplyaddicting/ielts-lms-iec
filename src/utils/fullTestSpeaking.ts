@@ -59,3 +59,50 @@ export function resolveFullTestSpeaking(
 
   return speakingExams.find((e) => e.id === ft.speakingId);
 }
+
+const normalizeSpeakingTitle = (title?: string) =>
+  (title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Find a matching Part 3 (or Part 2) exam that shares the same title.
+ */
+export function findMatchingSpeakingCounterpart(
+  sourceId: string,
+  targetPartLabel: 'Part 2' | 'Part 3',
+  speakingExams: SpeakingExam[]
+): SpeakingExam | undefined {
+  const source = speakingExams.find((e) => e.id === sourceId);
+  if (!source) return undefined;
+  const key = normalizeSpeakingTitle(source.title);
+  if (!key) return undefined;
+  return speakingExams.find(
+    (e) => e.partLabel === targetPartLabel && normalizeSpeakingTitle(e.title) === key
+  );
+}
+
+/**
+ * Pick a random Part 2 and its matching-title Part 3 (if available).
+ */
+export function pickPairedSpeakingP2P3(
+  p2Pool: SpeakingExam[],
+  p3Pool: SpeakingExam[]
+): { p2?: SpeakingExam; p3?: SpeakingExam } {
+  if (p2Pool.length === 0) {
+    return { p2: undefined, p3: p3Pool[Math.floor(Math.random() * p3Pool.length)] };
+  }
+  // Prefer Part 2 items that have a matching-title Part 3 in p3Pool
+  const pairedP2s = p2Pool.filter((p2) =>
+    p3Pool.some((p3) => normalizeSpeakingTitle(p3.title) === normalizeSpeakingTitle(p2.title))
+  );
+  const chosenP2 =
+    pairedP2s.length > 0
+      ? pairedP2s[Math.floor(Math.random() * pairedP2s.length)]
+      : p2Pool[Math.floor(Math.random() * p2Pool.length)];
+  const matchedP3 = p3Pool.find(
+    (p3) => normalizeSpeakingTitle(p3.title) === normalizeSpeakingTitle(chosenP2.title)
+  );
+  return {
+    p2: chosenP2,
+    p3: matchedP3 || (p3Pool.length > 0 ? p3Pool[Math.floor(Math.random() * p3Pool.length)] : undefined)
+  };
+}

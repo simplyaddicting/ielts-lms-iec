@@ -33,7 +33,7 @@ import {
 } from '../types';
 import { useApp } from '../context/AppContext';
 import { SKILL_PALETTE } from '../utils/skillTheme';
-import { resolveFullTestSpeaking } from '../utils/fullTestSpeaking';
+import { resolveFullTestSpeaking, pickPairedSpeakingP2P3 } from '../utils/fullTestSpeaking';
 import { requestExamFullscreen } from '../hooks/useExamProctoring';
 import { LucideIcon } from 'lucide-react';
 
@@ -324,8 +324,9 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
     if (p1Source.length >= 3 && p2Source.length >= 1 && p3Source.length >= 1) {
       const shuffledP1 = [...p1Source].sort(() => Math.random() - 0.5).slice(0, 3);
       speakingPart1Ids = shuffledP1.map((e) => e.id);
-      speakingPart2Id = pickRandom(p2Source)?.id;
-      speakingPart3Id = pickRandom(p3Source)?.id;
+      const { p2, p3 } = pickPairedSpeakingP2P3(p2Source, p3Source);
+      speakingPart2Id = p2?.id;
+      speakingPart3Id = p3?.id;
     } else if (fullSpSource.length > 0) {
       speakingId = pickRandom(fullSpSource)!.id;
     }
