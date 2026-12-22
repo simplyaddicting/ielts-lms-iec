@@ -87,6 +87,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
   const chunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<number | null>(null);
   const recordStartRef = useRef<number>(0);
+  const navScrollRef = useRef<HTMLDivElement | null>(null);
 
   const currentQ = exam.questions[qIdx];
   const currentRec = recordings[currentQ.id];
@@ -124,6 +125,11 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     };
   }, [currentQ.id, currentQ.question, currentQ.prepSeconds, mockSubmitted]);
+
+  useEffect(() => {
+    const activeBtn = navScrollRef.current?.querySelector<HTMLElement>('[data-active-q="true"]');
+    activeBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [qIdx]);
 
   // Cancel TTS audio immediately if the user switches browser tabs or hides the page
   useEffect(() => {
@@ -986,37 +992,68 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       )}
 
       {/* Bottom Question Navigator */}
-      <footer className="bg-white border-t border-brand-100 px-4 py-2.5 flex items-center gap-2 overflow-x-auto shrink-0">
-        {exam.questions.map((q, idx) => {
-          const hasRec = Boolean(recordings[q.id]);
-          const fb = feedbackMap[q.id];
-          const active = idx === qIdx;
-          return (
-            <button
-              key={q.id}
-              onClick={() => {
-                if (isRecording) stopRecording();
-                setQIdx(idx);
-              }}
-              className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all shrink-0 ${
-                active
-                  ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
-                  : 'border-slate-200 text-slate-700 hover:border-brand-300 bg-white'
-              }`}
-            >
-              <span>
-                P{q.partNumber} · Câu {idx + 1}
-              </span>
-              {fb ? (
-                <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[11px] font-extrabold">
-                  {fb.overallBand.toFixed(1)}
+      <footer className="bg-white border-t border-brand-100 px-3 py-2 flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => navScrollRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shrink-0"
+          title="Cuộn sang trái"
+          aria-label="Cuộn sang trái"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div
+          ref={navScrollRef}
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+          className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto py-0.5"
+        >
+          {exam.questions.map((q, idx) => {
+            const hasRec = Boolean(recordings[q.id]);
+            const fb = feedbackMap[q.id];
+            const active = idx === qIdx;
+            return (
+              <button
+                key={q.id}
+                data-active-q={active ? 'true' : undefined}
+                onClick={() => {
+                  if (isRecording) stopRecording();
+                  setQIdx(idx);
+                }}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all shrink-0 ${
+                  active
+                    ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
+                    : 'border-slate-200 text-slate-700 hover:border-brand-300 bg-white'
+                }`}
+              >
+                <span>
+                  P{q.partNumber} · Câu {idx + 1}
                 </span>
-              ) : hasRec ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              ) : null}
-            </button>
-          );
-        })}
+                {fb ? (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-300 text-brand-950 text-[11px] font-extrabold">
+                    {fb.overallBand.toFixed(1)}
+                  </span>
+                ) : hasRec ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navScrollRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shrink-0"
+          title="Cuộn sang phải"
+          aria-label="Cuộn sang phải"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </footer>
 
       <EarlySubmitConfirmModal

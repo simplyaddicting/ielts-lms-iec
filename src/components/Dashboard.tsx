@@ -483,17 +483,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onResumeAttemp
                       <title>
                         {`${p.examTitle} (${p.skill.toUpperCase()}) — Band ${p.band.toFixed(1)} (${p.date})`}
                       </title>
-                      <text
-                        x={p.x}
-                        y={p.y - 10}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontFamily="'JetBrains Mono', monospace"
-                        fontWeight="500"
-                        fill="#1F1B16"
-                      >
-                        {p.band.toFixed(1)}
-                      </text>
                       {isHovered && (
                         <g pointerEvents="none">
                           <rect
