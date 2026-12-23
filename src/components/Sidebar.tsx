@@ -17,7 +17,8 @@ import {
   LogIn,
   LogOut,
   BookmarkCheck,
-  ClipboardCheck
+  ClipboardCheck,
+  GraduationCap
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
@@ -259,25 +260,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Admin CMS */}
-        {user?.role === 'admin' && (
-          <div className="pt-4 mt-4 border-t border-[#1F1B16]/[0.08]">
+        {/* Teacher Portal & Admin CMS */}
+        {(user?.role === 'teacher' || user?.role === 'admin') && (
+          <div className="pt-4 mt-4 border-t border-[#1F1B16]/[0.08] space-y-1">
             <button
-              onClick={() => handleNav('admin')}
+              onClick={() => handleNav('teacher')}
               className={`${navRowBase} ${
-                activeSection === 'admin'
+                activeSection === 'teacher'
                   ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
                   : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
               }`}
             >
-              <ShieldCheck
+              <GraduationCap
                 className={`w-4 h-4 shrink-0 ${
-                  activeSection === 'admin' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
+                  activeSection === 'teacher' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
                 }`}
                 strokeWidth={1.5}
               />
-              <span>Quản trị CMS</span>
+              <span>Bảng điểm học viên</span>
             </button>
+
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => handleNav('admin')}
+                className={`${navRowBase} ${
+                  activeSection === 'admin'
+                    ? 'bg-[#EFE9DF] text-[#1F1B16] font-medium border border-[#1F1B16]/[0.08]'
+                    : 'text-[#5E554A] font-normal hover:bg-[#EFE9DF]/60 hover:text-[#1F1B16]'
+                }`}
+              >
+                <ShieldCheck
+                  className={`w-4 h-4 shrink-0 ${
+                    activeSection === 'admin' ? 'text-[#5B21B6]' : 'text-[#7B7266]'
+                  }`}
+                  strokeWidth={1.5}
+                />
+                <span>Quản trị CMS</span>
+              </button>
+            )}
           </div>
         )}
       </nav>
@@ -308,7 +328,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="min-w-0">
                 <div className="text-[13px] font-medium text-[#1F1B16] truncate">{user.fullName}</div>
                 <div className="text-[12px] text-[#7B7266]">
-                  {user.role === 'admin' ? 'Giáo viên' : 'Học viên'}
+                  {user.role === 'admin'
+                    ? 'Quản trị viên'
+                    : user.role === 'teacher'
+                      ? 'Giáo viên'
+                      : 'Học viên'}
                 </div>
               </div>
             </div>

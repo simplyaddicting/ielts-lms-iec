@@ -156,6 +156,7 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
                 wordCount: countWords(essay),
                 mode: 'mock',
                 details: {
+                  essay,
                   taskNumber: task.taskNumber,
                   promptTitle: task.promptTitle,
                   writingFeedback: fb

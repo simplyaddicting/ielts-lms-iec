@@ -331,17 +331,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
             <div className="text-[12px] font-medium text-[#7B7266] mb-2.5">
               Đăng nhập nhanh để dùng thử
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => quickLogin('admin@ieltscohoa.vn', 'admin123')}
                 className="p-2.5 rounded-xl border border-[#1F1B16]/[0.1] bg-[#F7F4EE] hover:bg-[#EFE9DF] text-left transition-colors duration-150"
               >
-                <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#1F1B16]">
-                  <ShieldCheck className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} /> Giáo viên
+                <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#1F1B16]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#5B21B6] shrink-0" strokeWidth={1.5} /> Admin
                 </div>
-                <div className="text-[12px] text-[#7B7266] mt-0.5 truncate">
-                  Mở khóa Admin CMS
+                <div className="text-[11px] text-[#7B7266] mt-0.5 truncate">
+                  CMS & Bảng điểm
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => quickLogin('giaovien@ieltscohoa.vn', 'teacher123')}
+                className="p-2.5 rounded-xl border border-[#1F1B16]/[0.1] bg-[#F7F4EE] hover:bg-[#EFE9DF] text-left transition-colors duration-150"
+              >
+                <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#1F1B16]">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#4338CA] shrink-0" strokeWidth={1.5} /> Giáo viên
+                </div>
+                <div className="text-[11px] text-[#7B7266] mt-0.5 truncate">
+                  Xem bảng điểm
                 </div>
               </button>
               <button
@@ -349,11 +361,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
                 onClick={() => quickLogin('hocvien@ieltscohoa.vn', '123456')}
                 className="p-2.5 rounded-xl border border-[#1F1B16]/[0.1] bg-[#F7F4EE] hover:bg-[#EFE9DF] text-left transition-colors duration-150"
               >
-                <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#1F1B16]">
-                  <User className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} /> Học viên mẫu
+                <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#1F1B16]">
+                  <User className="w-3.5 h-3.5 text-[#5E554A] shrink-0" strokeWidth={1.5} /> Học viên
                 </div>
-                <div className="text-[12px] text-[#7B7266] mt-0.5 truncate">
-                  Lưu tiến trình học
+                <div className="text-[11px] text-[#7B7266] mt-0.5 truncate">
+                  Làm bài & tiến độ
                 </div>
               </button>
             </div>

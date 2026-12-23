@@ -16,6 +16,7 @@ import { ParaphrasePractice } from './components/review/ParaphrasePractice';
 import { DictationPractice } from './components/review/DictationPractice';
 import { VideoTutorials } from './components/VideoTutorials';
 import { AdminCMS } from './components/AdminCMS';
+import { TeacherDashboard } from './components/TeacherDashboard';
 import { AuthModal } from './components/AuthModal';
 import { BrandIdentity } from './components/BrandIdentity';
 import { resolveFullTestSpeaking } from './utils/fullTestSpeaking';
@@ -42,7 +43,8 @@ import {
   paraphrase: 7,
   dictation: 8,
   videos: 9,
-  admin: 10
+  teacher: 10,
+  admin: 11
 };
 
 function AppShell() {
@@ -335,6 +337,9 @@ function AppShell() {
                 initialVideoId={pendingVideoId}
                 onClearInitialVideo={() => setPendingVideoId(null)}
               />
+            )}
+            {activeSection === 'teacher' && (
+              <TeacherDashboard onReviewAttempt={handleReviewAttempt} />
             )}
             {activeSection === 'admin' && <AdminCMS />}
           </div>

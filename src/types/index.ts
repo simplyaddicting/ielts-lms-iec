@@ -10,9 +10,32 @@ export type NavSection =
   | 'paraphrase'
   | 'dictation'
   | 'videos'
+  | 'teacher'
   | 'admin';
 
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'student' | 'teacher' | 'admin';
+
+export interface ClassGroup {
+  id: string;
+  name: string;
+  description: string;
+  teacherId?: string | null;
+  createdAt: string;
+  studentIds: string[];
+}
+
+export interface StudentProgressRow {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  createdAt?: string;
+  goals?: UserGoals;
+  streakDays: number;
+  lastStudyDate?: string;
+  scoreHistory: ScoreRecord[];
+  updatedAt?: string;
+}
 
 export interface AuthUser {
   id: string;

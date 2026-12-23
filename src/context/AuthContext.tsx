@@ -32,8 +32,15 @@ const DEFAULT_LOCAL_ACCOUNTS: LocalAccountRecord[] = [
     id: 'local-admin-1',
     email: 'admin@ieltscohoa.vn',
     password: 'admin123',
-    fullName: 'Cô Hòa (Giáo viên / Admin)',
+    fullName: 'Cô Hòa (Quản trị / Admin)',
     role: 'admin'
+  },
+  {
+    id: 'local-teacher-1',
+    email: 'giaovien@ieltscohoa.vn',
+    password: 'teacher123',
+    fullName: 'Thầy Minh (Giáo viên)',
+    role: 'teacher'
   },
   {
     id: 'local-student-1',
