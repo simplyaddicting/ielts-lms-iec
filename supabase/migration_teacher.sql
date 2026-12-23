@@ -82,6 +82,10 @@ create table if not exists public.classes (
   created_at timestamptz not null default now()
 );
 
+alter table public.classes add column if not exists description text not null default '';
+alter table public.classes add column if not exists teacher_id uuid references auth.users(id) on delete set null;
+alter table public.classes add column if not exists created_at timestamptz not null default now();
+
 alter table public.classes enable row level security;
 
 drop policy if exists "Staff can manage classes" on public.classes;
@@ -109,6 +113,11 @@ drop policy if exists "Students can view own class memberships" on public.class_
 create policy "Students can view own class memberships"
   on public.class_members for select
   using (auth.uid() = student_id);
+
+-- 6. Cấp quyền truy cập bảng cho role authenticated và làm mới schema cache của Supabase API
+grant select, insert, update, delete on public.classes to authenticated;
+grant select, insert, update, delete on public.class_members to authenticated;
+notify pgrst, 'reload schema';
 
 -- GỢI Ý: Có thể cấp quyền Giáo viên trực tiếp trên giao diện web (bằng tài khoản Admin),
 -- hoặc chạy lệnh SQL thủ công:

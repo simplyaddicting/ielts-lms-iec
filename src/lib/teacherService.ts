@@ -89,8 +89,13 @@ export async function fetchTeacherPortalData(): Promise<TeacherPortalPayload> {
 
     let warning: string | undefined;
     if (!classesTableReady) {
-      warning =
-        'Bảng Lớp học chưa được tạo trên Supabase. Hãy chạy file supabase/migration_teacher.sql trong SQL Editor để bật đầy đủ tính năng Quản lý lớp học và quyền Giáo viên.';
+      const detail = [
+        classesRes.error ? `classes: ${classesRes.error.message}` : '',
+        membersRes.error ? `class_members: ${membersRes.error.message}` : ''
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      warning = `Chưa tải được bảng Lớp học trên Supabase (${detail}). Hãy chạy lại file supabase/migration_teacher.sql (có GRANT quyền và NOTIFY reload schema) trong SQL Editor.`;
     } else if (progressRes.error) {
       warning = `Chưa đọc được bảng user_progress (${progressRes.error.message}). Hãy chạy file supabase/migration_teacher.sql.`;
     }
