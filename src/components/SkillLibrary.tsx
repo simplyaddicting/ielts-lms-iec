@@ -79,9 +79,13 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
         'Multiple Choice (One Answer)',
         'Matching Information',
         'Matching Features',
+        'Matching Sentence Endings',
+        'Classification',
         'Multiple Choice (Many Answers)',
+        'Summary Completion (Word Bank)',
         'Map, Diagram Label',
         'Gap Filling',
+        'Short Answer',
         'Other Types'
       ]
     },

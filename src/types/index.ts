@@ -69,11 +69,14 @@ export type ReadingQuestionType =
   | 'Multiple Choice'
   | 'Matching Information'
   | 'Matching Features'
+  | 'Matching Sentence Endings'
   | 'Classification'
   | 'Multiple Choice (Many Answers)'
   | 'Multiple Choice (Two Answers)'
+  | 'Summary Completion (Word Bank)'
   | 'Map, Diagram Label'
   | 'Gap Filling'
+  | 'Short Answer'
   | 'Other Types';
 
 export interface ReadingQuestion {

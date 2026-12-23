@@ -27,7 +27,7 @@ import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProcto
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 import { DraggableLegendBank, QuestionDropSlot, isDragDropGroupType } from './MatchingDropZone';
-import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
+import { estimateIeltsSkillBand, isIeltsTextAnswerMatch } from '../../utils/ieltsScoring';
 
 interface ListeningCBTProps {
   exam: ListeningExam;
@@ -221,7 +221,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
         fullyCorrect: correctSelections === expectedAnswers.length && selectedAnswers.length === expectedAnswers.length
       };
     }
-    const fullyCorrect = userRaw === expRaw;
+    const fullyCorrect = isIeltsTextAnswerMatch(userRaw, expRaw);
     return { earned: fullyCorrect ? 1 : 0, possible: 1, fullyCorrect };
   };
 
@@ -748,7 +748,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                             <span className="min-w-[24px] h-6 px-1 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
                               {formatQuestionNumber(questionNumbers.get(q.id))}
                             </span>
-                            {!q.options && /_{3,}|\[blank\]/i.test(q.prompt) ? (
+                            {!isDragDropGroupType(group.type, Boolean(group.legend?.length)) &&
+                            !(q.options && q.options.length > 0) &&
+                            /_{3,}|\[blank\]/i.test(q.prompt) ? (
                               <span className="leading-[2.1]">
                                 {stripLeadingQuestionNumber(q.prompt).split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
                                   <React.Fragment key={segIdx}>
@@ -783,7 +785,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                             onChange={(nextVal) => setAnswers((p) => ({ ...p, [q.id]: nextVal }))}
                             onClearSelectedKey={() => setDragSelectedKey(null)}
                           />
-                        ) : (q.type === 'Matching' || q.type === 'Matching Information') && q.options ? (
+                        ) : (q.type === 'Matching' || q.type === 'Matching Information') &&
+                          q.options &&
+                          q.options.length > 0 ? (
                           <select
                             disabled={submitted}
                             value={val}
@@ -797,15 +801,17 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                               </option>
                             ))}
                           </select>
-                        ) : (q.type === 'Multiple Choice (Two Answers)' ||
-                            q.type === 'Multiple Choice (Many Answers)') &&
-                          q.options ? (
+                        ) : q.type === 'Multiple Choice (Two Answers)' ||
+                          q.type === 'Multiple Choice (Many Answers)' ? (
                           <div className="space-y-1.5">
                             <div className="text-[11px] font-bold text-accent-700 mb-1">
                               Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}
                               {val ? val.split(',').filter(Boolean).length : 0}/{q.maxSelect || 2})
                             </div>
-                            {q.options.map((opt) => {
+                            {(q.options && q.options.length > 0
+                              ? q.options
+                              : ['A', 'B', 'C', 'D', 'E'].map((k) => ({ key: k, text: `Option ${k}` }))
+                            ).map((opt) => {
                               const selectedList = val
                                 ? val.split(',').map((s) => s.trim()).filter(Boolean)
                                 : [];
@@ -838,7 +844,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                               );
                             })}
                           </div>
-                        ) : q.options ? (
+                        ) : q.options && q.options.length > 0 ? (
                           <div className="space-y-1.5">
                             {q.options.map((opt) => (
                               <label

@@ -59,9 +59,13 @@ const QUESTION_TYPES_BY_SKILL: Record<SkillType, string[]> = {
     'Multiple Choice (One Answer)',
     'Matching Information',
     'Matching Features',
+    'Matching Sentence Endings',
+    'Classification',
     'Multiple Choice (Many Answers)',
+    'Summary Completion (Word Bank)',
     'Map, Diagram Label',
     'Gap Filling',
+    'Short Answer',
     'Other Types'
   ],
   listening: [

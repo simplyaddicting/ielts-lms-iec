@@ -23,38 +23,123 @@ export function downloadTextFile(filename: string, content: string, isCsv = fals
 
 // ==================== SAMPLE TEMPLATES ====================
 
-export const READING_TEMPLATE = `TITLE: Urban Vertical Farming and Future Food Security
-PASSAGE: Passage 1
-SOURCE: Cambridge 19 Test 1
+export const READING_TEMPLATE = `TITLE: [Mẫu Chuẩn Đầy Đủ Các Dạng] Tidal Energy and Coastal Engineering
+PASSAGE: Passage 2
+SOURCE: Bộ đề chuẩn Cô Hòa
 
 [PASSAGE]
-As global urban populations expand rapidly, traditional horizontal agriculture faces mounting pressure from soil degradation and unpredictable weather. Vertical farming has emerged as a promising supplement.
+A Throughout history, coastal communities have observed the rhythmic rise and fall of ocean tides caused by the gravitational pull of the moon and the sun. Unlike wind or solar power, which fluctuate unpredictably with cloud cover and weather systems, tidal cycles can be calculated accurately decades in advance. This remarkable predictability makes tidal energy an attractive complement to modern renewable electricity grids.
 
-Unlike open-field farms, indoor facilities rely on hydroponic or aeroponic systems. Both techniques drastically reduce water consumption because unused moisture is captured, filtered, and recirculated.
+B Engineers harness tidal motion primarily through two technologies: tidal barrages and underwater tidal stream turbines. A tidal barrage resembles a low dam built across an estuary; as the tide rises, seawater flows through sluice gates into a basin, and when the tide recedes, the trapped water is released through hydroelectric turbines. In contrast, tidal stream turbines operate like submerged wind turbines anchored to the seabed, capturing kinetic energy directly from fast-moving underwater currents without blocking the entire waterway.
 
-[GROUP]
-TYPE: True - False - Not Given
-INSTRUCTION: Do the following statements agree with the passage? Choose TRUE, FALSE, or NOT GIVEN.
-Q: Aeroponic farming uses a liquid mist rather than soil. | A: TRUE | E: Xem đoạn 2.
-Q: Vertical farms completely replace rural wheat farming. | A: FALSE | E: Chỉ bổ sung (supplement), không thay thế hoàn toàn.
+C Despite strong technical promise, large-scale adoption has been slow due to high capital costs and harsh marine environments. Saltwater corrosion, biofouling from barnacles, and intense storm surges demand specialised alloys and frequent underwater maintenance. Marine engineer Dr. Hannah Cho argues that standardised modular turbine blades could cut manufacturing expenses by thirty percent within a decade. Meanwhile, economist Professor David Miller cautions that government subsidies remain essential until grid connection cables become cheaper.
+
+D Environmental researchers hold mixed views on tidal installations. Ecologist Dr. Priya Nair warns that barrages can alter sediment patterns and disrupt migrating fish species if fish-friendly passages are omitted. However, field monitoring at Scotland’s MeyGen underwater turbine array suggests that slow-rotating blades pose minimal collision risk to marine mammals, and the concrete foundations even act as artificial reefs supporting crabs and small fish.
+
+E Looking ahead to 2040, energy analysts predict that island nations such as Japan and the United Kingdom will pair offshore tidal arrays with large-scale battery storage. Because peak electricity demand rarely coincides with maximum tidal flow, storing surplus power during spring tides will allow coastal towns to rely on marine power around the clock.
 
 [GROUP]
 TYPE: Matching Headings
-INSTRUCTION: Choose the correct heading for each paragraph.
-LEGEND: i. Water saving mechanisms indoors
-LEGEND: ii. Pressure on traditional agriculture
-Q: Paragraph 1 | A: ii | E: Đoạn 1 nói về áp lực lên nông nghiệp truyền thống.
-Q: Paragraph 2 | A: i | E: Đoạn 2 nói về tiết kiệm nước.
+INSTRUCTION: Choose the correct heading for Paragraphs A–E from the list of headings below.
+LEGEND: i. Engineering designs for capturing tidal motion
+LEGEND: ii. Ecological concerns and unexpected seabed benefits
+LEGEND: iii. Why tidal power is more reliable than weather-dependent renewables
+LEGEND: iv. Financial and maintenance barriers to wider deployment
+LEGEND: v. Combining marine generation with future energy storage
+LEGEND: vi. Historical shipping routes across northern estuaries
+Q: Paragraph A | A: iii | E: Đoạn A nhấn mạnh tính dự đoán chính xác hàng thập kỷ của thủy triều so với gió và mặt trời.
+Q: Paragraph B | A: i | E: Đoạn B mô tả hai công nghệ chính là tidal barrages và underwater tidal stream turbines.
+Q: Paragraph C | A: iv | E: Đoạn C phân tích chi phí đầu tư, ăn mòn nước mặn và bảo trì dưới nước.
+Q: Paragraph D | A: ii | E: Đoạn D nêu lo ngại sinh thái về cá di cư đồng thời chỉ ra lợi ích rạn nhân tạo.
+Q: Paragraph E | A: v | E: Đoạn E nói về kết hợp tua-bin thủy triều với lưu trữ pin đến năm 2040.
+
+[GROUP]
+TYPE: True - False - Not Given
+INSTRUCTION: Do the following statements agree with the information given in the passage? Choose TRUE, FALSE, or NOT GIVEN.
+Q: Tidal cycles can be predicted accurately many years ahead of time. | A: TRUE | E: Đoạn A: "tidal cycles can be calculated accurately decades in advance."
+Q: Tidal stream turbines completely block estuaries in the same way as tidal barrages. | A: FALSE | E: Đoạn B nói tidal stream turbines hoạt động "without blocking the entire waterway".
+Q: Scotland’s MeyGen project generates enough electricity to power half of Europe. | A: NOT GIVEN | E: Đoạn D không đề cập sản lượng điện cho châu Âu.
+
+[GROUP]
+TYPE: Yes - No - Not Given
+INSTRUCTION: Do the following statements agree with the views of the writer in the passage? Choose YES, NO, or NOT GIVEN.
+Q: Predictability is a key advantage that makes tidal power useful alongside other renewables. | A: YES | E: Đoạn A khẳng định "This remarkable predictability makes tidal energy an attractive complement".
+Q: All environmental researchers completely oppose every form of tidal power. | A: NO | E: Đoạn D nêu rõ các nhà nghiên cứu có "mixed views" và ghi nhận kết quả tích cực ở MeyGen.
+
+[GROUP]
+TYPE: Multiple Choice (One Answer)
+INSTRUCTION: Choose the correct letter, A, B, C, or D.
+Q: How does a tidal barrage generate electricity? | OPTS: A. By burning marine biomass collected near estuaries; B. By trapping high-tide water and releasing it through turbines as the tide drops; C. By using floating solar mirrors on calm ocean surfaces; D. By pumping freshwater into underground reservoirs | A: B | E: Đoạn B mô tả nước được giữ lại khi triều lên và xả qua tua-bin khi triều rút.
+Q: What would be the most suitable title for the passage? | OPTS: A. The Decline of Global Fishing; B. Harnessing the Tides: Technology, Costs, and Future Potential; C. Why Wind Farms Are Obsolete; D. Ancient Coastal Navigation | A: B | E: Bao quát toàn bộ nội dung 5 đoạn A–E.
 
 [GROUP]
 TYPE: Multiple Choice (Many Answers)
-INSTRUCTION: Choose TWO letters, A-E.
-Q: Which TWO systems are mentioned in indoor vertical farms? | OPTS: A. Hydroponics; B. Open irrigation; C. Aeroponics; D. Crop rotation; E. Soil tilling | A: A,C | E: Đoạn 2 nhắc tới hydroponic và aeroponic.
+INSTRUCTION: Choose TWO letters, A–E.
+Q: Which TWO challenges of operating tidal machinery in the ocean are mentioned in Paragraph C? | OPTS: A. Damage from salty seawater corrosion; B. Lack of moonlight during winter months; C. Accumulation of barnacles on equipment; D. Shortage of coastal wind speeds; E. Prohibition of underwater cables | A: A,C | E: Đoạn C nhắc rõ "Saltwater corrosion" và "biofouling from barnacles".
+
+[GROUP]
+TYPE: Matching Information
+INSTRUCTION: Which paragraph (A–E) contains the following information? NB You may use any letter more than once.
+LEGEND: A. Paragraph A; B. Paragraph B; C. Paragraph C; D. Paragraph D; E. Paragraph E
+Q: A reference to sea creatures living around the concrete bases of underwater turbines | A: D | E: Cuối đoạn D: "concrete foundations even act as artificial reefs supporting crabs and small fish."
+Q: Mention of biological build-up caused by barnacles on underwater machinery | A: C | E: Đoạn C: "Saltwater corrosion, biofouling from barnacles..."
+Q: Why electricity needs to be stored rather than used immediately | A: E | E: Đoạn E: "peak electricity demand rarely coincides with maximum tidal flow".
+
+[GROUP]
+TYPE: Matching Features
+INSTRUCTION: Match each statement with the correct expert (A, B, or C). NB You may use any letter more than once.
+LEGEND: A. Dr. Hannah Cho; B. Professor David Miller; C. Dr. Priya Nair
+Q: Modular standardised components could lower production costs by nearly a third. | A: A | E: Đoạn C: Dr. Hannah Cho đề xuất lưỡi tua-bin mô-đun giúp giảm 30% chi phí.
+Q: Barrages may negatively affect migratory fish unless safe passages are included. | A: C | E: Đoạn D: Dr. Priya Nair cảnh báo về cá di cư.
+Q: State financial support is still needed while subsea grid cables remain costly. | A: B | E: Đoạn C: Professor David Miller nhấn mạnh vai trò trợ cấp chính phủ.
+
+[GROUP]
+TYPE: Matching Sentence Endings
+INSTRUCTION: Complete each sentence with the correct ending, A–E, below.
+LEGEND: A. can be forecast accurately for decades.
+LEGEND: B. requires battery storage to match peak household demand.
+LEGEND: C. completely blocks river shipping traffic.
+LEGEND: D. may serve as an artificial habitat for crabs and small fish.
+LEGEND: E. eliminates the need for specialised marine alloys.
+Q: Unlike solar and wind energy, ocean tidal cycles | A: A | E: Đoạn A: "tidal cycles can be calculated accurately decades in advance."
+Q: The submerged concrete base of an underwater turbine | A: D | E: Đoạn D: "concrete foundations even act as artificial reefs supporting crabs and small fish."
+Q: Supplying coastal towns continuously with tidal electricity | A: B | E: Đoạn E nói cần kết hợp battery storage vì nhu cầu cao điểm không trùng lúc triều mạnh.
+
+[GROUP]
+TYPE: Classification
+INSTRUCTION: Classify the following characteristics as belonging to: A. Tidal barrages; B. Tidal stream turbines; C. Both technologies.
+LEGEND: A. Tidal barrages; B. Tidal stream turbines; C. Both technologies
+Q: Rely on a dam-like structure with sluice gates across an estuary | A: A | E: Đoạn B mô tả đặc trưng riêng của tidal barrages.
+Q: Operate underwater without sealing off the entire waterway | A: B | E: Đoạn B mô tả tidal stream turbines.
+Q: Convert moving seawater into renewable electricity | A: C | E: Cả hai công nghệ đều khai thác chuyển động thủy triều phát điện.
+
+[GROUP]
+TYPE: Summary Completion (Word Bank)
+INSTRUCTION: Complete the summary using the list of words, A–F, below.
+LEGEND: A. unpredictable; B. seabed; C. subsidies; D. corrosion; E. modular; F. battery
+Q: Underwater turbines are anchored directly to the ________ to capture ocean currents. | A: B | E: Đoạn B: "anchored to the seabed".
+Q: Engineers hope that ________ blade designs will significantly lower manufacturing costs. | A: E | E: Đoạn C: "standardised modular turbine blades".
+Q: Economist David Miller believes government ________ are still necessary in the short term. | A: C | E: Đoạn C: "government subsidies remain essential".
 
 [GROUP]
 TYPE: Gap Filling
-INSTRUCTION: Complete the summary. Write ONE WORD ONLY.
-Q: Leftover moisture is captured, filtered, and ________. | A: recirculated | E: Cuối đoạn 2.
+INSTRUCTION: Complete the notes/summary/table/flow-chart below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.
+Q: Step 1 (High tide): Seawater enters the holding basin through ________ gates. | A: sluice | E: Đoạn B: "seawater flows through sluice gates into a basin."
+Q: Step 2 (Low tide): Released water turns hydroelectric ________ to generate power. | A: turbine(s) | E: Đoạn B: "released through hydroelectric turbines" (hệ thống tự chấp nhận cả turbine và turbines).
+Q: Estimated cost reduction from standardised blades: ________. | A: 30%/thirty percent | E: Đoạn C: "by thirty percent" (dấu / cho phép chấp nhận nhiều đáp án tương đương).
+
+[GROUP]
+TYPE: Map, Diagram Label
+INSTRUCTION: Label the diagram below using the options A–D (hoặc bỏ dòng LEGEND để học viên tự gõ từ).
+LEGEND: A. Sluice gate; B. Hydroelectric turbine; C. Concrete foundation; D. Holding basin
+Q: Component 1 — Controls seawater entering during rising tide | A: A | E: Đoạn B: "seawater flows through sluice gates".
+Q: Component 2 — Anchors underwater turbine and forms an artificial reef | A: C | E: Đoạn D: "concrete foundations even act as artificial reefs".
+
+[GROUP]
+TYPE: Short Answer
+INSTRUCTION: Answer the questions below. Choose NO MORE THAN TWO WORDS AND/OR A NUMBER from the passage for each answer.
+Q: What type of specialised metal mixtures are needed to resist harsh ocean conditions? | A: (specialised) alloys | E: Đoạn C: "demand specialised alloys" (từ trong ngoặc đơn là tùy chọn).
+Q: By which year do analysts expect island nations to pair tidal arrays with battery storage? | A: 2040 | E: Đầu đoạn E: "Looking ahead to 2040".
 `;
 
 export const LISTENING_TEMPLATE = `TITLE: Part 1: Hotel Booking Enquiry
@@ -122,6 +207,14 @@ SAMPLE: Online platforms have democratised education by giving learners instant 
 
 function normalizeGroupType(rawType: string): string {
   const t = rawType.trim();
+  if (/true.*false.*not\s*given/i.test(t)) return 'True - False - Not Given';
+  if (/yes.*no.*not\s*given/i.test(t)) return 'Yes - No - Not Given';
+  if (/sentence\s*ending/i.test(t)) return 'Matching Sentence Endings';
+  if (/word\s*bank|box\s*of\s*words|summary.*list|summary.*word/i.test(t)) {
+    return 'Summary Completion (Word Bank)';
+  }
+  if (/short[\s-]?answer/i.test(t)) return 'Short Answer';
+  if (/classification|categor/i.test(t)) return 'Classification';
   if (/map|diagram|flow[\s-]?chart|plan/i.test(t)) return 'Map, Diagram Label';
   if (/many answers|two answers|multiple.*many/i.test(t)) return 'Multiple Choice (Many Answers)';
   if (/multiple choice/i.test(t)) return 'Multiple Choice (One Answer)';
@@ -135,14 +228,78 @@ function normalizeGroupType(rawType: string): string {
   return t;
 }
 
-function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
+function formatOptionLine(seg: string): string {
+  const m = seg.trim().match(/^([A-Z])[.):\s]+(.*)$/i);
+  if (!m) return seg.trim();
+  return `${m[1].toUpperCase()}. ${m[2].trim()}`;
+}
+
+function detectParagraphLettersFromPassage(passageText: string, answersList: string[]): string[] {
+  const letters = new Set<string>();
+  const lines = passageText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const m = line.match(
+      /^(?:(?:Paragraph|Section)\s+([A-Z])|([A-Z])[.)]|\[([A-Z])\]|([A-Z])(?=\s+[A-Z"“‘(]))\b/
+    );
+    if (m) {
+      const ch = m[1] || m[2] || m[3] || m[4];
+      if (ch && ch >= 'A' && ch <= 'N') letters.add(ch);
+    }
+  }
+  let maxCode = 'A'.charCodeAt(0);
+  for (const ans of answersList) {
+    ans.split(',').forEach((part) => {
+      const ch = part.trim().toUpperCase();
+      if (/^[A-N]$/.test(ch)) maxCode = Math.max(maxCode, ch.charCodeAt(0));
+    });
+  }
+  const highest = Math.max(
+    maxCode,
+    ...Array.from(letters).map((l) => l.charCodeAt(0))
+  );
+  const res: string[] = [];
+  for (let c = 'A'.charCodeAt(0); c <= highest; c++) res.push(String.fromCharCode(c));
+  return res;
+}
+
+function parseGroupsSection(rawGroups: string[], passageText = ''): BuiltQuestionGroup[] {
   const groups: BuiltQuestionGroup[] = [];
 
   rawGroups.forEach((block, gIdx) => {
-    const lines = block
+    const rawLines = block
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
+
+    // Pre-pass: merge standalone OPTS: lines (either before or after Q:) onto the corresponding Q: line
+    const lines: string[] = [];
+    let pendingOpts: string | null = null;
+    for (const line of rawLines) {
+      if (/^OPTS:/i.test(line)) {
+        const optsBody = line
+          .replace(/^OPTS:/i, '')
+          .trim()
+          .split(';')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map(formatOptionLine)
+          .join('; ');
+        if (
+          lines.length > 0 &&
+          /^Q:/i.test(lines[lines.length - 1]) &&
+          !/\|\s*OPTS:/i.test(lines[lines.length - 1])
+        ) {
+          lines[lines.length - 1] = `${lines[lines.length - 1]} | OPTS: ${optsBody}`;
+        } else {
+          pendingOpts = optsBody;
+        }
+      } else if (/^Q:/i.test(line) && pendingOpts) {
+        lines.push(/\|\s*OPTS:/i.test(line) ? line : `${line} | OPTS: ${pendingOpts}`);
+        pendingOpts = null;
+      } else {
+        lines.push(line);
+      }
+    }
 
     let type = 'Gap Filling';
     let instruction = '';
@@ -157,11 +314,11 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
       } else if (/^LEGEND:/i.test(line)) {
         const body = line.replace(/^LEGEND:/i, '').trim();
         const segments = body
-          .split(/\s*;\s*(?=(?:[ivx]+|[A-H])[.):\s]+)/i)
+          .split(/\s*;\s*(?=(?:[ivx]+|[A-Z])[.):\s]+)/i)
           .map((s) => s.trim())
           .filter(Boolean);
         segments.forEach((seg) => {
-          const m = seg.match(/^([ivx]+|[A-H])[.):\s]+(.*)$/i);
+          const m = seg.match(/^([ivx]+|[A-Z])[.):\s]+(.*)$/i);
           if (m) {
             legend.push({ key: m[1].trim(), text: m[2].trim() });
           } else {
@@ -184,9 +341,32 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
               .replace(/^OPTS:/i, '')
               .split(';')
               .map((o) => o.trim())
-              .filter(Boolean);
+              .filter(Boolean)
+              .map(formatOptionLine);
           }
         });
+
+        // Auto-extract inline parenthesized legend like "(A Nigel Franks; B Marc Hauser; ...)" if group has no LEGEND yet
+        if (legend.length === 0 && /Matching|Classification/i.test(type)) {
+          const inlineMatch = prompt.match(
+            /^([\s\S]*?)\s*\(([A-Z][\s.):]+[^)]+(?:;\s*[A-Z][\s.):]+[^)]+)+)\)\s*$/i
+          );
+          if (inlineMatch) {
+            prompt = inlineMatch[1].trim();
+            inlineMatch[2]
+              .split(';')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .forEach((seg) => {
+                const m = seg.match(/^([A-Z])[.):\s]+(.*)$/i);
+                if (m) legend.push({ key: m[1].toUpperCase(), text: m[2].trim() });
+              });
+          }
+        } else if (legend.length > 0 && /Matching|Classification/i.test(type)) {
+          prompt = prompt
+            .replace(/\s*\(([A-Z][\s.):]+[^)]+(?:;\s*[A-Z][\s.):]+[^)]+)+)\)\s*$/i, '')
+            .trim();
+        }
 
         if (prompt && answer) {
           const isMany = /Many Answers|Two Answers/i.test(type);
@@ -203,7 +383,7 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
               : undefined);
 
           const cleanPrompt =
-            finalOptions && /\s+_{3,}$/.test(prompt)
+            finalOptions && !/Gap Filling|Summary Completion/i.test(type) && /\s+_{3,}$/.test(prompt)
               ? prompt.replace(/\s+_{3,}$/, '').trim()
               : prompt;
 
@@ -225,7 +405,53 @@ function parseGroupsSection(rawGroups: string[]): BuiltQuestionGroup[] {
       }
     });
 
+    // Post-pass safeguards so imported groups are NEVER unanswerable:
     if (questions.length > 0) {
+      // 1. Gap Filling with LEGEND -> Summary Completion (Word Bank)
+      if (type === 'Gap Filling' && legend.length > 0) {
+        type = 'Summary Completion (Word Bank)';
+      }
+
+      // 2. Matching Information with multi-answer (e.g. A: B,F) -> Multiple Choice (Many Answers)
+      if (type === 'Matching Information' && questions.some((q) => q.answer.includes(','))) {
+        type = 'Multiple Choice (Many Answers)';
+        const letters = detectParagraphLettersFromPassage(
+          passageText,
+          questions.map((q) => q.answer)
+        );
+        const paraOpts = letters.map((ch) => `${ch}. Paragraph ${ch}`);
+        questions.forEach((q) => {
+          if (!q.options || q.options.length === 0) q.options = paraOpts;
+          const ansList = q.answer
+            .split(',')
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean)
+            .sort();
+          q.answer = ansList.join(',');
+          q.maxSelect = Math.max(2, ansList.length);
+        });
+      }
+
+      // 3. Matching Information missing LEGEND -> auto-build A..N from [PASSAGE]
+      if (type === 'Matching Information' && legend.length === 0) {
+        const letters = detectParagraphLettersFromPassage(
+          passageText,
+          questions.map((q) => q.answer)
+        );
+        letters.forEach((ch) => legend.push({ key: ch, text: `Paragraph ${ch}` }));
+        questions.forEach((q) => {
+          if (!q.options || q.options.length === 0) q.options = letters;
+        });
+      }
+
+      // Ensure all Matching / Legend groups propagate legend keys to question.options
+      if (legend.length > 0) {
+        const keys = legend.map((l) => l.key);
+        questions.forEach((q) => {
+          if (!q.options || q.options.length === 0) q.options = keys;
+        });
+      }
+
       groups.push({
         id: `imp-grp-${Date.now()}-${gIdx}`,
         type: type as ReadingQuestionType | ListeningQuestionType,
@@ -254,7 +480,7 @@ export function parseReadingImportText(raw: string): {
   const paragraphsText = passageSectionMatch ? passageSectionMatch[1].trim() : '';
 
   const groupBlocks = raw.split(/\[GROUP\]/i).slice(1);
-  const groups = parseGroupsSection(groupBlocks);
+  const groups = parseGroupsSection(groupBlocks, paragraphsText);
 
   return {
     title: titleMatch ? titleMatch[1].trim() : '',

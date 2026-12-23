@@ -13,7 +13,10 @@ export function isDragDropGroupType(type: string, hasLegend: boolean): boolean {
     type === 'Matching' ||
     type === 'Matching Information' ||
     type === 'Matching Features' ||
+    type === 'Matching Sentence Endings' ||
     type === 'Classification' ||
+    type === 'Summary Completion (Word Bank)' ||
+    type === 'Gap Filling' ||
     type === 'Map, Diagram Label'
   );
 }

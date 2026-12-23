@@ -25,7 +25,7 @@ import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProcto
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
 import { DraggableLegendBank, QuestionDropSlot, isDragDropGroupType } from './MatchingDropZone';
-import { estimateIeltsSkillBand } from '../../utils/ieltsScoring';
+import { estimateIeltsSkillBand, isIeltsTextAnswerMatch } from '../../utils/ieltsScoring';
 
 interface ReadingCBTProps {
   exam: ReadingExam;
@@ -152,7 +152,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         fullyCorrect: correctSelections === expectedAnswers.length && selectedAnswers.length === expectedAnswers.length
       };
     }
-    const fullyCorrect = userRaw === expRaw;
+    const fullyCorrect = isIeltsTextAnswerMatch(userRaw, expRaw);
     return { earned: fullyCorrect ? 1 : 0, possible: 1, fullyCorrect };
   };
 
@@ -583,7 +583,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                             <span className="min-w-[24px] h-6 px-1 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
                               {formatQuestionNumber(questionNumbers.get(q.id))}
                             </span>
-                            {(q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
+                            {!isDragDropGroupType(group.type, Boolean(group.legend?.length)) &&
+                            (q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Short Answer') &&
                             /_{3,}|\[blank\]/i.test(q.prompt) ? (
                               <span className="leading-[2.1]">
                                 {stripLeadingQuestionNumber(q.prompt).split(/_{3,}|\[blank\]/i).map((seg, segIdx, arr) => (
@@ -631,7 +632,11 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                             placeholder={
                               group.type === 'Matching Headings'
                                 ? 'Kéo thả Heading vào đây'
-                                : 'Kéo thả đáp án vào đây'
+                                : group.type === 'Matching Sentence Endings'
+                                  ? 'Kéo thả vế câu kết thúc vào đây'
+                                  : group.type === 'Summary Completion (Word Bank)'
+                                    ? 'Kéo thả từ trong hộp vào đây'
+                                    : 'Kéo thả đáp án vào đây'
                             }
                             submitted={submitted}
                             selectedKey={dragSelectedKey}
@@ -640,8 +645,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                             }
                             onClearSelectedKey={() => setDragSelectedKey(null)}
                           />
-                        ) : q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Other Types' ? (
-                          (q.type === 'Gap Filling' || q.type === 'Map, Diagram Label') &&
+                        ) : q.type === 'Gap Filling' ||
+                          q.type === 'Map, Diagram Label' ||
+                          q.type === 'Short Answer' ||
+                          q.type === 'Summary Completion (Word Bank)' ||
+                          q.type === 'Other Types' ? (
+                          (q.type === 'Gap Filling' || q.type === 'Map, Diagram Label' || q.type === 'Short Answer') &&
                           /_{3,}|\[blank\]/i.test(q.prompt) ? null : (
                             <input
                               type="text"
@@ -650,31 +659,45 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                               onChange={(e) =>
                                 setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                               }
-                              placeholder="Nhập đáp án..."
+                              placeholder={q.type === 'Short Answer' ? 'Nhập câu trả lời ngắn...' : 'Nhập đáp án...'}
                               className="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-slate-50"
                             />
                           )
                         ) : q.type === 'Classification' ||
                           q.type === 'Matching Headings' ||
                           q.type === 'Matching Information' ||
-                          q.type === 'Matching Features' ? (
-                          <select
-                            disabled={submitted}
-                            value={userVal}
-                            onChange={(e) =>
-                              setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
-                            }
-                            className="w-full sm:w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                          >
-                            <option value="">
-                              {q.type === 'Matching Headings' ? '-- Chọn Heading --' : '-- Chọn đáp án --'}
-                            </option>
-                            {q.options?.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
+                          q.type === 'Matching Features' ||
+                          q.type === 'Matching Sentence Endings' ? (
+                          q.options && q.options.length > 0 ? (
+                            <select
+                              disabled={submitted}
+                              value={userVal}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                              }
+                              className="w-full sm:w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            >
+                              <option value="">
+                                {q.type === 'Matching Headings' ? '-- Chọn Heading --' : '-- Chọn đáp án --'}
                               </option>
-                            ))}
-                          </select>
+                              {q.options.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              type="text"
+                              disabled={submitted}
+                              value={userVal}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                              }
+                              placeholder="Nhập chữ cái đáp án (VD: A, B, C...)"
+                              className="w-full sm:w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-brand-950 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            />
+                          )
                         ) : q.type === 'True / False / Not Given' ||
                           q.type === 'True - False - Not Given' ||
                           q.type === 'Yes - No - Not Given' ? (
@@ -709,7 +732,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                               Chọn đúng {q.maxSelect || 2} đáp án (Đã chọn:{' '}
                               {userVal ? userVal.split(',').filter(Boolean).length : 0}/{q.maxSelect || 2})
                             </div>
-                            {q.options?.map((opt) => {
+                            {(q.options && q.options.length > 0 ? q.options : ['A', 'B', 'C', 'D', 'E']).map((opt) => {
                               const key = opt.charAt(0).toUpperCase();
                               const selectedList = userVal
                                 ? userVal.split(',').map((s) => s.trim()).filter(Boolean)
@@ -744,7 +767,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                           </div>
                         ) : (
                           <div className="space-y-1.5">
-                            {q.options?.map((opt) => {
+                            {(q.options && q.options.length > 0 ? q.options : ['A', 'B', 'C', 'D']).map((opt) => {
                               const key = opt.charAt(0);
                               return (
                                 <label

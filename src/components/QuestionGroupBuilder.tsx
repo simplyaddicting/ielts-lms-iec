@@ -33,9 +33,13 @@ const READING_TYPES: ReadingQuestionType[] = [
   'Multiple Choice (One Answer)',
   'Matching Information',
   'Matching Features',
+  'Matching Sentence Endings',
+  'Classification',
   'Multiple Choice (Many Answers)',
+  'Summary Completion (Word Bank)',
   'Map, Diagram Label',
   'Gap Filling',
+  'Short Answer',
   'Other Types'
 ];
 
@@ -56,15 +60,19 @@ const DEFAULT_INSTRUCTIONS: Record<string, string> = {
   'Multiple Choice (One Answer)': 'Choose the correct letter, A, B, C, or D.',
   'Matching Information': 'Which paragraph/section contains the following information? Choose the correct letter.',
   'Matching Features': 'Match each statement with the correct person/category from the list below.',
+  'Matching Sentence Endings': 'Complete each sentence with the correct ending, A–G, below.',
+  Classification: 'Classify the following statements as belonging to the categories below.',
   'Multiple Choice (Many Answers)': 'Choose TWO (or more) letters, A–E.',
+  'Summary Completion (Word Bank)': 'Complete the summary using the list of words/phrases, A–J, below.',
   'Map, Diagram Label': 'Label the map / diagram below. Write the correct letter or word for each answer.',
-  'Gap Filling': 'Complete the notes/summary below. Write ONE WORD AND/OR A NUMBER for each answer.',
+  'Gap Filling': 'Complete the notes/summary/table/flow-chart below. Write ONE WORD AND/OR A NUMBER for each answer.',
+  'Short Answer': 'Answer the questions below. Choose NO MORE THAN THREE WORDS AND/OR A NUMBER from the passage for each answer.',
   Matching: 'Match each item with the correct option from the list below.',
   'Other Types': 'Answer the questions below carefully.'
 };
 
-const ROMAN_KEYS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
-const ALPHA_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const ROMAN_KEYS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+const ALPHA_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
 
 function shuffleArray<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -118,6 +126,9 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
     groupType === 'Matching Headings' ||
     groupType === 'Matching Information' ||
     groupType === 'Matching Features' ||
+    groupType === 'Matching Sentence Endings' ||
+    groupType === 'Classification' ||
+    groupType === 'Summary Completion (Word Bank)' ||
     groupType === 'Matching';
 
   const isMC1 = groupType === 'Multiple Choice (One Answer)';
@@ -497,7 +508,11 @@ export const QuestionGroupBuilder: React.FC<QuestionGroupBuilderProps> = ({
               }
               className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs"
             />
-            {(groupType === 'Gap Filling' || groupType === 'Map, Diagram Label' || groupType === 'Other Types') && (
+            {(groupType === 'Gap Filling' ||
+              groupType === 'Summary Completion (Word Bank)' ||
+              groupType === 'Map, Diagram Label' ||
+              groupType === 'Short Answer' ||
+              groupType === 'Other Types') && (
               <button
                 type="button"
                 onClick={() => setQPrompt((p) => `${p}${p && !p.endsWith(' ') ? ' ' : ''}________`)}
