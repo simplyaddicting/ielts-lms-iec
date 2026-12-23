@@ -9,7 +9,9 @@ import {
   Cloud,
   HardDrive,
   KeyRound,
-  ArrowLeft
+  ArrowLeft,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -35,6 +37,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -46,6 +50,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
       setInfo('');
       setPassword('');
       setConfirmPassword('');
+      setShowPassword(false);
+      setShowConfirmPassword(false);
     }
   }, [isRecoveryMode]);
 
@@ -54,6 +60,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
 
   const handleClose = () => {
     if (isRecoveryMode) clearRecoveryMode();
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setError('');
     setInfo('');
     onClose();
@@ -251,14 +259,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Tối thiểu 6 ký tự"
-                  className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] text-[14px] text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
+                  className="w-full h-10 pl-9 pr-10 rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] text-[14px] text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7B7266] hover:text-[#1F1B16] hover:bg-[#EFE9DF] transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
+                </button>
               </div>
             </div>
           )}
@@ -271,14 +288,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#7B7266] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                 <input
-                  type="password"
+                  type={showConfirmPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Nhập lại mật khẩu mới"
-                  className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] text-[14px] text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
+                  className="w-full h-10 pl-9 pr-10 rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] text-[14px] text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7B7266] hover:text-[#1F1B16] hover:bg-[#EFE9DF] transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
+                </button>
               </div>
             </div>
           )}

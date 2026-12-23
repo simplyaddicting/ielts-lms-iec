@@ -213,7 +213,7 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
       const qs = grp.questions.map((q) => {
         const opts = q.options
           ? q.options.map((optStr) => {
-              const m = optStr.match(/^([A-H])[.)\s]+(.*)$/i);
+              const m = optStr.match(/^([A-Z])[.)\s]+(.*)$/i);
               return m ? { key: m[1].toUpperCase(), text: m[2].trim() } : { key: optStr, text: optStr };
             })
           : undefined;

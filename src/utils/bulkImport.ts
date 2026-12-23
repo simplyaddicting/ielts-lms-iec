@@ -314,7 +314,7 @@ function parseGroupsSection(rawGroups: string[], passageText = ''): BuiltQuestio
       } else if (/^LEGEND:/i.test(line)) {
         const body = line.replace(/^LEGEND:/i, '').trim();
         const segments = body
-          .split(/\s*;\s*(?=(?:[ivx]+|[A-Z])[.):\s]+)/i)
+          .split(/\s*[;|]\s*(?=(?:[ivx]+|[A-Z])[.):\s]+)/i)
           .map((s) => s.trim())
           .filter(Boolean);
         segments.forEach((seg) => {
@@ -326,7 +326,7 @@ function parseGroupsSection(rawGroups: string[], passageText = ''): BuiltQuestio
           }
         });
       } else if (/^Q:/i.test(line)) {
-        const parts = line.split('|').map((p) => p.trim());
+        const parts = line.split(/\s*\|\s*(?=(?:OPTS|A|E):)/i).map((p) => p.trim());
         let prompt = '';
         let answer = '';
         let explanation = '';
