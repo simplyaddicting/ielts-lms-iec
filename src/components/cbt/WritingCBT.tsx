@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Clock,
@@ -58,6 +58,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   const [activeTaskIdx, setActiveTaskIdx] = useState(initialDraft?.activePartIdx || 0);
   const [essays, setEssays] = useState<Record<number, string>>(initialDraft?.essays || {});
   const [submitted, setSubmitted] = useState(false);
+  const submittedRef = useRef(false);
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [imgZoom, setImgZoom] = useState(100);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
@@ -86,17 +87,9 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   useEffect(() => {
     if (submitted || config.durationMinutes === 0) return;
     const t = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          handleSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted, config.durationMinutes]);
 
   const runAIGradingForTask = async (taskIndex: number) => {
@@ -159,7 +152,8 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
   };
 
   const handleSubmit = (reason?: string) => {
-    if (submitted) return;
+    if (submittedRef.current || submitted) return;
+    submittedRef.current = true;
     setSubmitted(true);
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
@@ -198,6 +192,15 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
       }
     }
   };
+
+  const handleSubmitRef = useRef(handleSubmit);
+  handleSubmitRef.current = handleSubmit;
+
+  useEffect(() => {
+    if (!submitted && config.durationMinutes > 0 && secondsLeft === 0) {
+      handleSubmitRef.current('Hết thời gian làm bài — hệ thống đã tự động nộp bài của bạn.');
+    }
+  }, [secondsLeft, submitted, config.durationMinutes]);
 
   const handleSaveAndExit = () => {
     const hasContent = Object.values(essays).some((t) => t.trim().length > 0);
@@ -306,6 +309,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           ) : (
             <button
               onClick={() => {
+                submittedRef.current = false;
                 setSubmitted(false);
                 setAutoSubmitNotice('');
                 setAiFeedbackByTask({});
@@ -435,6 +439,7 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  submittedRef.current = true;
                   setSubmitted(true);
                   setAiFeedbackByTask((p) => ({
                     ...p,

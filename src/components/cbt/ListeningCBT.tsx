@@ -84,6 +84,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   );
   const [showTranscript, setShowTranscript] = useState(Boolean(reviewRecord));
   const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
+  const submittedRef = useRef(Boolean(reviewRecord));
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
@@ -136,17 +137,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   useEffect(() => {
     if (submitted || config.durationMinutes === 0) return;
     const t = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          handleSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted, config.durationMinutes]);
 
   const stopAudio = () => {
@@ -254,7 +247,8 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   }, [answers, allQuestions, reviewRecord]);
 
   const handleSubmit = (reason?: string) => {
-    if (submitted) return;
+    if (submittedRef.current || submitted) return;
+    submittedRef.current = true;
     stopAudio();
     setSubmitted(true);
     setShowTranscript(true);
@@ -301,6 +295,15 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
       });
     }
   };
+
+  const handleSubmitRef = useRef(handleSubmit);
+  handleSubmitRef.current = handleSubmit;
+
+  useEffect(() => {
+    if (!submitted && config.durationMinutes > 0 && secondsLeft === 0) {
+      handleSubmitRef.current('Hết thời gian làm bài — hệ thống đã tự động nộp bài của bạn.');
+    }
+  }, [secondsLeft, submitted, config.durationMinutes]);
 
   const handleSaveAndExit = () => {
     stopAudio();
@@ -414,6 +417,8 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           ) : (
             <button
               onClick={() => {
+                clearAllHighlights(workspaceRef.current);
+                submittedRef.current = false;
                 setSubmitted(false);
                 setShowTranscript(false);
                 setAutoSubmitNotice('');
@@ -621,7 +626,15 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
             </div>
           </div>
           <button
-            onClick={fullTestMeta ? () => fullTestMeta.onFinishStep() : onExit}
+            onClick={
+              fullTestMeta
+                ? () => fullTestMeta.onFinishStep()
+                : () => {
+                    stopAudio();
+                    exitExamFullscreen();
+                    onExit();
+                  }
+            }
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
               fullTestMeta
                 ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
@@ -637,34 +650,36 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
         </div>
       )}
 
-      {/* Main Content */}
-      <div
-        ref={workspaceRef}
-        onDragOver={(e) => {
-          const container = e.currentTarget;
-          const rect = container.getBoundingClientRect();
-          const edge = 70;
-          if (e.clientY < rect.top + edge) container.scrollTop -= 14;
-          else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
-        }}
-        className="flex-1 overflow-y-auto p-6"
-      >
-        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
-        {(() => {
-          const hasDiagram = currentPart.questionGroups.some((g) => Boolean(g.imageUrl));
+      {/* Main Content (all parts stay mounted so highlights & scroll persist across tab switches) */}
+      <div ref={workspaceRef} className="flex-1 overflow-hidden">
+        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} resetKey={activePartIdx} />
+        {exam.parts.map((part, partIdx) => {
+          const isCurrentPart = partIdx === activePartIdx;
+          const hasDiagram = part.questionGroups.some((g) => Boolean(g.imageUrl));
           return (
+        <div
+          key={`lpart-${part.partNumber}-${partIdx}`}
+          onDragOver={(e) => {
+            const container = e.currentTarget;
+            const rect = container.getBoundingClientRect();
+            const edge = 70;
+            if (e.clientY < rect.top + edge) container.scrollTop -= 14;
+            else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
+          }}
+          className={isCurrentPart ? 'h-full overflow-y-auto p-6' : 'hidden'}
+        >
         <div className={`mx-auto grid gap-6 ${showTranscript ? 'max-w-6xl lg:grid-cols-12' : hasDiagram ? 'max-w-5xl grid-cols-1' : 'max-w-3xl grid-cols-1'}`}>
           {/* Questions Area */}
           <div className={`${showTranscript ? 'lg:col-span-7' : ''} space-y-6`}>
             <div className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card">
               <span className="inline-block text-xs font-semibold text-accent-700 bg-accent-50 px-3 py-1 rounded-md mb-2">
-                Part {currentPart.partNumber}
+                Part {part.partNumber}
               </span>
-              <h2 className="text-xl font-extrabold text-brand-950">{currentPart.title}</h2>
-              <p className="text-xs text-slate-500 mt-1">{currentPart.context}</p>
+              <h2 className="text-xl font-extrabold text-brand-950">{part.title}</h2>
+              <p className="text-xs text-slate-500 mt-1">{part.context}</p>
             </div>
 
-            {currentPart.questionGroups.map((group, gIdx) => (
+            {part.questionGroups.map((group, gIdx) => (
               <div key={gIdx} className="rounded-2xl bg-white p-6 border border-brand-100 shadow-card space-y-4">
                 <div className="border-b border-brand-100 pb-3">
                   <h3 className="text-base font-extrabold text-brand-800">{formatGroupTitle(group.title, group.questions, questionNumbers)}</h3>
@@ -858,7 +873,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                                 <input
                                   type="radio"
                                   disabled={submitted}
-                                  name={`lq-${q.id}`}
+                                  name={`lq-${part.partNumber}-${q.id}`}
                                   checked={val === opt.key}
                                   onChange={() => setAnswers((p) => ({ ...p, [q.id]: opt.key }))}
                                   className="accent-brand-600"
@@ -915,17 +930,20 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
               <div className="rounded-2xl bg-white p-5 border border-brand-200 shadow-card sticky top-4 space-y-3">
                 <div className="font-bold text-sm text-brand-950 flex items-center gap-2 border-b border-brand-100 pb-2.5">
                   <FileText className="w-4 h-4 text-brand-600" />
-                  Audio Transcript — Part {currentPart.partNumber}
+                  Audio Transcript — Part {part.partNumber}
                 </div>
-                <div ref={transcriptRef} className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-                  {currentPart.transcript.map((line, i) => (
+                <div
+                  ref={isCurrentPart ? transcriptRef : undefined}
+                  className="space-y-3 max-h-[60vh] overflow-y-auto pr-1"
+                >
+                  {part.transcript.map((line, i) => (
                     <div
                       key={i}
-                      onClick={() => config.mode === 'practice' && speakFromLine(i)}
+                      onClick={() => config.mode === 'practice' && isCurrentPart && speakFromLine(i)}
                       className={`p-3 rounded-xl text-xs leading-relaxed transition-all ${
                         config.mode === 'practice' ? 'cursor-pointer hover:bg-brand-50' : ''
                       } ${
-                        i === currentLineIdx && isPlaying
+                        isCurrentPart && i === currentLineIdx && isPlaying
                           ? 'bg-brand-100 border border-brand-300 text-brand-950'
                           : 'bg-slate-50 text-slate-700'
                       }`}
@@ -935,20 +953,21 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                     </div>
                   ))}
                 </div>
-                {submitted && (
-                  <VocabularySelectionSaver
-                    containerRef={transcriptRef}
-                    sourceTitle={`${exam.title} — Listening Part ${currentPart.partNumber}`}
-                    existingCards={savedVocabCards}
-                    onSave={addSavedVocabCard}
-                  />
-                )}
               </div>
             </div>
           )}
         </div>
+        </div>
           );
-        })()}
+        })}
+        {submitted && showTranscript && (
+          <VocabularySelectionSaver
+            containerRef={transcriptRef}
+            sourceTitle={`${exam.title} — Listening Part ${currentPart.partNumber}`}
+            existingCards={savedVocabCards}
+            onSave={addSavedVocabCard}
+          />
+        )}
       </div>
 
       {/* Bottom Part Switcher */}

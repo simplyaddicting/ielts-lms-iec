@@ -370,7 +370,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       cancelled = true;
     };
-  }, [user, progressStorageKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, progressStorageKey]);
 
   // Persist user progress using functional updater to avoid stale-closure overwrites
   const updateProgress = useCallback(

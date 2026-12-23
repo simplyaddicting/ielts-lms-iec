@@ -82,6 +82,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   );
   const [flagged, setFlagged] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(Boolean(reviewRecord));
+  const submittedRef = useRef(Boolean(reviewRecord));
   const [confirmEarlySubmit, setConfirmEarlySubmit] = useState(false);
   const [autoSubmitNotice, setAutoSubmitNotice] = useState('');
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
@@ -104,17 +105,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   useEffect(() => {
     if (submitted || config.durationMinutes === 0) return;
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted, config.durationMinutes]);
 
   // Split drag handler
@@ -182,7 +175,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   }, [answers, allQuestions, reviewRecord]);
 
   const handleSubmit = (reason?: string) => {
-    if (submitted) return;
+    if (submittedRef.current || submitted) return;
+    submittedRef.current = true;
     setSubmitted(true);
     if (reason) setAutoSubmitNotice(reason);
     removeInProgressAttempt(draftId);
@@ -227,6 +221,15 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
       });
     }
   };
+
+  const handleSubmitRef = useRef(handleSubmit);
+  handleSubmitRef.current = handleSubmit;
+
+  useEffect(() => {
+    if (!submitted && config.durationMinutes > 0 && secondsLeft === 0) {
+      handleSubmitRef.current('Hết thời gian làm bài — hệ thống đã tự động nộp bài của bạn.');
+    }
+  }, [secondsLeft, submitted, config.durationMinutes]);
 
   const handleSaveAndExit = () => {
     if (!submitted && Object.keys(answers).length > 0) {
@@ -354,6 +357,8 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           ) : (
             <button
               onClick={() => {
+                clearAllHighlights(workspaceRef.current);
+                submittedRef.current = false;
                 setSubmitted(false);
                 setAutoSubmitNotice('');
                 setAnswers({});
@@ -396,7 +401,14 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
             </div>
           </div>
           <button
-            onClick={fullTestMeta ? () => fullTestMeta.onFinishStep() : onExit}
+            onClick={
+              fullTestMeta
+                ? () => fullTestMeta.onFinishStep()
+                : () => {
+                    exitExamFullscreen();
+                    onExit();
+                  }
+            }
             className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${
               fullTestMeta
                 ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
@@ -414,57 +426,65 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
 
       {/* Split Screen Workspace */}
       <div ref={workspaceRef} className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} />
-        {/* Left Pane: Passage */}
+        <SelectionHighlighter containerRef={workspaceRef} enabled={!submitted} resetKey={activePartIdx} />
+        {/* Left Pane: Passage (all parts stay mounted so highlights & scroll persist across tab switches) */}
         <div
-          className="h-1/2 lg:h-full overflow-y-auto bg-[#F7F4EE] p-6 lg:p-8 border-b lg:border-b-0 border-brand-100"
+          ref={passageRef}
+          className="h-1/2 lg:h-full overflow-hidden bg-[#F7F4EE] border-b lg:border-b-0 border-brand-100"
           style={{ width: window.innerWidth >= 1024 ? `${splitPercent}%` : '100%' }}
         >
-          <div className="max-w-2xl mx-auto">
-            <div className="inline-block text-xs font-semibold text-brand-700 bg-brand-100 px-3 py-1 rounded-md mb-2">
-              Part {currentPart.partNumber}
+          {exam.parts.map((part, partIdx) => (
+            <div
+              key={`passage-${part.partNumber}-${partIdx}`}
+              className={partIdx === activePartIdx ? 'h-full overflow-y-auto p-6 lg:p-8' : 'hidden'}
+            >
+              <div className="max-w-2xl mx-auto">
+                <div className="inline-block text-xs font-semibold text-brand-700 bg-brand-100 px-3 py-1 rounded-md mb-2">
+                  Part {part.partNumber}
+                </div>
+                {part.subtitle && (
+                  <p className="text-xs text-slate-500 italic mb-3">{part.subtitle}</p>
+                )}
+                <h2 className="text-xl font-extrabold text-brand-950 mb-4 leading-snug">
+                  {part.title}
+                </h2>
+                <div className="mb-4 text-[11px] text-brand-700 bg-brand-50/80 border border-brand-100 px-3 py-1.5 rounded-lg">
+                  {submitted
+                    ? 'Bôi đen từ hoặc cụm từ chưa biết nghĩa để lưu thành flashcard.'
+                    : <>Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).</>}
+                </div>
+                <div className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
+                  {part.paragraphs.map((para, pIdx) => {
+                    const match = para.match(
+                      /^((?:Paragraph|Section)\s+[A-Z0-9]+|[A-Z][.)]|\[[A-Z]\]|\d{1,2}[.)]|[A-Z](?=\s+[A-Z"“‘(])|\d{1,2}(?=\s+[A-Z"“‘(]))\s+([\s\S]*)$/
+                    );
+                    return (
+                      <p key={`${part.partNumber}-${pIdx}`} data-vocab-source="true">
+                        {match ? (
+                          <>
+                            <span className="inline-flex items-center justify-center px-2 py-0.5 mr-2 rounded-md bg-brand-100 text-brand-900 font-extrabold border border-brand-200 align-baseline">
+                              {match[1]}
+                            </span>
+                            {match[2]}
+                          </>
+                        ) : (
+                          para
+                        )}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-            {currentPart.subtitle && (
-              <p className="text-xs text-slate-500 italic mb-3">{currentPart.subtitle}</p>
-            )}
-            <h2 className="text-xl font-extrabold text-brand-950 mb-4 leading-snug">
-              {currentPart.title}
-            </h2>
-            <div className="mb-4 text-[11px] text-brand-700 bg-brand-50/80 border border-brand-100 px-3 py-1.5 rounded-lg">
-              {submitted
-                ? 'Bôi đen từ hoặc cụm từ chưa biết nghĩa để lưu thành flashcard.'
-                : <>Mẹo CBT: Bôi đen bất kỳ từ hoặc câu nào bằng chuột để chọn màu <strong>Highlight</strong> (nhấn vào chữ đã highlight để xóa).</>}
-            </div>
-            <div ref={passageRef} className="space-y-4 leading-relaxed text-slate-800" style={{ fontSize: `${fontSize}px` }}>
-              {currentPart.paragraphs.map((para, pIdx) => {
-                const match = para.match(
-                  /^((?:Paragraph|Section)\s+[A-Z0-9]+|[A-Z][.)]|\[[A-Z]\]|\d{1,2}[.)]|[A-Z](?=\s+[A-Z"“‘(])|\d{1,2}(?=\s+[A-Z"“‘(]))\s+([\s\S]*)$/
-                );
-                return (
-                  <p key={`${currentPart.partNumber}-${pIdx}`} data-vocab-source="true">
-                    {match ? (
-                      <>
-                        <span className="inline-flex items-center justify-center px-2 py-0.5 mr-2 rounded-md bg-brand-100 text-brand-900 font-extrabold border border-brand-200 align-baseline">
-                          {match[1]}
-                        </span>
-                        {match[2]}
-                      </>
-                    ) : (
-                      para
-                    )}
-                  </p>
-                );
-              })}
-            </div>
-            {submitted && (
-              <VocabularySelectionSaver
-                containerRef={passageRef}
-                sourceTitle={`${exam.title} — ${currentPart.title}`}
-                existingCards={savedVocabCards}
-                onSave={addSavedVocabCard}
-              />
-            )}
-          </div>
+          ))}
+          {submitted && (
+            <VocabularySelectionSaver
+              containerRef={passageRef}
+              sourceTitle={`${exam.title} — ${currentPart.title}`}
+              existingCards={savedVocabCards}
+              onSave={addSavedVocabCard}
+            />
+          )}
         </div>
 
         {/* Resizer Handle (Desktop) */}
@@ -476,19 +496,22 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
           <div className="w-0.5 h-10 bg-brand-400 rounded-full" />
         </div>
 
-        {/* Right Pane: Questions */}
-        <div
-          onDragOver={(e) => {
-            const container = e.currentTarget;
-            const rect = container.getBoundingClientRect();
-            const edge = 70;
-            if (e.clientY < rect.top + edge) container.scrollTop -= 14;
-            else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
-          }}
-          className="h-1/2 lg:h-full overflow-y-auto bg-white p-6 lg:p-8 flex-1"
-        >
-          <div className={`${currentPart.questionGroups.some((g) => Boolean(g.imageUrl)) ? 'max-w-4xl' : 'max-w-2xl'} mx-auto space-y-8`}>
-            {currentPart.questionGroups.map((group, gIdx) => (
+        {/* Right Pane: Questions (all parts stay mounted so highlights & scroll persist across tab switches) */}
+        <div className="h-1/2 lg:h-full overflow-hidden bg-white flex-1">
+          {exam.parts.map((part, partIdx) => (
+            <div
+              key={`questions-${part.partNumber}-${partIdx}`}
+              onDragOver={(e) => {
+                const container = e.currentTarget;
+                const rect = container.getBoundingClientRect();
+                const edge = 70;
+                if (e.clientY < rect.top + edge) container.scrollTop -= 14;
+                else if (e.clientY > rect.bottom - edge) container.scrollTop += 14;
+              }}
+              className={partIdx === activePartIdx ? 'h-full overflow-y-auto p-6 lg:p-8' : 'hidden'}
+            >
+              <div className={`${part.questionGroups.some((g) => Boolean(g.imageUrl)) ? 'max-w-4xl' : 'max-w-2xl'} mx-auto space-y-8`}>
+                {part.questionGroups.map((group, gIdx) => (
               <div key={gIdx} className="space-y-4">
                 <div className="border-b border-brand-100 pb-3">
                   <h3 className="text-base font-extrabold text-brand-800">{formatGroupTitle(group.title, group.questions, questionNumbers)}</h3>
@@ -781,7 +804,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                                   <input
                                     type="radio"
                                     disabled={submitted}
-                                    name={`q-${q.id}`}
+                                    name={`p-${part.partNumber}-q-${q.id}`}
                                     checked={userVal === key}
                                     onChange={() =>
                                       setAnswers((prev) => ({ ...prev, [q.id]: key }))
@@ -825,7 +848,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 </div>
               </div>
             ))}
-          </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

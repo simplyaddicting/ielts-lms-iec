@@ -76,12 +76,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .eq('id', uid)
             .single();
           if (data) {
-            setUser({
-              id: data.id,
-              email: data.email,
-              fullName: data.full_name,
-              role: data.role as UserRole
-            });
+            setUser((prev) =>
+              prev &&
+              prev.id === data.id &&
+              prev.email === data.email &&
+              prev.fullName === data.full_name &&
+              prev.role === (data.role as UserRole)
+                ? prev
+                : {
+                    id: data.id,
+                    email: data.email,
+                    fullName: data.full_name,
+                    role: data.role as UserRole
+                  }
+            );
             return;
           }
         } catch {

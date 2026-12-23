@@ -33,6 +33,7 @@ export function useExamProctoring({
   onAutoSubmit
 }: UseExamProctoringOptions) {
   const [leaveCount, setLeaveCount] = useState(0);
+  const leaveCountRef = useRef(0);
   const [warningOpen, setWarningOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const lastTriggerRef = useRef<number>(0);
@@ -60,18 +61,17 @@ export function useExamProctoring({
       if (now - lastTriggerRef.current < 1200) return;
       lastTriggerRef.current = now;
 
-      setLeaveCount((prev) => {
-        const next = prev + 1;
-        if (next > maxLeaves) {
-          setWarningOpen(false);
-          onAutoSubmitRef.current(
-            `Bài thi đã tự động nộp do bạn rời khỏi màn hình thi thử quá ${maxLeaves} lần (${next} lần).`
-          );
-        } else {
-          setWarningOpen(true);
-        }
-        return next;
-      });
+      const next = leaveCountRef.current + 1;
+      leaveCountRef.current = next;
+      setLeaveCount(next);
+      if (next > maxLeaves) {
+        setWarningOpen(false);
+        onAutoSubmitRef.current(
+          `Bài thi đã tự động nộp do bạn rời khỏi màn hình thi thử quá ${maxLeaves} lần (${next} lần).`
+        );
+      } else {
+        setWarningOpen(true);
+      }
     };
 
     document.addEventListener('fullscreenchange', onFsChange);

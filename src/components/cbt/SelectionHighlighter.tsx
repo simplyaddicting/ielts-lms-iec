@@ -4,6 +4,7 @@ import { Highlighter, Eraser } from 'lucide-react';
 interface SelectionHighlighterProps {
   containerRef: React.RefObject<HTMLElement>;
   enabled?: boolean;
+  resetKey?: string | number;
 }
 
 const COLORS = [
@@ -28,10 +29,17 @@ export function clearAllHighlights(container: HTMLElement | null) {
 
 export const SelectionHighlighter: React.FC<SelectionHighlighterProps> = ({
   containerRef,
-  enabled = true
+  enabled = true,
+  resetKey
 }) => {
   const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(null);
   const [savedRange, setSavedRange] = useState<Range | null>(null);
+
+  useEffect(() => {
+    setToolbarPos(null);
+    setSavedRange(null);
+    window.getSelection()?.removeAllRanges();
+  }, [resetKey]);
 
   useEffect(() => {
     if (!enabled) {
