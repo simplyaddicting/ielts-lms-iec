@@ -416,12 +416,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [progressStorageKey, user]
   );
 
-  // 2. Load dynamic CMS content (Supabase or LocalStorage merged with defaults)
+  // 2. Load dynamic CMS content (Supabase paginated beyond 1000 rows, or LocalStorage merged with defaults)
   useEffect(() => {
     const loadContent = async () => {
       if (supabase) {
-        const { data } = await supabase.from('content_items').select('id, kind, payload');
-        if (data && data.length > 0) {
+        const data: any[] = [];
+        const PAGE_SIZE = 1000;
+        for (let from = 0; ; from += PAGE_SIZE) {
+          const { data: page, error } = await supabase
+            .from('content_items')
+            .select('id, kind, payload')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+          if (error) {
+            console.error('Failed to load content_items page:', error.message);
+            break;
+          }
+          if (!page || page.length === 0) break;
+          data.push(...page);
+          if (page.length < PAGE_SIZE) break;
+        }
+        if (data.length > 0) {
           let localDeletedIds: string[] = [];
           try {
             const localSaved = JSON.parse(localStorage.getItem(CONTENT_LOCAL_KEY) || '{}');
@@ -541,6 +557,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveContentItem = async (kind: ContentKind, item: any) => {
     const key = KIND_TO_KEY[kind];
+    if (supabase) {
+      if (user?.role !== 'admin') {
+        throw new Error('Chỉ tài khoản Quản trị viên (Admin) mới có quyền lưu nội dung lên Supabase.');
+      }
+      const { error } = await supabase.from('content_items').upsert({
+        id: item.id,
+        kind,
+        payload: item,
+        created_by: user.id,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        throw new Error(`Không thể lưu lên Supabase: ${error.message}`);
+      }
+    }
+
     setContent((prev) => {
       const list = prev[key] as any[];
       const exists = list.some((x) => x.id === item.id);
@@ -551,35 +583,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       persistLocalContent(next);
       return next;
     });
-
-    if (supabase && user?.role === 'admin') {
-      await supabase.from('content_items').upsert({
-        id: item.id,
-        kind,
-        payload: item,
-        created_by: user.id,
-        updated_at: new Date().toISOString()
-      });
-    }
   };
 
   const deleteContentItem = async (kind: ContentKind, id: string) => {
     const key = KIND_TO_KEY[kind];
+    const isBuiltInDefault = (DEFAULT_CONTENT[key] as { id: string }[]).some((x) => x.id === id);
     if (supabase && user?.role === 'admin') {
-      const { error } = await supabase.from('content_items').upsert({
-        id,
-        kind,
-        payload: { id, _deleted: true },
-        created_by: user.id,
-        updated_at: new Date().toISOString()
-      });
-      if (error) throw new Error(`Không thể lưu trạng thái xóa: ${error.message}`);
+      if (isBuiltInDefault) {
+        const { error } = await supabase.from('content_items').upsert({
+          id,
+          kind,
+          payload: { id, _deleted: true },
+          created_by: user.id,
+          updated_at: new Date().toISOString()
+        });
+        if (error) throw new Error(`Không thể lưu trạng thái xóa: ${error.message}`);
+      } else {
+        const { error } = await supabase.from('content_items').delete().eq('id', id);
+        if (error) throw new Error(`Không thể xóa khỏi Supabase: ${error.message}`);
+      }
     }
 
     setContent((prev) => {
       const updatedList = (prev[key] as any[]).filter((x) => x.id !== id);
       const next = { ...prev, [key]: updatedList };
-      persistLocalContent(next, id);
+      persistLocalContent(next, isBuiltInDefault ? id : undefined);
       return next;
     });
   };

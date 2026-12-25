@@ -332,6 +332,16 @@ export const AdminCMS: React.FC = () => {
     notify('Đã chọn ngẫu nhiên 4 kĩ năng (Part 2 & Part 3 tự động đi cặp cùng chủ đề)!');
   };
 
+  const saveItemSafely = async (kind: Parameters<typeof saveContentItem>[0], item: any): Promise<boolean> => {
+    try {
+      await saveContentItem(kind, item);
+      return true;
+    } catch (err: any) {
+      notify(err?.message || 'Không thể lưu dữ liệu lên Supabase. Vui lòng thử lại.');
+      return false;
+    }
+  };
+
   const handleSaveFullTest = async (e: React.FormEvent) => {
     e.preventDefault();
     const rId = ftReadingId || fullReadingExams[0]?.id || '';
@@ -368,7 +378,7 @@ export const AdminCMS: React.FC = () => {
       tag: 'Full 4 Kĩ năng Chuẩn CBT',
       attemptsCount: ftEditing?.attemptsCount ?? 0
     };
-    await saveContentItem('fulltest', item);
+    if (!(await saveItemSafely('fulltest', item))) return;
     notify(ftEditing ? 'Đã cập nhật đề Full Test!' : 'Đã tạo đề Full Test mới!');
     resetFullTestForm();
   };
@@ -1123,7 +1133,7 @@ export const AdminCMS: React.FC = () => {
       tag: rEditingExam?.tag || 'Đề mới đăng',
       parts: finalParts
     };
-    await saveContentItem('reading', newExam);
+    if (!(await saveItemSafely('reading', newExam))) return;
 
     let syncedFullCount = 0;
     if (rEditingExam && rEditingExam.format === 'single' && rSyncToFull && finalParts[0]) {
@@ -1146,12 +1156,15 @@ export const AdminCMS: React.FC = () => {
         const nextTypes = Array.from(
           new Set(nextParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
         );
-        await saveContentItem('reading', {
-          ...fullEx,
-          questionTypes: nextTypes,
-          parts: nextParts
-        });
-        syncedFullCount++;
+        if (
+          await saveItemSafely('reading', {
+            ...fullEx,
+            questionTypes: nextTypes,
+            parts: nextParts
+          })
+        ) {
+          syncedFullCount++;
+        }
       }
     }
 
@@ -1215,7 +1228,7 @@ export const AdminCMS: React.FC = () => {
       tag: lEditingExam?.tag || 'Đề mới đăng',
       parts: finalParts
     };
-    await saveContentItem('listening', newExam);
+    if (!(await saveItemSafely('listening', newExam))) return;
 
     let syncedFullCount = 0;
     if (lEditingExam && lEditingExam.format === 'single' && lSyncToFull && finalParts[0]) {
@@ -1238,12 +1251,15 @@ export const AdminCMS: React.FC = () => {
         const nextTypes = Array.from(
           new Set(nextParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
         );
-        await saveContentItem('listening', {
-          ...fullEx,
-          questionTypes: nextTypes,
-          parts: nextParts
-        });
-        syncedFullCount++;
+        if (
+          await saveItemSafely('listening', {
+            ...fullEx,
+            questionTypes: nextTypes,
+            parts: nextParts
+          })
+        ) {
+          syncedFullCount++;
+        }
       }
     }
 
@@ -1299,7 +1315,7 @@ export const AdminCMS: React.FC = () => {
       tag: wEditingExam?.tag || finalTasks[0]?.category || wCategory,
       tasks: finalTasks
     };
-    await saveContentItem('writing', newExam);
+    if (!(await saveItemSafely('writing', newExam))) return;
 
     let syncedFullCount = 0;
     if (wEditingExam && wEditingExam.format === 'single' && wSyncToFull && finalTasks[0]) {
@@ -1317,12 +1333,15 @@ export const AdminCMS: React.FC = () => {
               }
             : t
         );
-        await saveContentItem('writing', {
-          ...fullEx,
-          category: nextTasks[0]?.category || fullEx.category,
-          tasks: nextTasks
-        });
-        syncedFullCount++;
+        if (
+          await saveItemSafely('writing', {
+            ...fullEx,
+            category: nextTasks[0]?.category || fullEx.category,
+            tasks: nextTasks
+          })
+        ) {
+          syncedFullCount++;
+        }
       }
     }
 
@@ -1385,7 +1404,7 @@ export const AdminCMS: React.FC = () => {
       tag: 'Full Test CBT',
       parts: combinedParts
     };
-    await saveContentItem('reading', fullExam);
+    if (!(await saveItemSafely('reading', fullExam))) return;
     setRFullTitle('');
     setRFullSource('Not specified');
     setRFullP1('');
@@ -1440,7 +1459,7 @@ export const AdminCMS: React.FC = () => {
       tag: 'Full Test CBT',
       parts: combinedParts
     };
-    await saveContentItem('listening', fullExam);
+    if (!(await saveItemSafely('listening', fullExam))) return;
     setLFullTitle('');
     setLFullSource('Not specified');
     setLFullParts(['', '', '', '']);
@@ -1470,7 +1489,7 @@ export const AdminCMS: React.FC = () => {
         { ...t2Exam.tasks[0], taskNumber: 2, sourceExamId: t2Exam.id }
       ]
     };
-    await saveContentItem('writing', fullExam);
+    if (!(await saveItemSafely('writing', fullExam))) return;
     setWFullTitle('');
     setWFullSource('Not specified');
     setWFullT1('');
@@ -1498,7 +1517,7 @@ export const AdminCMS: React.FC = () => {
         ...q
       }))
     };
-    await saveContentItem('speaking', newExam);
+    if (!(await saveItemSafely('speaking', newExam))) return;
     const wasEditing = Boolean(sEditingExam);
     resetSpeakingForm();
     notify(wasEditing ? 'Đã cập nhật đề Speaking thành công!' : 'Đã đăng đề Speaking mới lên hệ thống!');
@@ -1546,7 +1565,7 @@ export const AdminCMS: React.FC = () => {
       attemptsCount: 1,
       questions: combinedQuestions
     };
-    await saveContentItem('speaking', fullExam);
+    if (!(await saveItemSafely('speaking', fullExam))) return;
     setSFullTitle('');
     setSFullP1A('');
     setSFullP1B('');
@@ -1614,7 +1633,7 @@ export const AdminCMS: React.FC = () => {
       })),
       quiz: builtQuiz
     };
-    await saveContentItem('vocabulary', newTopic);
+    if (!(await saveItemSafely('vocabulary', newTopic))) return;
     const wasEditing = Boolean(vEditingTopic);
     resetVocabForm();
     notify(
@@ -1642,7 +1661,7 @@ export const AdminCMS: React.FC = () => {
         ...s
       }))
     };
-    await saveContentItem('dictation', newTopic);
+    if (!(await saveItemSafely('dictation', newTopic))) return;
     const wasEditing = Boolean(dEditingTopic);
     resetDictationForm();
     notify(wasEditing ? 'Đã cập nhật bài Nghe chính tả thành công!' : 'Đã đăng bài Nghe chính tả mới thành công!');
@@ -1667,7 +1686,7 @@ export const AdminCMS: React.FC = () => {
         : ['Xem kỹ ví dụ minh họa và áp dụng ngay vào phòng thi CBT.'],
       embedUrl: vidUrl.trim() || undefined
     };
-    await saveContentItem('video', newVid);
+    if (!(await saveItemSafely('video', newVid))) return;
     const wasEditing = Boolean(vidEditingLesson);
     resetVideoForm();
     notify(
