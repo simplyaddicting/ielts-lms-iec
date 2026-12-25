@@ -389,6 +389,10 @@ export const AdminCMS: React.FC = () => {
 
   // --- READING FORM STATE ---
   const [rEditingExam, setREditingExam] = useState<ReadingExam | null>(null);
+  const [rPartsDraft, setRPartsDraft] = useState<ReadingExam['parts']>([]);
+  const [rEditPartIdx, setREditPartIdx] = useState(0);
+  const [rPartTitle, setRPartTitle] = useState('');
+  const [rSyncToFull, setRSyncToFull] = useState(true);
   const [rTitle, setRTitle] = useState('');
   const [rSource, setRSource] = useState('Not specified');
   const [rFormat] = useState<'single' | 'full'>('single');
@@ -404,6 +408,10 @@ export const AdminCMS: React.FC = () => {
 
   // --- LISTENING FORM STATE ---
   const [lEditingExam, setLEditingExam] = useState<ListeningExam | null>(null);
+  const [lPartsDraft, setLPartsDraft] = useState<ListeningExam['parts']>([]);
+  const [lEditPartIdx, setLEditPartIdx] = useState(0);
+  const [lPartTitle, setLPartTitle] = useState('');
+  const [lSyncToFull, setLSyncToFull] = useState(true);
   const [lTitle, setLTitle] = useState('');
   const [lSource, setLSource] = useState('Not specified');
   const [lPartLabel, setLPartLabel] = useState('Part 1');
@@ -417,6 +425,10 @@ export const AdminCMS: React.FC = () => {
 
   // --- WRITING FORM STATE ---
   const [wEditingExam, setWEditingExam] = useState<WritingExam | null>(null);
+  const [wTasksDraft, setWTasksDraft] = useState<WritingExam['tasks']>([]);
+  const [wEditTaskIdx, setWEditTaskIdx] = useState(0);
+  const [wPromptTitle, setWPromptTitle] = useState('');
+  const [wSyncToFull, setWSyncToFull] = useState(true);
   const [wTitle, setWTitle] = useState('');
   const [wSource, setWSource] = useState('Not specified');
   const [wTaskNum, setWTaskNum] = useState<1 | 2>(1);
@@ -549,9 +561,210 @@ export const AdminCMS: React.FC = () => {
     }
   };
 
-  // --- EDIT HELPERS ---
+  // --- EDIT & SYNC HELPERS ---
+  const normMatchKey = (s?: string) => (s || '').trim().toLowerCase();
+
+  const readingPartToBuiltGroups = (part?: ReadingExam['parts'][number]): BuiltQuestionGroup[] =>
+    part
+      ? part.questionGroups.map((g, gIdx) => ({
+          id: `edit-rg-${Date.now()}-${part.partNumber}-${gIdx}`,
+          type: g.type,
+          instruction: g.instruction,
+          legend: g.legend,
+          imageUrl: g.imageUrl,
+          questions: g.questions.map((q) => ({
+            prompt: q.prompt,
+            options: q.options,
+            maxSelect: q.maxSelect,
+            answer: q.answer,
+            explanation: q.explanation
+          }))
+        }))
+      : [];
+
+  const builtGroupsToReadingGroups = (groups: BuiltQuestionGroup[]): ReadingExam['parts'][number]['questionGroups'] => {
+    let qCounter = 1;
+    return groups.map((grp) => {
+      const startNum = qCounter;
+      const qs = grp.questions.map((q) => ({
+        id: qCounter++,
+        type: grp.type as ReadingQuestionType,
+        prompt: q.prompt,
+        options: q.options,
+        maxSelect: q.maxSelect,
+        answer: q.answer,
+        hint: 'Đọc kỹ từ khóa trong câu hỏi và đối chiếu đoạn văn.',
+        explanation: q.explanation || `Đáp án chuẩn: ${q.answer}`
+      }));
+      const endNum = qCounter - 1;
+      return {
+        title: startNum === endNum ? `Question ${startNum}` : `Questions ${startNum}–${endNum}`,
+        instruction: grp.instruction,
+        type: grp.type as ReadingQuestionType,
+        legend: grp.legend,
+        imageUrl: grp.imageUrl,
+        questions: qs
+      };
+    });
+  };
+
+  const renumberReadingParts = (parts: ReadingExam['parts']): ReadingExam['parts'] => {
+    let qCounter = 1;
+    return parts.map((p, idx) => ({
+      ...p,
+      partNumber: idx + 1,
+      questionGroups: p.questionGroups.map((g) => {
+        const start = qCounter;
+        const qs = g.questions.map((q) => ({ ...q, id: qCounter++ }));
+        const end = qCounter - 1;
+        return {
+          ...g,
+          title: start === end ? `Question ${start}` : `Questions ${start}–${end}`,
+          questions: qs
+        };
+      })
+    }));
+  };
+
+  const listeningPartToBuiltGroups = (part?: ListeningExam['parts'][number]): BuiltQuestionGroup[] =>
+    part
+      ? part.questionGroups.map((g, gIdx) => ({
+          id: `edit-lg-${Date.now()}-${part.partNumber}-${gIdx}`,
+          type: g.type,
+          instruction: g.instruction,
+          legend: g.legend,
+          imageUrl: g.imageUrl,
+          questions: g.questions.map((q) => ({
+            prompt: q.prompt,
+            options: q.options
+              ? q.options.map((o) =>
+                  o.key && o.key !== o.text ? `${o.key}. ${o.text}` : o.text
+                )
+              : undefined,
+            maxSelect: q.maxSelect,
+            answer: q.answer,
+            explanation: q.explanation
+          }))
+        }))
+      : [];
+
+  const builtGroupsToListeningGroups = (groups: BuiltQuestionGroup[]): ListeningExam['parts'][number]['questionGroups'] => {
+    let qCounter = 1;
+    return groups.map((grp) => {
+      const startNum = qCounter;
+      const qs = grp.questions.map((q) => {
+        const opts = q.options
+          ? q.options.map((optStr) => {
+              const m = optStr.match(/^([A-Z])[.)\s]+(.*)$/i);
+              return m ? { key: m[1].toUpperCase(), text: m[2].trim() } : { key: optStr, text: optStr };
+            })
+          : undefined;
+        return {
+          id: qCounter++,
+          type: grp.type as ListeningQuestionType,
+          prompt: q.prompt,
+          options: opts,
+          maxSelect: q.maxSelect,
+          answer: q.answer,
+          hint: 'Chú ý nghe kỹ từ khóa liên quan.',
+          explanation: q.explanation || `Đáp án đúng: ${q.answer}`
+        };
+      });
+      const endNum = qCounter - 1;
+      return {
+        title: startNum === endNum ? `Question ${startNum}` : `Questions ${startNum}–${endNum}`,
+        instruction: grp.instruction,
+        type: grp.type as ListeningQuestionType,
+        legend: grp.legend,
+        imageUrl: grp.imageUrl,
+        questions: qs
+      };
+    });
+  };
+
+  const renumberListeningParts = (parts: ListeningExam['parts']): ListeningExam['parts'] => {
+    let qCounter = 1;
+    return parts.map((p, idx) => ({
+      ...p,
+      partNumber: idx + 1,
+      questionGroups: p.questionGroups.map((g) => {
+        const start = qCounter;
+        const qs = g.questions.map((q) => ({ ...q, id: qCounter++ }));
+        const end = qCounter - 1;
+        return {
+          ...g,
+          title: start === end ? `Question ${start}` : `Questions ${start}–${end}`,
+          questions: qs
+        };
+      })
+    }));
+  };
+
+  const parseTranscriptLines = (text: string) => {
+    const lines = text
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const idx = line.indexOf(':');
+        if (idx > 0 && idx < 25) {
+          return { speaker: line.slice(0, idx).trim(), text: line.slice(idx + 1).trim() };
+        }
+        return { speaker: 'Speaker', text: line };
+      });
+    return lines.length > 0
+      ? lines
+      : [{ speaker: 'Audio', text: 'Nghe file MP3 đính kèm để trả lời câu hỏi.' }];
+  };
+
+  const findFullReadingsContaining = (singleExam: ReadingExam) => {
+    const keys = new Set(
+      [normMatchKey(singleExam.title), normMatchKey(singleExam.parts[0]?.title)].filter(Boolean)
+    );
+    return readingExams.filter(
+      (ex) =>
+        ex.format === 'full' &&
+        ex.id !== singleExam.id &&
+        ex.parts.some(
+          (p) => p.sourceExamId === singleExam.id || keys.has(normMatchKey(p.title))
+        )
+    );
+  };
+
+  const findFullListeningsContaining = (singleExam: ListeningExam) => {
+    const keys = new Set(
+      [normMatchKey(singleExam.title), normMatchKey(singleExam.parts[0]?.title)].filter(Boolean)
+    );
+    return listeningExams.filter(
+      (ex) =>
+        ex.format === 'full' &&
+        ex.id !== singleExam.id &&
+        ex.parts.some(
+          (p) => p.sourceExamId === singleExam.id || keys.has(normMatchKey(p.title))
+        )
+    );
+  };
+
+  const findFullWritingsContaining = (singleExam: WritingExam) => {
+    const keys = new Set(
+      [normMatchKey(singleExam.title), normMatchKey(singleExam.tasks[0]?.promptTitle)].filter(Boolean)
+    );
+    return writingExams.filter(
+      (ex) =>
+        ex.format === 'full' &&
+        ex.id !== singleExam.id &&
+        ex.tasks.some(
+          (t) => t.sourceExamId === singleExam.id || keys.has(normMatchKey(t.promptTitle))
+        )
+    );
+  };
+
   const resetReadingForm = () => {
     setREditingExam(null);
+    setRPartsDraft([]);
+    setREditPartIdx(0);
+    setRPartTitle('');
+    setRSyncToFull(true);
     setRTitle('');
     setRSource('Not specified');
     setRPassage('Passage 1');
@@ -559,36 +772,57 @@ export const AdminCMS: React.FC = () => {
     setRGroups([]);
   };
 
+  const loadReadingPartToForm = (part?: ReadingExam['parts'][number]) => {
+    setRPartTitle(part?.title || '');
+    setRParagraphs(part ? part.paragraphs.join('\n\n') : '');
+    setRGroups(readingPartToBuiltGroups(part));
+  };
+
+  const commitCurrentReadingPartInto = (
+    parts: ReadingExam['parts'],
+    idx: number,
+    fallbackTitle: string
+  ): ReadingExam['parts'] => {
+    const base = parts[idx];
+    const builtPart: ReadingExam['parts'][number] = {
+      ...base,
+      partNumber: idx + 1,
+      title: (parts.length > 1 ? rPartTitle.trim() : fallbackTitle.trim()) || base?.title || fallbackTitle.trim(),
+      paragraphs: rParagraphs
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+      questionGroups: builtGroupsToReadingGroups(rGroups)
+    };
+    return parts.map((p, i) => (i === idx ? builtPart : p));
+  };
+
+  const switchReadingEditPart = (nextIdx: number) => {
+    if (nextIdx === rEditPartIdx || nextIdx < 0 || nextIdx >= rPartsDraft.length) return;
+    const updated = commitCurrentReadingPartInto(rPartsDraft, rEditPartIdx, rTitle);
+    setRPartsDraft(updated);
+    setREditPartIdx(nextIdx);
+    loadReadingPartToForm(updated[nextIdx]);
+  };
+
   const startEditReading = (exam: ReadingExam) => {
-    const p = exam.parts[0];
     setREditingExam(exam);
+    setRPartsDraft(exam.parts);
+    setREditPartIdx(0);
+    setRSyncToFull(true);
     setRTitle(exam.title);
     setRSource(exam.source?.trim() || 'Not specified');
     setRPassage(exam.passageLabel || 'Passage 1');
-    setRParagraphs(p ? p.paragraphs.join('\n\n') : '');
-    setRGroups(
-      p
-        ? p.questionGroups.map((g, gIdx) => ({
-            id: `edit-rg-${Date.now()}-${gIdx}`,
-            type: g.type,
-            instruction: g.instruction,
-            legend: g.legend,
-            imageUrl: g.imageUrl,
-            questions: g.questions.map((q) => ({
-              prompt: q.prompt,
-              options: q.options,
-              maxSelect: q.maxSelect,
-              answer: q.answer,
-              explanation: q.explanation
-            }))
-          }))
-        : []
-    );
+    loadReadingPartToForm(exam.parts[0]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const resetListeningForm = () => {
     setLEditingExam(null);
+    setLPartsDraft([]);
+    setLEditPartIdx(0);
+    setLPartTitle('');
+    setLSyncToFull(true);
     setLTitle('');
     setLSource('Not specified');
     setLPartLabel('Part 1');
@@ -597,43 +831,59 @@ export const AdminCMS: React.FC = () => {
     setLGroups([]);
   };
 
+  const loadListeningPartToForm = (part?: ListeningExam['parts'][number]) => {
+    setLPartTitle(part?.title || '');
+    setLAudioUrl(part?.audioUrl || '');
+    setLTranscriptText(
+      part ? part.transcript.map((line) => `${line.speaker}: ${line.text}`).join('\n') : ''
+    );
+    setLGroups(listeningPartToBuiltGroups(part));
+  };
+
+  const commitCurrentListeningPartInto = (
+    parts: ListeningExam['parts'],
+    idx: number,
+    fallbackTitle: string
+  ): ListeningExam['parts'] => {
+    const base = parts[idx];
+    const builtPart: ListeningExam['parts'][number] = {
+      ...base,
+      partNumber: idx + 1,
+      title: (parts.length > 1 ? lPartTitle.trim() : fallbackTitle.trim()) || base?.title || fallbackTitle.trim(),
+      context: base?.context || 'Audio bài nghe do trung tâm IELTS Cô Hòa đăng tải.',
+      audioUrl: lAudioUrl || undefined,
+      transcript: parseTranscriptLines(lTranscriptText),
+      questionGroups: builtGroupsToListeningGroups(lGroups)
+    };
+    return parts.map((p, i) => (i === idx ? builtPart : p));
+  };
+
+  const switchListeningEditPart = (nextIdx: number) => {
+    if (nextIdx === lEditPartIdx || nextIdx < 0 || nextIdx >= lPartsDraft.length) return;
+    const updated = commitCurrentListeningPartInto(lPartsDraft, lEditPartIdx, lTitle);
+    setLPartsDraft(updated);
+    setLEditPartIdx(nextIdx);
+    loadListeningPartToForm(updated[nextIdx]);
+  };
+
   const startEditListening = (exam: ListeningExam) => {
-    const p = exam.parts[0];
     setLEditingExam(exam);
+    setLPartsDraft(exam.parts);
+    setLEditPartIdx(0);
+    setLSyncToFull(true);
     setLTitle(exam.title);
     setLSource(exam.source?.trim() || 'Not specified');
     setLPartLabel(exam.partLabel || 'Part 1');
-    setLAudioUrl(p?.audioUrl || '');
-    setLTranscriptText(
-      p ? p.transcript.map((line) => `${line.speaker}: ${line.text}`).join('\n') : ''
-    );
-    setLGroups(
-      p
-        ? p.questionGroups.map((g, gIdx) => ({
-            id: `edit-lg-${Date.now()}-${gIdx}`,
-            type: g.type,
-            instruction: g.instruction,
-            legend: g.legend,
-            imageUrl: g.imageUrl,
-            questions: g.questions.map((q) => ({
-              prompt: q.prompt,
-              options: q.options
-                ? q.options.map((o) =>
-                    o.key && o.key !== o.text ? `${o.key}. ${o.text}` : o.text
-                  )
-                : undefined,
-              maxSelect: q.maxSelect,
-              answer: q.answer,
-              explanation: q.explanation
-            }))
-          }))
-        : []
-    );
+    loadListeningPartToForm(exam.parts[0]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const resetWritingForm = () => {
     setWEditingExam(null);
+    setWTasksDraft([]);
+    setWEditTaskIdx(0);
+    setWPromptTitle('');
+    setWSyncToFull(true);
     setWTitle('');
     setWSource('Not specified');
     setWTaskNum(1);
@@ -646,21 +896,72 @@ export const AdminCMS: React.FC = () => {
     setWPara8('');
   };
 
+  const loadWritingTaskToForm = (task?: WritingExam['tasks'][number]) => {
+    if (!task) return;
+    setWTaskNum(task.taskNumber);
+    setWCategory(task.category);
+    setWPromptTitle(task.promptTitle || '');
+    setWPromptBody(task.promptBody);
+    setWChartImageUrl(task.chartImageUrl || '');
+    setWOutlineText(task.hints.outline.join('\n'));
+    setWSample(task.sampleAnswer);
+    setWPara7(task.paraphraseModels.band7);
+    setWPara8(task.paraphraseModels.band8);
+  };
+
+  const commitCurrentWritingTaskInto = (
+    tasks: WritingExam['tasks'],
+    idx: number,
+    fallbackTitle: string
+  ): WritingExam['tasks'] => {
+    const existing = tasks[idx];
+    const builtTask: WritingExam['tasks'][number] = {
+      ...existing,
+      taskNumber: wTaskNum,
+      minWords: wTaskNum === 1 ? 150 : 250,
+      recommendedMinutes: wTaskNum === 1 ? 20 : 40,
+      category: wCategory,
+      promptTitle:
+        (tasks.length > 1 ? wPromptTitle.trim() : fallbackTitle.trim()) ||
+        existing?.promptTitle ||
+        fallbackTitle.trim(),
+      promptBody: wPromptBody.trim(),
+      chart: existing?.chart,
+      chartImageUrl: wChartImageUrl || undefined,
+      hints: {
+        outline: wOutlineText
+          ? wOutlineText.split(/\n+/).filter(Boolean)
+          : ['Introduction: Paraphrase đề bài.', 'Body 1 & Body 2: Phân tích chi tiết.', 'Conclusion / Overview.'],
+        usefulVocab: existing?.hints?.usefulVocab || ['illustrate', 'substantially', 'notable trend', 'in contrast']
+      },
+      sampleAnswer: wSample.trim() || 'Bài mẫu đang được giáo viên cập nhật.',
+      paraphraseModels: {
+        band7: wPara7.trim() || wPromptBody.trim(),
+        band8: wPara8.trim() || wPara7.trim() || wPromptBody.trim(),
+        keyUpgrades: existing?.paraphraseModels?.keyUpgrades || [
+          { original: 'shows / believes', upgraded: 'illustrates / contends' }
+        ]
+      }
+    };
+    return tasks.map((t, i) => (i === idx ? builtTask : t));
+  };
+
+  const switchWritingEditTask = (nextIdx: number) => {
+    if (nextIdx === wEditTaskIdx || nextIdx < 0 || nextIdx >= wTasksDraft.length) return;
+    const updated = commitCurrentWritingTaskInto(wTasksDraft, wEditTaskIdx, wTitle);
+    setWTasksDraft(updated);
+    setWEditTaskIdx(nextIdx);
+    loadWritingTaskToForm(updated[nextIdx]);
+  };
+
   const startEditWriting = (exam: WritingExam) => {
-    const t = exam.tasks[0];
     setWEditingExam(exam);
+    setWTasksDraft(exam.tasks);
+    setWEditTaskIdx(0);
+    setWSyncToFull(true);
     setWTitle(exam.title);
     setWSource(exam.source?.trim() || 'Not specified');
-    if (t) {
-      setWTaskNum(t.taskNumber);
-      setWCategory(t.category);
-      setWPromptBody(t.promptBody);
-      setWChartImageUrl(t.chartImageUrl || '');
-      setWOutlineText(t.hints.outline.join('\n'));
-      setWSample(t.sampleAnswer);
-      setWPara7(t.paraphraseModels.band7);
-      setWPara8(t.paraphraseModels.band8);
-    }
+    loadWritingTaskToForm(exam.tasks[0]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -782,40 +1083,27 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tiêu đề, đoạn văn và bấm "Lưu nhóm" ít nhất 1 nhóm câu hỏi.');
       return;
     }
-    let qCounter = 1;
-    const questionGroups = rGroups.map((grp) => {
-      const startNum = qCounter;
-      const qs = grp.questions.map((q) => ({
-        id: qCounter++,
-        type: grp.type as ReadingQuestionType,
-        prompt: q.prompt,
-        options: q.options,
-        maxSelect: q.maxSelect,
-        answer: q.answer,
-        hint: 'Đọc kỹ từ khóa trong câu hỏi và đối chiếu đoạn văn.',
-        explanation: q.explanation || `Đáp án chuẩn: ${q.answer}`
-      }));
-      const endNum = qCounter - 1;
-      return {
-        title: startNum === endNum ? `Question ${startNum}` : `Questions ${startNum}–${endNum}`,
-        instruction: grp.instruction,
-        type: grp.type as ReadingQuestionType,
-        legend: grp.legend,
-        imageUrl: grp.imageUrl,
-        questions: qs
-      };
-    });
 
-    const firstPart = {
-      partNumber: 1,
-      title: rEditingExam?.parts[0]?.title || rTitle.trim(),
-      paragraphs: rParagraphs
-        .split(/\n+/)
-        .map((p) => p.trim())
-        .filter(Boolean),
-      questionGroups
-    };
-    const extraParts = rEditingExam ? rEditingExam.parts.slice(1) : [];
+    const rawParts =
+      rEditingExam && rPartsDraft.length > 0
+        ? commitCurrentReadingPartInto(rPartsDraft, rEditPartIdx, rTitle)
+        : [
+            {
+              partNumber: 1,
+              title: rTitle.trim(),
+              paragraphs: rParagraphs
+                .split(/\n+/)
+                .map((p) => p.trim())
+                .filter(Boolean),
+              questionGroups: builtGroupsToReadingGroups(rGroups)
+            }
+          ];
+
+    const finalParts = renumberReadingParts(rawParts);
+    const allQuestionTypes = Array.from(
+      new Set(finalParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+    );
+
     const newExam: ReadingExam = {
       id: rEditingExam?.id || `read-custom-${Date.now()}`,
       title: rTitle.trim(),
@@ -828,17 +1116,54 @@ export const AdminCMS: React.FC = () => {
         : rFormat === 'full'
         ? 'Full 3 Passages'
         : rPassage,
-      questionTypes: Array.from(new Set(rGroups.map((g) => g.type as ReadingQuestionType))),
+      questionTypes: allQuestionTypes,
       defaultMinutes: rEditingExam?.defaultMinutes || (rFormat === 'full' ? 60 : 20),
       attemptsCount: rEditingExam?.attemptsCount || 1,
       coverGradient: rEditingExam?.coverGradient || 'from-brand-700 via-brand-600 to-accent-500',
       tag: rEditingExam?.tag || 'Đề mới đăng',
-      parts: [firstPart, ...extraParts]
+      parts: finalParts
     };
     await saveContentItem('reading', newExam);
+
+    let syncedFullCount = 0;
+    if (rEditingExam && rEditingExam.format === 'single' && rSyncToFull && finalParts[0]) {
+      const oldKeys = new Set(
+        [normMatchKey(rEditingExam.title), normMatchKey(rEditingExam.parts[0]?.title)].filter(Boolean)
+      );
+      const targets = findFullReadingsContaining(rEditingExam);
+      for (const fullEx of targets) {
+        const nextParts = renumberReadingParts(
+          fullEx.parts.map((p) =>
+            p.sourceExamId === rEditingExam.id || oldKeys.has(normMatchKey(p.title))
+              ? {
+                  ...finalParts[0],
+                  partNumber: p.partNumber,
+                  sourceExamId: newExam.id
+                }
+              : p
+          )
+        );
+        const nextTypes = Array.from(
+          new Set(nextParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+        );
+        await saveContentItem('reading', {
+          ...fullEx,
+          questionTypes: nextTypes,
+          parts: nextParts
+        });
+        syncedFullCount++;
+      }
+    }
+
     const wasEditing = Boolean(rEditingExam);
     resetReadingForm();
-    notify(wasEditing ? 'Đã cập nhật đề Reading thành công!' : 'Đã đăng đề Reading mới lên hệ thống!');
+    notify(
+      wasEditing
+        ? syncedFullCount > 0
+          ? `Đã cập nhật đề Reading và tự động đồng bộ vào ${syncedFullCount} đề Full chứa bài này!`
+          : 'Đã cập nhật đề Reading thành công!'
+        : 'Đã đăng đề Reading mới lên hệ thống!'
+    );
   };
 
   const handleSaveListening = async (e: React.FormEvent) => {
@@ -847,59 +1172,6 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tiêu đề và bấm "Lưu nhóm" ít nhất 1 nhóm câu hỏi Listening.');
       return;
     }
-    const lines = lTranscriptText
-      .split(/\n+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const idx = line.indexOf(':');
-        if (idx > 0 && idx < 25) {
-          return { speaker: line.slice(0, idx).trim(), text: line.slice(idx + 1).trim() };
-        }
-        return { speaker: 'Speaker', text: line };
-      });
-
-    let qCounter = 1;
-    const questionGroups = lGroups.map((grp) => {
-      const startNum = qCounter;
-      const qs = grp.questions.map((q) => {
-        const opts = q.options
-          ? q.options.map((optStr) => {
-              const m = optStr.match(/^([A-H])[.)\s]+(.*)$/i);
-              return m ? { key: m[1].toUpperCase(), text: m[2].trim() } : { key: optStr, text: optStr };
-            })
-          : undefined;
-        return {
-          id: qCounter++,
-          type: grp.type as ListeningQuestionType,
-          prompt: q.prompt,
-          options: opts,
-          maxSelect: q.maxSelect,
-          answer: q.answer,
-          hint: 'Chú ý nghe kỹ từ khóa liên quan.',
-          explanation: q.explanation || `Đáp án đúng: ${q.answer}`
-        };
-      });
-      const endNum = qCounter - 1;
-      return {
-        title: startNum === endNum ? `Question ${startNum}` : `Questions ${startNum}–${endNum}`,
-        instruction: grp.instruction,
-        type: grp.type as ListeningQuestionType,
-        legend: grp.legend,
-        imageUrl: grp.imageUrl,
-        questions: qs
-      };
-    });
-
-    const firstPart = {
-      partNumber: 1,
-      title: lEditingExam?.parts[0]?.title || lTitle.trim(),
-      context: lEditingExam?.parts[0]?.context || 'Audio bài nghe do trung tâm IELTS Cô Hòa đăng tải.',
-      audioUrl: lAudioUrl || undefined,
-      transcript: lines.length > 0 ? lines : [{ speaker: 'Audio', text: 'Nghe file MP3 đính kèm để trả lời câu hỏi.' }],
-      questionGroups
-    };
-    const extraParts = lEditingExam ? lEditingExam.parts.slice(1) : [];
 
     if (!lEditingExam) {
       const dup = listeningExams.find(
@@ -912,22 +1184,78 @@ export const AdminCMS: React.FC = () => {
       }
     }
 
+    const rawParts =
+      lEditingExam && lPartsDraft.length > 0
+        ? commitCurrentListeningPartInto(lPartsDraft, lEditPartIdx, lTitle)
+        : [
+            {
+              partNumber: 1,
+              title: lTitle.trim(),
+              context: 'Audio bài nghe do trung tâm IELTS Cô Hòa đăng tải.',
+              audioUrl: lAudioUrl || undefined,
+              transcript: parseTranscriptLines(lTranscriptText),
+              questionGroups: builtGroupsToListeningGroups(lGroups)
+            }
+          ];
+
+    const finalParts = renumberListeningParts(rawParts);
+    const allQuestionTypes = Array.from(
+      new Set(finalParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+    );
+
     const newExam: ListeningExam = {
       id: lEditingExam?.id || `list-custom-${Date.now()}`,
       title: lTitle.trim(),
       format: lEditingExam?.format || 'single',
       source: lSource.trim() || 'Not specified',
       partLabel: lEditingExam?.format === 'full' ? lEditingExam.partLabel : lPartLabel,
-      questionTypes: Array.from(new Set(lGroups.map((g) => g.type as ListeningQuestionType))),
+      questionTypes: allQuestionTypes,
       defaultMinutes: lEditingExam?.defaultMinutes || 10,
       attemptsCount: lEditingExam?.attemptsCount || 1,
       tag: lEditingExam?.tag || 'Đề mới đăng',
-      parts: [firstPart, ...extraParts]
+      parts: finalParts
     };
     await saveContentItem('listening', newExam);
+
+    let syncedFullCount = 0;
+    if (lEditingExam && lEditingExam.format === 'single' && lSyncToFull && finalParts[0]) {
+      const oldKeys = new Set(
+        [normMatchKey(lEditingExam.title), normMatchKey(lEditingExam.parts[0]?.title)].filter(Boolean)
+      );
+      const targets = findFullListeningsContaining(lEditingExam);
+      for (const fullEx of targets) {
+        const nextParts = renumberListeningParts(
+          fullEx.parts.map((p) =>
+            p.sourceExamId === lEditingExam.id || oldKeys.has(normMatchKey(p.title))
+              ? {
+                  ...finalParts[0],
+                  partNumber: p.partNumber,
+                  sourceExamId: newExam.id
+                }
+              : p
+          )
+        );
+        const nextTypes = Array.from(
+          new Set(nextParts.flatMap((p) => p.questionGroups.map((g) => g.type)))
+        );
+        await saveContentItem('listening', {
+          ...fullEx,
+          questionTypes: nextTypes,
+          parts: nextParts
+        });
+        syncedFullCount++;
+      }
+    }
+
     const wasEditing = Boolean(lEditingExam);
     resetListeningForm();
-    notify(wasEditing ? 'Đã cập nhật đề Listening thành công!' : 'Đã đăng đề Listening mới lên hệ thống!');
+    notify(
+      wasEditing
+        ? syncedFullCount > 0
+          ? `Đã cập nhật đề Listening và tự động đồng bộ vào ${syncedFullCount} đề Full chứa bài này!`
+          : 'Đã cập nhật đề Listening thành công!'
+        : 'Đã đăng đề Listening mới lên hệ thống!'
+    );
   };
 
   const handleSaveWriting = async (e: React.FormEvent) => {
@@ -936,32 +1264,27 @@ export const AdminCMS: React.FC = () => {
       notify('Vui lòng nhập tiêu đề và nội dung đề bài Writing.');
       return;
     }
-    const existingFirst = wEditingExam?.tasks[0];
-    const updatedFirst = {
-      taskNumber: wTaskNum,
-      minWords: wTaskNum === 1 ? 150 : 250,
-      recommendedMinutes: wTaskNum === 1 ? 20 : 40,
-      category: wCategory,
-      promptTitle: wTitle.trim(),
-      promptBody: wPromptBody.trim(),
-      chart: existingFirst?.chart,
-      chartImageUrl: wChartImageUrl || undefined,
-      hints: {
-        outline: wOutlineText
-          ? wOutlineText.split(/\n+/).filter(Boolean)
-          : ['Introduction: Paraphrase đề bài.', 'Body 1 & Body 2: Phân tích chi tiết.', 'Conclusion / Overview.'],
-        usefulVocab: existingFirst?.hints?.usefulVocab || ['illustrate', 'substantially', 'notable trend', 'in contrast']
-      },
-      sampleAnswer: wSample.trim() || 'Bài mẫu đang được giáo viên cập nhật.',
-      paraphraseModels: {
-        band7: wPara7.trim() || wPromptBody.trim(),
-        band8: wPara8.trim() || wPara7.trim() || wPromptBody.trim(),
-        keyUpgrades: existingFirst?.paraphraseModels?.keyUpgrades || [
-          { original: 'shows / believes', upgraded: 'illustrates / contends' }
-        ]
-      }
-    };
-    const extraTasks = wEditingExam ? wEditingExam.tasks.slice(1) : [];
+
+    const finalTasks =
+      wEditingExam && wTasksDraft.length > 0
+        ? commitCurrentWritingTaskInto(wTasksDraft, wEditTaskIdx, wTitle)
+        : commitCurrentWritingTaskInto(
+            [
+              {
+                taskNumber: wTaskNum,
+                minWords: wTaskNum === 1 ? 150 : 250,
+                recommendedMinutes: wTaskNum === 1 ? 20 : 40,
+                category: wCategory,
+                promptTitle: wTitle.trim(),
+                promptBody: wPromptBody.trim(),
+                hints: { outline: [], usefulVocab: [] },
+                sampleAnswer: '',
+                paraphraseModels: { band7: '', band8: '', keyUpgrades: [] }
+              }
+            ],
+            0,
+            wTitle
+          );
 
     const newExam: WritingExam = {
       id: wEditingExam?.id || `write-custom-${Date.now()}`,
@@ -970,18 +1293,46 @@ export const AdminCMS: React.FC = () => {
       source: wSource.trim() || 'Not specified',
       taskLabel: wEditingExam?.format === 'full' ? wEditingExam.taskLabel : `Task ${wTaskNum}`,
       taskType: wEditingExam?.format === 'full' ? undefined : wTaskNum === 1 ? 'Task 1' : 'Task 2',
-      category: wCategory,
+      category: finalTasks[0]?.category || wCategory,
       defaultMinutes: wEditingExam?.defaultMinutes || (wTaskNum === 1 ? 20 : 40),
       attemptsCount: wEditingExam?.attemptsCount || 1,
-      tag: wEditingExam?.tag || wCategory,
-      tasks: [updatedFirst, ...extraTasks]
+      tag: wEditingExam?.tag || finalTasks[0]?.category || wCategory,
+      tasks: finalTasks
     };
     await saveContentItem('writing', newExam);
+
+    let syncedFullCount = 0;
+    if (wEditingExam && wEditingExam.format === 'single' && wSyncToFull && finalTasks[0]) {
+      const oldKeys = new Set(
+        [normMatchKey(wEditingExam.title), normMatchKey(wEditingExam.tasks[0]?.promptTitle)].filter(Boolean)
+      );
+      const targets = findFullWritingsContaining(wEditingExam);
+      for (const fullEx of targets) {
+        const nextTasks = fullEx.tasks.map((t) =>
+          t.sourceExamId === wEditingExam.id || oldKeys.has(normMatchKey(t.promptTitle))
+            ? {
+                ...finalTasks[0],
+                taskNumber: t.taskNumber,
+                sourceExamId: newExam.id
+              }
+            : t
+        );
+        await saveContentItem('writing', {
+          ...fullEx,
+          category: nextTasks[0]?.category || fullEx.category,
+          tasks: nextTasks
+        });
+        syncedFullCount++;
+      }
+    }
+
     const wasEditing = Boolean(wEditingExam);
     resetWritingForm();
     notify(
       wasEditing
-        ? 'Đã cập nhật đề Writing thành công!'
+        ? syncedFullCount > 0
+          ? `Đã cập nhật đề Writing và tự động đồng bộ vào ${syncedFullCount} đề Full chứa bài này!`
+          : 'Đã cập nhật đề Writing thành công!'
         : 'Đã đăng đề Writing (đồng bộ tự động sang mục Paraphrase)!'
     );
   };
@@ -1002,6 +1353,7 @@ export const AdminCMS: React.FC = () => {
         const p = src.parts[0];
         return {
           ...p,
+          sourceExamId: src.id,
           partNumber: idx + 1,
           questionGroups: p.questionGroups.map((g) => {
             const start = qCounter;
@@ -1057,6 +1409,7 @@ export const AdminCMS: React.FC = () => {
         const p = src.parts[0];
         return {
           ...p,
+          sourceExamId: src.id,
           partNumber: idx + 1,
           questionGroups: p.questionGroups.map((g) => {
             const start = qCounter;
@@ -1113,8 +1466,8 @@ export const AdminCMS: React.FC = () => {
       attemptsCount: 1,
       tag: 'Full Test CBT',
       tasks: [
-        { ...t1Exam.tasks[0], taskNumber: 1 },
-        { ...t2Exam.tasks[0], taskNumber: 2 }
+        { ...t1Exam.tasks[0], taskNumber: 1, sourceExamId: t1Exam.id },
+        { ...t2Exam.tasks[0], taskNumber: 2, sourceExamId: t2Exam.id }
       ]
     };
     await saveContentItem('writing', fullExam);
@@ -1505,9 +1858,12 @@ export const AdminCMS: React.FC = () => {
                       const reader = new FileReader();
                       reader.onload = () => {
                         const parsed = parseReadingImportText(String(reader.result));
-                        if (parsed.title) setRTitle(parsed.title);
-                        if (parsed.source) setRSource(parsed.source);
-                        if (parsed.passageLabel) setRPassage(parsed.passageLabel);
+                        if (parsed.title) {
+                          if (rPartsDraft.length > 1) setRPartTitle(parsed.title);
+                          else setRTitle(parsed.title);
+                        }
+                        if (parsed.source && rPartsDraft.length <= 1) setRSource(parsed.source);
+                        if (parsed.passageLabel && rPartsDraft.length <= 1) setRPassage(parsed.passageLabel);
                         if (parsed.paragraphsText) setRParagraphs(parsed.paragraphsText);
                         if (parsed.groups.length > 0) setRGroups(parsed.groups);
                         notify(`Đã nhập xong ${parsed.groups.length} nhóm câu hỏi Reading từ file!`);
@@ -1520,6 +1876,60 @@ export const AdminCMS: React.FC = () => {
               </div>
             </div>
             {renderEditingBanner(rEditingExam?.title, resetReadingForm)}
+            {rEditingExam && rEditingExam.format === 'single' && (() => {
+              const linkedFulls = findFullReadingsContaining(rEditingExam);
+              if (linkedFulls.length === 0) return null;
+              return (
+                <label className="flex items-start gap-2.5 rounded-xl bg-brand-50/80 border border-brand-200 px-3.5 py-2.5 text-xs text-brand-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rSyncToFull}
+                    onChange={(e) => setRSyncToFull(e.target.checked)}
+                    className="mt-0.5 accent-brand-600 rounded"
+                  />
+                  <span>
+                    <strong>Tự động đồng bộ vào {linkedFulls.length} đề Full đang chứa bài này:</strong>{' '}
+                    {linkedFulls.map((f) => f.title).join(', ')}
+                  </span>
+                </label>
+              );
+            })()}
+            {rEditingExam && rPartsDraft.length > 1 && (
+              <div className="rounded-xl bg-brand-50/70 border border-brand-200 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-brand-900">
+                    Đang sửa đề Full Reading ({rPartsDraft.length} Passages) — Chọn Passage muốn chỉnh sửa:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {rPartsDraft.map((p, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => switchReadingEditPart(idx)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          idx === rEditPartIdx
+                            ? 'bg-brand-600 text-white shadow-sm'
+                            : 'bg-white border border-brand-200 text-brand-800 hover:bg-brand-100'
+                        }`}
+                      >
+                        Passage {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Tiêu đề riêng của Passage {rEditPartIdx + 1}
+                  </label>
+                  <input
+                    value={rPartTitle}
+                    onChange={(e) => setRPartTitle(e.target.value)}
+                    placeholder={`Tiêu đề Passage ${rEditPartIdx + 1}`}
+                    className="w-full rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tên bài đọc</label>
@@ -1674,9 +2084,12 @@ export const AdminCMS: React.FC = () => {
                       const reader = new FileReader();
                       reader.onload = () => {
                         const parsed = parseListeningImportText(String(reader.result));
-                        if (parsed.title) setLTitle(parsed.title);
-                        if (parsed.source) setLSource(parsed.source);
-                        if (parsed.partLabel) setLPartLabel(parsed.partLabel);
+                        if (parsed.title) {
+                          if (lPartsDraft.length > 1) setLPartTitle(parsed.title);
+                          else setLTitle(parsed.title);
+                        }
+                        if (parsed.source && lPartsDraft.length <= 1) setLSource(parsed.source);
+                        if (parsed.partLabel && lPartsDraft.length <= 1) setLPartLabel(parsed.partLabel);
                         if (parsed.transcriptText) setLTranscriptText(parsed.transcriptText);
                         if (parsed.groups.length > 0) setLGroups(parsed.groups);
                         notify(`Đã nhập xong ${parsed.groups.length} nhóm câu hỏi Listening từ file!`);
@@ -1689,6 +2102,60 @@ export const AdminCMS: React.FC = () => {
               </div>
             </div>
             {renderEditingBanner(lEditingExam?.title, resetListeningForm)}
+            {lEditingExam && lEditingExam.format === 'single' && (() => {
+              const linkedFulls = findFullListeningsContaining(lEditingExam);
+              if (linkedFulls.length === 0) return null;
+              return (
+                <label className="flex items-start gap-2.5 rounded-xl bg-brand-50/80 border border-brand-200 px-3.5 py-2.5 text-xs text-brand-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lSyncToFull}
+                    onChange={(e) => setLSyncToFull(e.target.checked)}
+                    className="mt-0.5 accent-brand-600 rounded"
+                  />
+                  <span>
+                    <strong>Tự động đồng bộ vào {linkedFulls.length} đề Full đang chứa bài này:</strong>{' '}
+                    {linkedFulls.map((f) => f.title).join(', ')}
+                  </span>
+                </label>
+              );
+            })()}
+            {lEditingExam && lPartsDraft.length > 1 && (
+              <div className="rounded-xl bg-brand-50/70 border border-brand-200 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-brand-900">
+                    Đang sửa đề Full Listening ({lPartsDraft.length} Parts) — Chọn Part muốn chỉnh sửa:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {lPartsDraft.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => switchListeningEditPart(idx)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          idx === lEditPartIdx
+                            ? 'bg-brand-600 text-white shadow-sm'
+                            : 'bg-white border border-brand-200 text-brand-800 hover:bg-brand-100'
+                        }`}
+                      >
+                        Part {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Tiêu đề riêng của Part {lEditPartIdx + 1}
+                  </label>
+                  <input
+                    value={lPartTitle}
+                    onChange={(e) => setLPartTitle(e.target.value)}
+                    placeholder={`Tiêu đề Part ${lEditPartIdx + 1}`}
+                    className="w-full rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Tiêu đề bài nghe</label>
@@ -1857,6 +2324,60 @@ export const AdminCMS: React.FC = () => {
               {wEditingExam ? 'Chỉnh sửa đề Writing' : 'Thêm đề Writing (Tự động đồng bộ mục Paraphrase)'}
             </h2>
             {renderEditingBanner(wEditingExam?.title, resetWritingForm)}
+            {wEditingExam && wEditingExam.format === 'single' && (() => {
+              const linkedFulls = findFullWritingsContaining(wEditingExam);
+              if (linkedFulls.length === 0) return null;
+              return (
+                <label className="flex items-start gap-2.5 rounded-xl bg-brand-50/80 border border-brand-200 px-3.5 py-2.5 text-xs text-brand-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={wSyncToFull}
+                    onChange={(e) => setWSyncToFull(e.target.checked)}
+                    className="mt-0.5 accent-brand-600 rounded"
+                  />
+                  <span>
+                    <strong>Tự động đồng bộ vào {linkedFulls.length} đề Full đang chứa bài này:</strong>{' '}
+                    {linkedFulls.map((f) => f.title).join(', ')}
+                  </span>
+                </label>
+              );
+            })()}
+            {wEditingExam && wTasksDraft.length > 1 && (
+              <div className="rounded-xl bg-brand-50/70 border border-brand-200 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-brand-900">
+                    Đang sửa đề Full Writing ({wTasksDraft.length} Tasks) — Chọn Task muốn chỉnh sửa:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {wTasksDraft.map((t, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => switchWritingEditTask(idx)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          idx === wEditTaskIdx
+                            ? 'bg-brand-600 text-white shadow-sm'
+                            : 'bg-white border border-brand-200 text-brand-800 hover:bg-brand-100'
+                        }`}
+                      >
+                        Task {t.taskNumber}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Tiêu đề riêng của Task {wTaskNum}
+                  </label>
+                  <input
+                    value={wPromptTitle}
+                    onChange={(e) => setWPromptTitle(e.target.value)}
+                    placeholder={`Tiêu đề Task ${wTaskNum}`}
+                    className="w-full rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 value={wTitle}

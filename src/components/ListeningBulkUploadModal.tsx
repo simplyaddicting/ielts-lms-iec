@@ -133,12 +133,12 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
         return false;
       });
 
-      // Refine group types with smart suggestion
+      // Refine group types with smart suggestion (only use the group's own imageUrl, never the part-level diagramFile)
       const refinedGroups = parsed.groups.map((grp) => {
         const suggested = suggestListeningGroupType({
           type: grp.type as ListeningQuestionType,
           instruction: grp.instruction,
-          imageUrl: diagramFile ? 'pending-diagram' : grp.imageUrl,
+          imageUrl: grp.imageUrl,
           legend: grp.legend,
           questions: grp.questions.map((q) => ({
             options: q.options?.map((o) => ({ key: o.charAt(0), text: o })),
@@ -262,6 +262,7 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
     try {
       const uploadedAudioUrls = new Map<string, string>();
       const uploadedImageUrls = new Map<string, string>();
+      const singleExamIds = new Map<string, string>();
 
       for (let idx = 0; idx < activeItems.length; idx++) {
         const item = activeItems[idx];
@@ -280,8 +281,10 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
         }
 
         const { part } = buildPartFromItem(item, 1, audioUrl, diagramUrl, 1);
+        const singleId = `list-bulk-${Date.now()}-${idx}`;
+        singleExamIds.set(item.id, singleId);
         const exam: ListeningExam = {
-          id: `list-bulk-${Date.now()}-${idx}`,
+          id: singleId,
           title: item.title,
           format: 'single',
           source: defaultSource.trim() || item.source,
@@ -321,7 +324,7 @@ export const ListeningBulkUploadModal: React.FC<ListeningBulkUploadModalProps> =
                 uploadedImageUrls.get(pItem.id),
                 qNext
               );
-              parts.push(built.part);
+              parts.push({ ...built.part, sourceExamId: singleExamIds.get(pItem.id) });
               qNext = built.nextQ;
             }
             const fullTitle =

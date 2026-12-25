@@ -124,6 +124,7 @@ export interface ReadingQuestionGroup {
 
 export interface ReadingPart {
   partNumber: number; // 1, 2, 3
+  sourceExamId?: string; // Optional link back to original single-passage exam
   title: string;
   subtitle?: string;
   paragraphs: string[];
@@ -172,6 +173,7 @@ export interface ListeningQuestion {
 
 export interface ListeningPart {
   partNumber: number; // 1, 2, 3, 4
+  sourceExamId?: string; // Optional link back to original single-part exam
   title: string;
   context: string;
   audioUrl?: string; // Optional real MP3 uploaded by center
@@ -225,6 +227,7 @@ export interface WritingChartData {
 
 export interface WritingTaskItem {
   taskNumber: 1 | 2;
+  sourceExamId?: string; // Optional link back to original single-task exam
   minWords: number;
   recommendedMinutes: number;
   category: WritingCategory;
