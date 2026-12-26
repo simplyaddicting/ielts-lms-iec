@@ -52,6 +52,29 @@ export function samplePart3Questions(
 }
 
 /**
+ * Ensure any Full Speaking exam (including older saved ones) caps Part 3 at 4 questions
+ * and Part 2 at 1 cue card while keeping deterministic selection per exam.
+ */
+export function normalizeFullSpeakingExam(exam: SpeakingExam): SpeakingExam {
+  if (exam.format !== 'full') return exam;
+  const p1 = exam.questions.filter((q) => q.partNumber === 1);
+  const p2 = exam.questions.filter((q) => q.partNumber === 2);
+  const p3 = exam.questions.filter((q) => q.partNumber === 3);
+  if (p3.length <= 4 && p2.length <= 1) return exam;
+
+  const trimmed = [
+    ...p1,
+    ...p2.slice(0, 1),
+    ...samplePart3Questions(p3, 4, `${exam.id}-p3`)
+  ].map((q, idx) => ({ ...q, id: idx + 1 }));
+
+  return {
+    ...exam,
+    questions: trimmed
+  };
+}
+
+/**
  * Resolve the effective SpeakingExam for a FullTestExam.
  * Supports composing from 3 Part 1 topics (max 3 questions each, 8-9 total) + Part 2 + Part 3,
  * or falling back to a single `speakingId` exam.
@@ -112,7 +135,8 @@ export function resolveFullTestSpeaking(
     }
   }
 
-  return speakingExams.find((e) => e.id === ft.speakingId);
+  const fallback = speakingExams.find((e) => e.id === ft.speakingId);
+  return fallback ? normalizeFullSpeakingExam(fallback) : undefined;
 }
 
 const normalizeSpeakingTitle = (title?: string) =>

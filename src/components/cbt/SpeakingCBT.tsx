@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   ArrowLeft,
   Mic,
@@ -32,6 +32,7 @@ import { SpeakingAIFeedbackPanel } from './SpeakingAIFeedbackPanel';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
+import { normalizeFullSpeakingExam } from '../../utils/fullTestSpeaking';
 
 interface SpeakingCBTProps {
   exam: SpeakingExam;
@@ -75,12 +76,13 @@ function getContinuousSpeakDuration(q: SpeakingQuestionItem): number {
 }
 
 export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
-  exam,
+  exam: rawExam,
   config,
   initialDraft,
   fullTestMeta,
   onExit
 }) => {
+  const exam = useMemo(() => normalizeFullSpeakingExam(rawExam), [rawExam]);
   const {
     addScoreRecord,
     recordAIUsage,
