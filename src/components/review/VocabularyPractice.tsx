@@ -18,25 +18,143 @@ import {
   Building2,
   Shuffle,
   Trash2,
-  Edit3
+  Edit3,
+  Users,
+  HeartHandshake,
+  Heart,
+  Smile,
+  Brain,
+  TrendingUp,
+  Briefcase,
+  Globe,
+  Plane,
+  Utensils,
+  Stethoscope,
+  Scale,
+  Tv,
+  Palette,
+  Dumbbell,
+  Coins,
+  Clock,
+  Bookmark,
+  MessageCircle,
+  Lightbulb,
+  LucideIcon
 } from 'lucide-react';
 import { VocabCard, VocabTopic } from '../../types';
 import { useApp } from '../../context/AppContext';
 
-const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+type IconComponent = LucideIcon;
+
+const ICON_MAP: Record<string, IconComponent> = {
   Leaf,
   Cpu,
   GraduationCap,
-  Building2
+  Building2,
+  Users,
+  HeartHandshake,
+  Heart,
+  Smile,
+  Brain,
+  TrendingUp,
+  Briefcase,
+  Globe,
+  Plane,
+  Utensils,
+  Stethoscope,
+  Scale,
+  Tv,
+  Palette,
+  Dumbbell,
+  Coins,
+  Clock,
+  Bookmark,
+  MessageCircle,
+  Lightbulb
 };
 
-const TOPIC_HEADER_TONES: Record<string, string> = {
-  'vocab-env': 'bg-emerald-700',
-  'vocab-tech': 'bg-brand-800',
-  'vocab-edu': 'bg-amber-700',
-  'vocab-urban': 'bg-slate-800',
-  'saved-vocabulary-phrases': 'bg-indigo-800'
-};
+interface VocabThemePreset {
+  headerBg: string;
+  barBg: string;
+  accentText: string;
+  badgeBg: string;
+}
+
+const VOCAB_THEME_PALETTE: VocabThemePreset[] = [
+  { headerBg: '#0F766E', barBg: '#0F766E', accentText: '#0F766E', badgeBg: 'rgba(15, 118, 110, 0.12)' }, // Teal
+  { headerBg: '#4338CA', barBg: '#4338CA', accentText: '#4338CA', badgeBg: 'rgba(67, 56, 202, 0.12)' }, // Indigo
+  { headerBg: '#B45309', barBg: '#B45309', accentText: '#B45309', badgeBg: 'rgba(180, 83, 9, 0.12)' },  // Amber
+  { headerBg: '#BE123C', barBg: '#BE123C', accentText: '#BE123C', badgeBg: 'rgba(190, 18, 60, 0.12)' }, // Rose
+  { headerBg: '#15803D', barBg: '#15803D', accentText: '#15803D', badgeBg: 'rgba(21, 128, 61, 0.12)' }, // Emerald
+  { headerBg: '#0369A1', barBg: '#0369A1', accentText: '#0369A1', badgeBg: 'rgba(3, 105, 161, 0.12)' }, // Ocean
+  { headerBg: '#7C3AED', barBg: '#7C3AED', accentText: '#7C3AED', badgeBg: 'rgba(124, 58, 237, 0.12)' }, // Violet
+  { headerBg: '#C2410C', barBg: '#C2410C', accentText: '#C2410C', badgeBg: 'rgba(194, 65, 12, 0.12)' }, // Terracotta
+  { headerBg: '#4D7C0F', barBg: '#4D7C0F', accentText: '#4D7C0F', badgeBg: 'rgba(77, 124, 15, 0.12)' }, // Olive
+  { headerBg: '#9D174D', barBg: '#9D174D', accentText: '#9D174D', badgeBg: 'rgba(157, 23, 77, 0.12)' }  // Berry
+];
+
+function hashTopicSeed(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+function getTopicVisual(topic: VocabTopic, index: number): { icon: IconComponent; theme: VocabThemePreset } {
+  if (topic.id === SAVED_PHRASES_TOPIC_ID) {
+    return { icon: Bookmark, theme: VOCAB_THEME_PALETTE[1] };
+  }
+
+  const key = `${topic.title} ${topic.subtitle}`.toLowerCase();
+  const keywordRules: [RegExp, IconComponent, number][] = [
+    [/change|trend|develop|progress|evolv|transform|growth/, TrendingUp, 5],
+    [/family|parent|child|relative|home|household/, Users, 2],
+    [/relation|friend|partner|social|communicat|community/, HeartHandshake, 3],
+    [/appear|look|beauty|fashion|cloth|style|face/, Smile, 7],
+    [/character|behavi|personal|psycholog|mind|habit|attitude/, Brain, 6],
+    [/feel|emot|mood|happy|stress|mental|joy/, Heart, 9],
+    [/environ|nature|climat|eco|green|animal|planet|weather/, Leaf, 4],
+    [/tech|comput|digital|internet|ai|science|innovat/, Cpu, 1],
+    [/edu|school|study|learn|univers|academic|student/, GraduationCap, 2],
+    [/city|urban|hous|build|architect|town|transport/, Building2, 0],
+    [/work|job|career|business|compan|office|employ/, Briefcase, 5],
+    [/travel|tour|holiday|trip|flight|journey|vacation/, Plane, 0],
+    [/food|diet|cook|eat|restaurant|nutrit|meal/, Utensils, 7],
+    [/health|medic|doctor|ill|disease|fit|hospital/, Stethoscope, 4],
+    [/law|crime|govern|politic|justice|rule|right/, Scale, 8],
+    [/media|news|tv|film|movie|advert|press/, Tv, 6],
+    [/art|music|cultur|paint|design|creat|literat/, Palette, 9],
+    [/sport|exercise|game|hobby|leisure|free time/, Dumbbell, 0],
+    [/money|econom|financ|shop|buy|price|cost|spend/, Coins, 2],
+    [/time|histor|past|future|age|schedule/, Clock, 1],
+    [/global|world|internat|countr|language/, Globe, 5],
+    [/speak|talk|opinion|discuss|argu|debate/, MessageCircle, 3]
+  ];
+
+  for (const [pattern, icon, paletteIdx] of keywordRules) {
+    if (pattern.test(key)) {
+      return { icon, theme: VOCAB_THEME_PALETTE[paletteIdx] };
+    }
+  }
+
+  const explicitIcon = ICON_MAP[topic.iconName];
+  const fallbackIcons: IconComponent[] = [
+    BookOpen,
+    Lightbulb,
+    Globe,
+    TrendingUp,
+    Brain,
+    Palette,
+    Briefcase,
+    Leaf
+  ];
+  const seed = hashTopicSeed(topic.id || topic.title || String(index));
+  return {
+    icon: explicitIcon || fallbackIcons[index % fallbackIcons.length],
+    theme: VOCAB_THEME_PALETTE[(seed + index) % VOCAB_THEME_PALETTE.length]
+  };
+}
 
 const SAVED_PHRASES_TOPIC_ID = 'saved-vocabulary-phrases';
 
@@ -116,46 +234,52 @@ export const VocabularyPractice: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {availableTopics.map((topic) => {
-            const Icon = ICON_MAP[topic.iconName] || BookOpen;
+          {availableTopics.map((topic, idx) => {
+            const { icon: Icon, theme } = getTopicVisual(topic, idx);
             const learnedCount = topic.cards.filter((c) => learnedVocabIds.includes(c.id)).length;
             const pct = topic.cards.length ? Math.round((learnedCount / topic.cards.length) * 100) : 0;
             return (
               <div
                 key={topic.id}
                 onClick={() => openTopic(topic)}
-                className="cursor-pointer group rounded-2xl bg-white border border-brand-100 shadow-card hover:shadow-glow-purple hover:border-brand-300 transition-all overflow-hidden flex flex-col"
+                className="cursor-pointer group rounded-2xl bg-[#FDFBF7] border border-[#1F1B16]/[0.08] shadow-card hover:border-[#1F1B16]/20 transition-colors overflow-hidden flex flex-col"
               >
-                <div className={`h-24 ${TOPIC_HEADER_TONES[topic.id] || 'bg-brand-800'} p-5 flex items-center justify-between text-white`}>
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Icon className="w-6 h-6" />
+                <div
+                  className="h-24 p-5 flex items-center justify-between text-white"
+                  style={{ backgroundColor: theme.headerBg }}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                      <Icon className="w-6 h-6" strokeWidth={1.6} />
                     </div>
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full">
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium bg-black/20 px-2.5 py-0.5 rounded-full">
                         {topic.bandRange}
                       </span>
-                      <h2 className="font-extrabold text-lg leading-tight mt-1">{topic.title}</h2>
+                      <h2 className="font-semibold text-lg leading-tight mt-1 truncate">{topic.title}</h2>
                     </div>
                   </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-[#5E554A] leading-relaxed">
                     {topic.cards.length ? topic.subtitle : 'Chưa có cụm từ. Sau khi nộp Reading hoặc Listening, bôi đen cụm từ chưa biết để lưu.'}
                   </p>
                   <div>
-                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                      <span className="text-brand-800">
+                    <div className="flex items-center justify-between text-xs font-medium mb-1.5">
+                      <span className="text-[#1F1B16] font-mono tabular-nums">
                         {topic.cards.length ? `Đã thuộc ${learnedCount}/${topic.cards.length} từ` : 'Chưa có thẻ nào'}
                       </span>
-                      <span className="text-accent-700">
+                      <span
+                        className="font-mono tabular-nums px-2 py-0.5 rounded-md"
+                        style={{ color: theme.accentText, backgroundColor: theme.badgeBg }}
+                      >
                         {topic.quiz.length ? `${topic.quiz.length} câu bài tập` : `${topic.cards.length} flashcard`}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-brand-50 overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#EFE9DF] overflow-hidden">
                       <div
-                        className="h-full bg-brand-600 transition-all"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full transition-[width] duration-300"
+                        style={{ width: `${pct}%`, backgroundColor: theme.barBg }}
                       />
                     </div>
                   </div>

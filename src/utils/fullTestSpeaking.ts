@@ -1,19 +1,15 @@
 import { FullTestExam, SpeakingExam, SpeakingQuestionItem } from '../types';
 
-/**
- * Pick up to `maxCount` Part 1 questions from a topic.
- * Uses deterministic selection when `seed` is provided so UI renders stay stable,
- * or random selection when `seed` is omitted.
- */
-export function samplePart1Questions(
+function sampleQuestionsByPart(
   questions: SpeakingQuestionItem[],
-  maxCount = 3,
+  partNumber: 1 | 2 | 3,
+  maxCount: number,
   seed?: string
 ): SpeakingQuestionItem[] {
-  const p1 = questions.filter((q) => q.partNumber === 1);
-  if (p1.length <= maxCount) return p1;
+  const filtered = questions.filter((q) => q.partNumber === partNumber);
+  if (filtered.length <= maxCount) return filtered;
 
-  const copy = [...p1];
+  const copy = [...filtered];
   if (seed) {
     let hash = 0;
     for (let i = 0; i < seed.length; i++) {
@@ -31,6 +27,28 @@ export function samplePart1Questions(
     }
   }
   return copy.slice(0, maxCount);
+}
+
+/**
+ * Pick up to `maxCount` Part 1 questions from a topic (default 3).
+ */
+export function samplePart1Questions(
+  questions: SpeakingQuestionItem[],
+  maxCount = 3,
+  seed?: string
+): SpeakingQuestionItem[] {
+  return sampleQuestionsByPart(questions, 1, maxCount, seed);
+}
+
+/**
+ * Pick up to `maxCount` Part 3 questions from a topic (default 4, IELTS standard 3–4).
+ */
+export function samplePart3Questions(
+  questions: SpeakingQuestionItem[],
+  maxCount = 4,
+  seed?: string
+): SpeakingQuestionItem[] {
+  return sampleQuestionsByPart(questions, 3, maxCount, seed);
 }
 
 /**
@@ -64,8 +82,8 @@ export function resolveFullTestSpeaking(
 
     const mergedRaw: SpeakingQuestionItem[] = [
       ...part1Questions,
-      ...(part2Exam ? part2Exam.questions.filter((q) => q.partNumber === 2) : []),
-      ...(part3Exam ? part3Exam.questions.filter((q) => q.partNumber === 3) : [])
+      ...(part2Exam ? part2Exam.questions.filter((q) => q.partNumber === 2).slice(0, 1) : []),
+      ...(part3Exam ? samplePart3Questions(part3Exam.questions, 4, `${ft.id}-${part3Exam.id}-p3`) : [])
     ];
 
     if (mergedRaw.length > 0) {

@@ -18,7 +18,8 @@ import {
   LogOut,
   BookmarkCheck,
   ClipboardCheck,
-  GraduationCap
+  GraduationCap,
+  SlidersHorizontal
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
@@ -32,6 +33,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onOpenAuth: () => void;
+  onOpenDeviceCheck: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -39,7 +41,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelect,
   mobileOpen,
   onCloseMobile,
-  onOpenAuth
+  onOpenAuth,
+  onOpenDeviceCheck
 }) => {
   const { streakDays, goals } = useApp();
   const { user, signOut } = useAuth();
@@ -304,6 +307,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom Account & Goal Panel */}
       <div className="p-4 border-t border-[#1F1B16]/[0.08] space-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            onOpenDeviceCheck();
+          }}
+          className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-[13px] text-[#5E554A] hover:bg-[#EFE9DF]/70 hover:text-[#1F1B16] border border-[#1F1B16]/[0.08] bg-[#F7F4EE]/70 transition-colors"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-[#7B7266] shrink-0" strokeWidth={1.5} />
+          <span>Cài đặt Mic & Tai nghe</span>
+        </button>
+
         {/* Mini Goal Strip */}
         <div className="rounded-xl bg-[#EEF2FF]/70 border border-[#4338CA]/15 px-3 py-2.5 flex items-center justify-between">
           <div>

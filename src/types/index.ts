@@ -411,6 +411,14 @@ export interface SpeakingPronunciationNote {
   tipVi: string;
 }
 
+export interface SpeakingWordPronunciation {
+  word: string;
+  ipa?: string;
+  stress?: string; // e.g., "en-VI-ron-ment"
+  status: 'good' | 'minor' | 'error';
+  noteVi?: string;
+}
+
 export interface SpeakingAIFeedback {
   overallBand: number;
   modelUsed: string;
@@ -424,6 +432,7 @@ export interface SpeakingAIFeedback {
   overallSummaryVi: string;
   actionPlanVi: string[];
   pronunciationNotes: SpeakingPronunciationNote[];
+  wordAnalysis?: SpeakingWordPronunciation[];
   corrections: { original: string; improved: string; issueVi: string }[];
   upgradedAnswer: string;
   gradedAt: string;

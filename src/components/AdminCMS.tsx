@@ -50,7 +50,8 @@ import {
   resolveFullTestSpeaking,
   findMatchingSpeakingCounterpart,
   pickPairedSpeakingP2P3,
-  samplePart1Questions
+  samplePart1Questions,
+  samplePart3Questions
 } from '../utils/fullTestSpeaking';
 import {
   downloadTextFile,
@@ -1543,16 +1544,22 @@ export const AdminCMS: React.FC = () => {
       combinedQuestions.push({ ...q, id: qCounter++ });
     });
 
-    [sFullP2, sFullP3].filter(Boolean).forEach((id) => {
-      const src = speakingExams.find((ex) => ex.id === id);
-      if (!src) return;
-      src.questions.forEach((q) => {
-        combinedQuestions.push({
-          ...q,
-          id: qCounter++
+    if (sFullP2) {
+      const src2 = speakingExams.find((ex) => ex.id === sFullP2);
+      if (src2) {
+        src2.questions.slice(0, 1).forEach((q) => {
+          combinedQuestions.push({ ...q, id: qCounter++ });
         });
-      });
-    });
+      }
+    }
+    if (sFullP3) {
+      const src3 = speakingExams.find((ex) => ex.id === sFullP3);
+      if (src3) {
+        samplePart3Questions(src3.questions, 4).forEach((q) => {
+          combinedQuestions.push({ ...q, id: qCounter++ });
+        });
+      }
+    }
 
     const fullExam: SpeakingExam = {
       id: `speak-full-custom-${Date.now()}`,

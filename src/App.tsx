@@ -19,6 +19,13 @@ import { AdminCMS } from './components/AdminCMS';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { AuthModal } from './components/AuthModal';
 import { BrandIdentity } from './components/BrandIdentity';
+import { BackgroundGradingToast } from './components/BackgroundGradingToast';
+import {
+  DeviceCheckModal,
+  SESSION_AUDIO_CHECKED_KEY,
+  SESSION_MIC_CHECKED_KEY
+} from './components/DeviceCheckModal';
+import { requestExamFullscreen } from './hooks/useExamProctoring';
 import { resolveFullTestSpeaking } from './utils/fullTestSpeaking';
 import {
   NavSection,
@@ -56,6 +63,13 @@ function AppShell() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authPrompt, setAuthPrompt] = useState('');
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
+  const [deviceCheckState, setDeviceCheckState] = useState<{
+    open: boolean;
+    requireMic: boolean;
+    requireSpeaker: boolean;
+    examTitle?: string;
+    onProceed?: () => void;
+  }>({ open: false, requireMic: true, requireSpeaker: true });
 
   const [activeSession, setActiveSession] = useState<{
     skill: SkillType;
@@ -91,6 +105,30 @@ function AppShell() {
 
   const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return false;
+    const needsMic = skill === 'speaking';
+    const needsSpeaker = skill === 'speaking' || skill === 'listening';
+    const micChecked = sessionStorage.getItem(SESSION_MIC_CHECKED_KEY) === '1';
+    const audioChecked = sessionStorage.getItem(SESSION_AUDIO_CHECKED_KEY) === '1';
+
+    if ((needsMic && !micChecked) || (needsSpeaker && !audioChecked)) {
+      const title =
+        skill === 'speaking'
+          ? speakingExams.find((e) => e.id === examId)?.title
+          : listeningExams.find((e) => e.id === examId)?.title;
+      setDeviceCheckState({
+        open: true,
+        requireMic: needsMic,
+        requireSpeaker: needsSpeaker,
+        examTitle: title || 'Kiểm tra thiết bị trước khi vào bài',
+        onProceed: () => {
+          setDeviceCheckState((prev) => ({ ...prev, open: false }));
+          requestExamFullscreen();
+          setActiveSession({ skill, examId, config });
+        }
+      });
+      return true;
+    }
+
     setActiveSession({ skill, examId, config });
     return true;
   };
@@ -101,6 +139,23 @@ function AppShell() {
     customFullTest?: FullTestExam
   ) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi Full Test.')) return false;
+    const micChecked = sessionStorage.getItem(SESSION_MIC_CHECKED_KEY) === '1';
+    const audioChecked = sessionStorage.getItem(SESSION_AUDIO_CHECKED_KEY) === '1';
+    if (!micChecked || !audioChecked) {
+      const ft = customFullTest || fullTests.find((f) => f.id === fullTestId);
+      setDeviceCheckState({
+        open: true,
+        requireMic: true,
+        requireSpeaker: true,
+        examTitle: ft?.title || 'Full Test 4 Kĩ năng',
+        onProceed: () => {
+          setDeviceCheckState((prev) => ({ ...prev, open: false }));
+          requestExamFullscreen();
+          setActiveFullTest({ fullTestId, skillOrder, customFullTest });
+        }
+      });
+      return true;
+    }
     setActiveFullTest({ fullTestId, skillOrder, customFullTest });
     return true;
   };
@@ -266,6 +321,13 @@ function AppShell() {
           setAuthPrompt('');
           setAuthModalOpen(true);
         }}
+        onOpenDeviceCheck={() =>
+          setDeviceCheckState({
+            open: true,
+            requireMic: true,
+            requireSpeaker: true
+          })
+        }
       />
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
@@ -354,6 +416,17 @@ function AppShell() {
           setAuthPrompt('');
         }}
       />
+
+      <DeviceCheckModal
+        open={deviceCheckState.open}
+        requireMic={deviceCheckState.requireMic}
+        requireSpeaker={deviceCheckState.requireSpeaker}
+        examTitle={deviceCheckState.examTitle}
+        onClose={() => setDeviceCheckState((prev) => ({ ...prev, open: false }))}
+        onProceed={deviceCheckState.onProceed}
+      />
+
+      <BackgroundGradingToast onGoDashboard={() => handleNavigate('dashboard')} />
     </div>
   );
 }

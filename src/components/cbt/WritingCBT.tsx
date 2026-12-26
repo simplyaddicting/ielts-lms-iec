@@ -22,6 +22,7 @@ import { useApp } from '../../context/AppContext';
 import { useExamProctoring, exitExamFullscreen } from '../../hooks/useExamProctoring';
 import { ProctoringWarningModal } from './ProctoringWarningModal';
 import { EarlySubmitConfirmModal } from './EarlySubmitConfirmModal';
+import { TimeWarningBanner } from './TimeWarningBanner';
 import { gradeWritingWithAI } from '../../lib/aiClient';
 
 interface WritingCBTProps {
@@ -257,8 +258,24 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold text-sm">
-            <Clock className="w-4 h-4 text-accent-500" />
+          <div
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-full border font-bold text-sm font-mono tabular-nums transition-colors ${
+              config.durationMinutes > 0 && secondsLeft <= 300
+                ? 'bg-[#FEF2F2] border-[#DC2626]/30 text-[#991B1B]'
+                : config.durationMinutes > 0 && secondsLeft <= 900
+                  ? 'bg-[#FFFBEB] border-[#B45309]/30 text-[#92400E]'
+                  : 'bg-brand-50 border-brand-200 text-brand-800'
+            }`}
+          >
+            <Clock
+              className={`w-4 h-4 ${
+                config.durationMinutes > 0 && secondsLeft <= 300
+                  ? 'text-[#DC2626]'
+                  : config.durationMinutes > 0 && secondsLeft <= 900
+                    ? 'text-[#B45309]'
+                    : 'text-accent-500'
+              }`}
+            />
             {config.durationMinutes === 0 ? 'Không giới hạn' : `${formatTime(secondsLeft)} còn lại`}
           </div>
           {config.mode === 'mock' && !submitted && (
@@ -336,6 +353,13 @@ export const WritingCBT: React.FC<WritingCBTProps> = ({
           {autoSubmitNotice}
         </div>
       )}
+
+      <TimeWarningBanner
+        secondsLeft={secondsLeft}
+        durationMinutes={config.durationMinutes}
+        submitted={submitted}
+        skillLabel="Writing"
+      />
 
       {/* Split Screen */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">

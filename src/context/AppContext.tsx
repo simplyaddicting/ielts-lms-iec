@@ -14,8 +14,11 @@ import {
   InProgressAttempt,
   AIUsageStats,
   WritingAIFeedback,
+  SpeakingAIFeedback,
+  ExamMode,
   VocabCard
 } from '../types';
+import { gradeSpeakingWithAI } from '../lib/aiClient';
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
 import { WRITING_EXAMS } from '../data/writingExams';
@@ -51,8 +54,40 @@ interface ContentLibraryState {
   videoLessons: VideoLesson[];
 }
 
+export interface BackgroundSpeakingJobItem {
+  questionId: number;
+  questionIndex: number;
+  partNumber: 1 | 2 | 3;
+  question: string;
+  cueBullets?: string[];
+  audioBlob: Blob;
+  durationSeconds: number;
+}
+
+export interface BackgroundGradingJob {
+  id: string;
+  examId: string;
+  examTitle: string;
+  total: number;
+  completed: number;
+  failed: number;
+  status: 'running' | 'done';
+  feedbacks: Record<number, SpeakingAIFeedback>;
+  errors: Record<number, string>;
+  startedAt: string;
+}
+
 interface AppContextValue extends UserProgressState, ContentLibraryState {
   inProgressAttempts: InProgressAttempt[];
+  gradingJobs: BackgroundGradingJob[];
+  enqueueSpeakingGradingJob: (params: {
+    examId: string;
+    examTitle: string;
+    mode: ExamMode;
+    totalQuestionsInExam: number;
+    items: BackgroundSpeakingJobItem[];
+  }) => string;
+  dismissGradingJob: (jobId: string) => void;
   saveInProgressAttempt: (attempt: InProgressAttempt) => void;
   removeInProgressAttempt: (id: string) => void;
   updateGoals: (goals: UserGoals) => void;
@@ -158,7 +193,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [content, setContent] = useState<ContentLibraryState>(DEFAULT_CONTENT);
   const [inProgressAttempts, setInProgressAttempts] = useState<InProgressAttempt[]>([]);
+  const [gradingJobs, setGradingJobs] = useState<BackgroundGradingJob[]>([]);
   const inProgressRef = useRef<InProgressAttempt[]>([]);
+
+  // Warn only if user tries to close the entire browser tab while background AI grading is still running
+  useEffect(() => {
+    const hasRunning = gradingJobs.some((j) => j.status === 'running');
+    if (!hasRunning) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [gradingJobs]);
   useEffect(() => {
     inProgressRef.current = inProgressAttempts;
   }, [inProgressAttempts]);
@@ -640,18 +688,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateProgress((prev) => ({ ...prev, goals }));
   };
 
-  const addScoreRecord = (record: Omit<ScoreRecord, 'id' | 'date'>) => {
-    const newRec: ScoreRecord = {
-      ...record,
-      id: `rec-${Date.now()}`,
-      date: getTodayStr()
-    };
-    updateProgress((prev) => ({
-      ...prev,
-      lastStudyDate: getTodayStr(),
-      scoreHistory: [...prev.scoreHistory, newRec]
-    }));
-  };
+  const addScoreRecord = useCallback(
+    (record: Omit<ScoreRecord, 'id' | 'date'>) => {
+      const newRec: ScoreRecord = {
+        ...record,
+        id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        date: getTodayStr()
+      };
+      updateProgress((prev) => ({
+        ...prev,
+        lastStudyDate: getTodayStr(),
+        scoreHistory: [...prev.scoreHistory, newRec]
+      }));
+    },
+    [updateProgress]
+  );
 
   const toggleWatchedVideo = (videoId: string) => {
     updateProgress((prev) => {
@@ -715,7 +766,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
-  const recordAIUsage = () => {
+  const recordAIUsage = useCallback(() => {
     const today = getTodayStr();
     updateProgress((prev) => {
       const prevUsedToday = prev.aiUsage?.date === today ? prev.aiUsage.usedToday : 0;
@@ -728,7 +779,113 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       };
     });
-  };
+  }, [updateProgress]);
+
+  const dismissGradingJob = useCallback((jobId: string) => {
+    setGradingJobs((prev) => prev.filter((j) => j.id !== jobId));
+  }, []);
+
+  const enqueueSpeakingGradingJob = useCallback(
+    (params: {
+      examId: string;
+      examTitle: string;
+      mode: ExamMode;
+      totalQuestionsInExam: number;
+      items: BackgroundSpeakingJobItem[];
+    }): string => {
+      const jobId = `sp-job-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (params.items.length === 0) return jobId;
+
+      const initialJob: BackgroundGradingJob = {
+        id: jobId,
+        examId: params.examId,
+        examTitle: params.examTitle,
+        total: params.items.length,
+        completed: 0,
+        failed: 0,
+        status: 'running',
+        feedbacks: {},
+        errors: {},
+        startedAt: new Date().toISOString()
+      };
+      setGradingJobs((prev) => [initialJob, ...prev.filter((j) => j.status === 'running')]);
+
+      // Run parallel worker pool (concurrency = 3) so batch grading finishes ~3x faster and survives navigation/exit
+      const queue = [...params.items];
+      const concurrency = Math.min(3, queue.length);
+
+      const runWorker = async () => {
+        while (queue.length > 0) {
+          const item = queue.shift();
+          if (!item) break;
+          try {
+            const fb = await gradeSpeakingWithAI({
+              partNumber: item.partNumber,
+              topicTitle: params.examTitle,
+              question: item.question,
+              cueBullets: item.cueBullets,
+              audioBlob: item.audioBlob,
+              durationSeconds: item.durationSeconds
+            });
+            recordAIUsage();
+            addScoreRecord({
+              skill: 'speaking',
+              examId: params.examId,
+              examTitle:
+                params.totalQuestionsInExam > 1
+                  ? `${params.examTitle} (Câu ${item.questionIndex + 1})`
+                  : params.examTitle,
+              band: fb.overallBand,
+              mode: params.mode,
+              details: {
+                speakingItems: [
+                  {
+                    questionId: item.questionId,
+                    partNumber: item.partNumber,
+                    question: item.question,
+                    feedback: fb
+                  }
+                ]
+              }
+            });
+            setGradingJobs((prev) =>
+              prev.map((j) =>
+                j.id === jobId
+                  ? {
+                      ...j,
+                      completed: j.completed + 1,
+                      feedbacks: { ...j.feedbacks, [item.questionId]: fb }
+                    }
+                  : j
+              )
+            );
+          } catch (err: any) {
+            const msg = err?.message || 'Không thể chấm Speaking bằng AI lúc này.';
+            setGradingJobs((prev) =>
+              prev.map((j) =>
+                j.id === jobId
+                  ? {
+                      ...j,
+                      failed: j.failed + 1,
+                      errors: { ...j.errors, [item.questionId]: msg }
+                    }
+                  : j
+              )
+            );
+          }
+        }
+      };
+
+      void Promise.all(Array.from({ length: concurrency }, () => runWorker())).then(() => {
+        setGradingJobs((prev) =>
+          prev.map((j) => (j.id === jobId ? { ...j, status: 'done' } : j))
+        );
+      });
+
+      return jobId;
+    },
+    [addScoreRecord, recordAIUsage]
+  );
 
   const saveWritingReview = (reviewKey: string, feedback: WritingAIFeedback) => {
     const today = getTodayStr();
@@ -755,6 +912,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...progress,
         ...content,
         inProgressAttempts,
+        gradingJobs,
+        enqueueSpeakingGradingJob,
+        dismissGradingJob,
         saveInProgressAttempt,
         removeInProgressAttempt,
         updateGoals,

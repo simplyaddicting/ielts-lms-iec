@@ -67,7 +67,14 @@ STRICT RULES:
 1. WHOLE BANDS ONLY FOR CRITERIA: Each of the 4 criteria MUST be an INTEGER whole number from 0 to 9 (e.g., 5, 6, 7, 8). NEVER award half-bands like 6.5 or 7.5 for individual criteria.
 2. STRICT CALIBRATION (NO INFLATION): Be realistic like an official examiner. If the recording is silent, mostly noise, or only 1-2 words, give Band 0-3 and explain clearly. If a Part 2 answer is under 45 seconds, penalize FC appropriately.
 3. TRANSCRIPTION: Transcribe accurately what the candidate actually said (including noticeable hesitations like "uhm/ah" if frequent).
-4. PRONUNCIATION FEEDBACK FROM AUDIO: Listen closely for dropped ending sounds (-s, -ed, -t, -d), flat/monotone intonation, misplaced word stress, or unclear phonemes typical for Vietnamese speakers. List concrete words/phrases heard in the audio with practical pronunciation tips in Vietnamese.
+4. PRONUNCIATION & WORD-LEVEL STRESS ANALYSIS FROM AUDIO: Listen closely for dropped ending sounds (-s, -ed, -t, -d), flat/monotone intonation, misplaced word stress, or unclear phonemes typical for Vietnamese speakers.
+   - Provide "wordAnalysis": analyze the spoken words in transcript order (for very long Part 2 speeches over 70 words, analyze the most representative ~60–70 words preserving full sentence context, prioritizing all content words and any mispronounced words). For EVERY entry include:
+     * "word": exact spoken word
+     * "ipa": British English IPA (e.g. "/ɪnˈvaɪ.rən.mənt/")
+     * "stress": syllable breakdown with stressed syllable in CAPS for multi-syllable words (e.g. "in-VI-ron-ment", or single syllable as-is)
+     * "status": "good" (clear & accurate), "minor" (slightly unclear vowel/ending or weak stress), or "error" (wrong stress, dropped key consonant, or hard to understand)
+     * "noteVi": concise Vietnamese note when status is "minor" or "error" (empty string when "good")
+   - Also provide "pronunciationNotes" summarizing the top 3-5 recurring pronunciation/stress patterns.
 5. Write all explanations, summaries, pronunciation tips, and action plans in clear, encouraging Vietnamese. Keep English transcript, corrections, and upgraded answer in natural English.
 6. Return ONLY valid JSON matching this exact schema:
 {
@@ -90,6 +97,15 @@ STRICT RULES:
       "wordOrPhrase": "environment / worked / ...",
       "issueVi": "Mô tả lỗi phát âm hoặc trọng âm/ngữ điệu nghe được trong audio",
       "tipVi": "Mẹo chỉnh khẩu hình / trọng âm dễ áp dụng"
+    }
+  ],
+  "wordAnalysis": [
+    {
+      "word": "environment",
+      "ipa": "/ɪnˈvaɪ.rən.mənt/",
+      "stress": "in-VI-ron-ment",
+      "status": "error",
+      "noteVi": "Nhấn trọng âm vào âm tiết thứ 2 (VI), bật rõ âm cuối /t/"
     }
   ],
   "corrections": [
@@ -334,6 +350,23 @@ export default async function handler(req: VercelReq, res: VercelRes) {
           }))
       : [];
 
+    const wordAnalysis = Array.isArray(parsed?.wordAnalysis)
+      ? parsed.wordAnalysis
+          .filter((w: any) => w?.word)
+          .map((w: any) => {
+            const rawStatus = String(w.status || 'good').toLowerCase();
+            const status: 'good' | 'minor' | 'error' =
+              rawStatus === 'error' ? 'error' : rawStatus === 'minor' ? 'minor' : 'good';
+            return {
+              word: String(w.word),
+              ipa: w.ipa ? String(w.ipa) : undefined,
+              stress: w.stress ? String(w.stress) : undefined,
+              status,
+              noteVi: w.noteVi ? String(w.noteVi) : undefined
+            };
+          })
+      : [];
+
     const corrections = Array.isArray(parsed?.corrections)
       ? parsed.corrections
           .filter((item: any) => item?.original && item?.improved)
@@ -359,6 +392,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         ? parsed.actionPlanVi.map(String)
         : [],
       pronunciationNotes,
+      wordAnalysis,
       corrections,
       upgradedAnswer: String(parsed?.upgradedAnswer || ''),
       gradedAt: new Date().toISOString()

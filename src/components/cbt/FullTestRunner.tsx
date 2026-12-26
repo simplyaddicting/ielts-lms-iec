@@ -21,13 +21,12 @@ import {
   FullTestExam,
   FullTestStepMeta,
   FullTestStepResult,
-  WritingAIFeedback,
-  SpeakingAIFeedback
+  WritingAIFeedback
 } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SKILL_PALETTE } from '../../utils/skillTheme';
 import { resolveFullTestSpeaking } from '../../utils/fullTestSpeaking';
-import { gradeWritingWithAI, gradeSpeakingWithAI } from '../../lib/aiClient';
+import { gradeWritingWithAI } from '../../lib/aiClient';
 import { ReadingCBT } from './ReadingCBT';
 import { ListeningCBT } from './ListeningCBT';
 import { WritingCBT } from './WritingCBT';
@@ -76,7 +75,9 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
     speakingExams,
     addScoreRecord,
     recordAIUsage,
-    saveWritingReview
+    saveWritingReview,
+    gradingJobs,
+    enqueueSpeakingGradingJob
   } = useApp();
 
   const fullTest = customFullTest || fullTests.find((ft) => ft.id === fullTestId);
@@ -96,9 +97,13 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
   const [writingFeedbacks, setWritingFeedbacks] = useState<Record<number, WritingAIFeedback>>({});
   const [writingErrors, setWritingErrors] = useState<Record<number, string>>({});
 
-  const [speakingGrading, setSpeakingGrading] = useState(false);
-  const [speakingFeedbacks, setSpeakingFeedbacks] = useState<Record<number, SpeakingAIFeedback>>({});
-  const [speakingErrors, setSpeakingErrors] = useState<Record<number, string>>({});
+  const [speakingJobId, setSpeakingJobId] = useState<string | null>(null);
+  const activeSpeakingJob = speakingJobId
+    ? gradingJobs.find((j) => j.id === speakingJobId)
+    : undefined;
+  const speakingGrading = activeSpeakingJob?.status === 'running';
+  const speakingFeedbacks = activeSpeakingJob?.feedbacks || {};
+  const speakingErrors = activeSpeakingJob?.errors || {};
 
   const aiTriggeredRef = useRef(false);
 
@@ -176,57 +181,34 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
 
     const speakingRes = stepResults.speaking;
     if (speakingRes && speakingRes.skill === 'speaking') {
-      const gradableQs = speakingRes.questions.filter((q) => Boolean(speakingRes.recordings[q.id]));
-      if (gradableQs.length > 0) {
-        setSpeakingGrading(true);
-        (async () => {
-          for (let i = 0; i < speakingRes.questions.length; i++) {
-            const q = speakingRes.questions[i];
-            const rec = speakingRes.recordings[q.id];
-            if (!rec) continue;
-            try {
-              const fb = await gradeSpeakingWithAI({
-                partNumber: q.partNumber,
-                topicTitle: speakingRes.examTitle,
-                question: q.question,
-                cueBullets: q.cueBullets,
-                audioBlob: rec.blob,
-                durationSeconds: rec.durationSec
-              });
-              setSpeakingFeedbacks((prev) => ({ ...prev, [q.id]: fb }));
-              recordAIUsage();
-              addScoreRecord({
-                skill: 'speaking',
-                examId: speakingRes.examId,
-                examTitle:
-                  speakingRes.questions.length > 1
-                    ? `${speakingRes.examTitle} (Câu ${i + 1})`
-                    : speakingRes.examTitle,
-                band: fb.overallBand,
-                mode: 'mock',
-                details: {
-                  speakingItems: [
-                    {
-                      questionId: q.id,
-                      partNumber: q.partNumber,
-                      question: q.question,
-                      feedback: fb
-                    }
-                  ]
-                }
-              });
-            } catch (err: any) {
-              setSpeakingErrors((prev) => ({
-                ...prev,
-                [q.id]: err?.message || 'Không thể chấm AI phần Speaking lúc này.'
-              }));
-            }
-          }
-          setSpeakingGrading(false);
-        })();
+      const items = speakingRes.questions
+        .map((q, idx) => {
+          const rec = speakingRes.recordings[q.id];
+          if (!rec) return null;
+          return {
+            questionId: q.id,
+            questionIndex: idx,
+            partNumber: q.partNumber,
+            question: q.question,
+            cueBullets: q.cueBullets,
+            audioBlob: rec.blob,
+            durationSeconds: rec.durationSec
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+      if (items.length > 0) {
+        const jobId = enqueueSpeakingGradingJob({
+          examId: speakingRes.examId,
+          examTitle: speakingRes.examTitle,
+          mode: 'mock',
+          totalQuestionsInExam: speakingRes.questions.length,
+          items
+        });
+        setSpeakingJobId(jobId);
       }
     }
-  }, [phase, stepResults, addScoreRecord, recordAIUsage, saveWritingReview]);
+  }, [phase, stepResults, addScoreRecord, recordAIUsage, saveWritingReview, enqueueSpeakingGradingJob]);
 
   if (!fullTest || !reading || !listening || !writing || !speaking) {
     return (

@@ -15,20 +15,43 @@
   }
 }
 
-/* Subtle neutral scrollbars */
+/* High-contrast scrollbars visible in both light & dark themes */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 113, 108, 0.65) transparent;
+}
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(31, 27, 22, 0.16);
+  background: rgba(120, 113, 108, 0.12);
   border-radius: 9999px;
 }
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.55);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(31, 27, 22, 0.28);
+  background: rgba(120, 113, 108, 0.82);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+@media (prefers-color-scheme: dark) {
+  * {
+    scrollbar-color: rgba(180, 175, 168, 0.62) rgba(255, 255, 255, 0.06);
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(180, 175, 168, 0.58);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(214, 211, 209, 0.85);
+  }
 }
 
 /* 3D Flashcard Flip utilities */
