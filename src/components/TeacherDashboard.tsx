@@ -24,7 +24,8 @@ import {
   Headphones,
   PenTool,
   Mic,
-  Filter
+  Filter,
+  Calendar
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ClassGroup, ExamMode, ScoreRecord, SkillType, StudentProgressRow, UserRole } from '../types';
@@ -85,6 +86,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onReviewAtte
   // Modals
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [studentModalSkillFilter, setStudentModalSkillFilter] = useState<'all' | SkillType>('all');
+  const [studentModalDate, setStudentModalDate] = useState<string>('');
   const [studentModalUseGlobalFilter, setStudentModalUseGlobalFilter] = useState(false);
   const [reviewRecord, setReviewRecord] = useState<{
     studentName: string;
@@ -791,6 +793,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onReviewAtte
                             onClick={() => {
                               setSelectedStudentId(row.student.id);
                               setStudentModalSkillFilter('all');
+                              setStudentModalDate(
+                                dateFrom && dateFrom === dateTo ? dateFrom : ''
+                              );
                               setStudentModalUseGlobalFilter(false);
                             }}
                             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#FDFBF7] hover:bg-[#EFE9DF] border border-[#1F1B16]/[0.12] text-[#1F1B16] text-[12px] font-medium transition-colors duration-150"
@@ -1097,11 +1102,22 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onReviewAtte
                   </div>
                 )}
 
-                {/* 4-skill summary */}
+                {/* Date filter + 4-skill summary */}
                 {(() => {
-                  const baseRecords = studentModalUseGlobalFilter
+                  const dateCounts = new Map<string, number>();
+                  selectedStudent.scoreHistory.forEach((r) => {
+                    if (r.date) dateCounts.set(r.date, (dateCounts.get(r.date) || 0) + 1);
+                  });
+                  const availableDates = Array.from(dateCounts.entries()).sort((a, b) =>
+                    b[0].localeCompare(a[0])
+                  );
+
+                  const sourceRecords = studentModalUseGlobalFilter
                     ? filterRecords(selectedStudent.scoreHistory)
                     : selectedStudent.scoreHistory;
+                  const baseRecords = studentModalDate
+                    ? sourceRecords.filter((r) => r.date === studentModalDate)
+                    : sourceRecords;
                   const visibleRecords = [...baseRecords]
                     .reverse()
                     .filter((r) =>
@@ -1119,8 +1135,63 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onReviewAtte
                     { skill: 'speaking', label: 'Speaking', icon: Mic }
                   ];
 
+                  const skillAvgs = skillSummaries
+                    .map(({ skill }) => calcSkillAvgBand(baseRecords.filter((r) => r.skill === skill)))
+                    .filter((v): v is number => v !== null);
+                  const periodOverall =
+                    skillAvgs.length > 0
+                      ? roundHalfBand(skillAvgs.reduce((a, b) => a + b, 0) / skillAvgs.length)
+                      : null;
+
                   return (
                     <>
+                      {/* Specific Date Selector */}
+                      <div className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#5E554A]">
+                          <Calendar className="w-4 h-4 text-[#5B21B6] shrink-0" strokeWidth={1.5} />
+                          <span className="font-medium text-[#1F1B16]">Xem điểm theo ngày:</span>
+                          <select
+                            value={studentModalDate}
+                            onChange={(e) => setStudentModalDate(e.target.value)}
+                            className="h-8 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] px-2.5 text-[12px] font-mono text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
+                          >
+                            <option value="">
+                              Tất cả các ngày ({sourceRecords.length} bài)
+                            </option>
+                            {availableDates.map(([d, cnt]) => (
+                              <option key={d} value={d}>
+                                {d} ({cnt} bài)
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="date"
+                            value={studentModalDate}
+                            onChange={(e) => setStudentModalDate(e.target.value)}
+                            aria-label="Chọn ngày cụ thể"
+                            className="h-8 rounded-lg bg-[#FDFBF7] border border-[#1F1B16]/[0.12] px-2.5 text-[12px] font-mono text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#5B21B6]"
+                          />
+                          {studentModalDate && (
+                            <button
+                              type="button"
+                              onClick={() => setStudentModalDate('')}
+                              className="h-8 px-2.5 rounded-lg text-[12px] font-medium text-[#5B21B6] hover:bg-[#EFE9DF]"
+                            >
+                              Xem tất cả ngày
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 text-[12px]">
+                          <span className="text-[#5E554A]">
+                            {studentModalDate ? `TB ngày ${studentModalDate}:` : 'TB tổng 4 kỹ năng:'}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-md bg-[#EEF2FF] text-[#3730A3] border border-[#4338CA]/15 font-mono font-semibold tabular-nums">
+                            {periodOverall !== null ? `Band ${periodOverall.toFixed(1)}` : '—'}
+                          </span>
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {skillSummaries.map(({ skill, label, icon: Icon }) => {
                           const list = baseRecords.filter((r) => r.skill === skill);
