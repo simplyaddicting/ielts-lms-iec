@@ -113,7 +113,7 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
       subPartLabel: 'Task',
       subPartOptions: ['Task 1', 'Task 2'],
       typeLabel: 'Dạng đề',
-      typeOptions: ['Line Graph', 'Bar Chart', 'Pie Chart', 'Process', 'Map', 'Opinion', 'Discussion', 'Problem & Solution']
+      typeOptions: ['Line Graph', 'Bar Chart', 'Pie Chart', 'Table', 'Mixed', 'Process', 'Map', 'Opinion', 'Discussion', 'Problem & Solution']
     },
     speaking: {
       title: 'Luyện thi IELTS Speaking',

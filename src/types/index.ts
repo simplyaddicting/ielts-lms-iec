@@ -209,6 +209,8 @@ export type WritingCategory =
   | 'Line Graph'
   | 'Bar Chart'
   | 'Pie Chart'
+  | 'Table'
+  | 'Mixed'
   | 'Process'
   | 'Map'
   | 'Opinion'

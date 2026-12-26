@@ -2425,7 +2425,7 @@ export const AdminCMS: React.FC = () => {
                 onChange={(e) => setWCategory(e.target.value as WritingCategory)}
                 className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold"
               >
-                {(['Line Graph', 'Bar Chart', 'Pie Chart', 'Process', 'Map', 'Opinion', 'Discussion', 'Problem & Solution'] as WritingCategory[]).map((c) => (
+                {(['Line Graph', 'Bar Chart', 'Pie Chart', 'Table', 'Mixed', 'Process', 'Map', 'Opinion', 'Discussion', 'Problem & Solution'] as WritingCategory[]).map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
