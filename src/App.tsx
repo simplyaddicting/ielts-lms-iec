@@ -129,6 +129,7 @@ function AppShell() {
       return true;
     }
 
+    requestExamFullscreen();
     setActiveSession({ skill, examId, config });
     return true;
   };
@@ -156,6 +157,7 @@ function AppShell() {
       });
       return true;
     }
+    requestExamFullscreen();
     setActiveFullTest({ fullTestId, skillOrder, customFullTest });
     return true;
   };

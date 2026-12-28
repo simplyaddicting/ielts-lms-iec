@@ -16,9 +16,10 @@ import {
   WritingAIFeedback,
   SpeakingAIFeedback,
   ExamMode,
-  VocabCard
+  VocabCard,
+  WritingChartData
 } from '../types';
-import { gradeSpeakingWithAI } from '../lib/aiClient';
+import { gradeSpeakingWithAI, gradeWritingWithAI } from '../lib/aiClient';
 import { READING_EXAMS } from '../data/readingExams';
 import { LISTENING_EXAMS } from '../data/listeningExams';
 import { WRITING_EXAMS } from '../data/writingExams';
@@ -64,8 +65,20 @@ export interface BackgroundSpeakingJobItem {
   durationSeconds: number;
 }
 
+export interface BackgroundWritingJobItem {
+  taskNumber: 1 | 2;
+  category: string;
+  promptTitle: string;
+  promptBody: string;
+  essay: string;
+  wordCount: number;
+  chart?: WritingChartData;
+  chartImageUrl?: string;
+}
+
 export interface BackgroundGradingJob {
   id: string;
+  skill: 'speaking' | 'writing';
   examId: string;
   examTitle: string;
   total: number;
@@ -73,6 +86,7 @@ export interface BackgroundGradingJob {
   failed: number;
   status: 'running' | 'done';
   feedbacks: Record<number, SpeakingAIFeedback>;
+  writingFeedbacks: Record<number, WritingAIFeedback>;
   errors: Record<number, string>;
   startedAt: string;
 }
@@ -86,6 +100,13 @@ interface AppContextValue extends UserProgressState, ContentLibraryState {
     mode: ExamMode;
     totalQuestionsInExam: number;
     items: BackgroundSpeakingJobItem[];
+  }) => string;
+  enqueueWritingGradingJob: (params: {
+    examId: string;
+    examTitle: string;
+    mode: ExamMode;
+    totalTasksInExam: number;
+    items: BackgroundWritingJobItem[];
   }) => string;
   dismissGradingJob: (jobId: string) => void;
   saveInProgressAttempt: (attempt: InProgressAttempt) => void;
@@ -195,6 +216,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [inProgressAttempts, setInProgressAttempts] = useState<InProgressAttempt[]>([]);
   const [gradingJobs, setGradingJobs] = useState<BackgroundGradingJob[]>([]);
   const inProgressRef = useRef<InProgressAttempt[]>([]);
+  const latestProgressRef = useRef<UserProgressState>(progress);
+  const syncInFlightRef = useRef(false);
+  const syncPendingRef = useRef(false);
+  const syncScheduledRef = useRef(false);
+
+  useEffect(() => {
+    latestProgressRef.current = progress;
+  }, [progress]);
 
   // Warn only if user tries to close the entire browser tab while background AI grading is still running
   useEffect(() => {
@@ -421,47 +450,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, progressStorageKey]);
 
-  // Persist user progress using functional updater to avoid stale-closure overwrites
+  // Serialize Supabase user_progress upserts so parallel AI workers never overwrite newer scoreHistory with older snapshots
+  const flushProgressToCloud = useCallback(async () => {
+    if (!supabase || !user) return;
+    if (syncInFlightRef.current) {
+      syncPendingRef.current = true;
+      return;
+    }
+    syncInFlightRef.current = true;
+    try {
+      do {
+        syncPendingRef.current = false;
+        const snapshot = latestProgressRef.current;
+        const basePayload = {
+          user_id: user.id,
+          goals: snapshot.goals,
+          streak_days: snapshot.streakDays,
+          last_study_date: snapshot.lastStudyDate,
+          score_history: snapshot.scoreHistory,
+          watched_video_ids: snapshot.watchedVideoIds,
+          learned_vocab_ids: snapshot.learnedVocabIds,
+          review_vocab_ids: snapshot.reviewVocabIds,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await supabase.from('user_progress').upsert({
+          ...basePayload,
+          ai_usage: snapshot.aiUsage,
+          writing_reviews: snapshot.writingReviews,
+          saved_vocab_cards: snapshot.savedVocabCards,
+          in_progress_attempts: inProgressRef.current
+        });
+        if (error) {
+          await supabase.from('user_progress').upsert(basePayload);
+        }
+      } while (syncPendingRef.current);
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [user]);
+
+  // Persist user progress using functional updater + serialized cloud sync (no side effects inside setState updater)
   const updateProgress = useCallback(
     (updater: (prev: UserProgressState) => UserProgressState) => {
       setProgress((prev) => {
         const next = updater(prev);
-        try {
-          localStorage.setItem(progressStorageKey, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        if (supabase && user) {
-          const basePayload = {
-            user_id: user.id,
-            goals: next.goals,
-            streak_days: next.streakDays,
-            last_study_date: next.lastStudyDate,
-            score_history: next.scoreHistory,
-            watched_video_ids: next.watchedVideoIds,
-            learned_vocab_ids: next.learnedVocabIds,
-            review_vocab_ids: next.reviewVocabIds,
-            updated_at: new Date().toISOString()
-          };
-          supabase
-            .from('user_progress')
-            .upsert({
-              ...basePayload,
-              ai_usage: next.aiUsage,
-              writing_reviews: next.writingReviews,
-              saved_vocab_cards: next.savedVocabCards,
-              in_progress_attempts: inProgressRef.current
-            })
-            .then(({ error }) => {
-              if (error) {
-                supabase?.from('user_progress').upsert(basePayload).then(() => {});
-              }
-            });
-        }
+        latestProgressRef.current = next;
         return next;
       });
+      if (!syncScheduledRef.current) {
+        syncScheduledRef.current = true;
+        queueMicrotask(() => {
+          syncScheduledRef.current = false;
+          try {
+            localStorage.setItem(progressStorageKey, JSON.stringify(latestProgressRef.current));
+          } catch {
+            // ignore
+          }
+          void flushProgressToCloud();
+        });
+      }
     },
-    [progressStorageKey, user]
+    [progressStorageKey, flushProgressToCloud]
   );
 
   // 2. Load dynamic CMS content (Supabase paginated beyond 1000 rows, or LocalStorage merged with defaults)
@@ -798,6 +847,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const initialJob: BackgroundGradingJob = {
         id: jobId,
+        skill: 'speaking',
         examId: params.examId,
         examTitle: params.examTitle,
         total: params.items.length,
@@ -805,6 +855,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         failed: 0,
         status: 'running',
         feedbacks: {},
+        writingFeedbacks: {},
         errors: {},
         startedAt: new Date().toISOString()
       };
@@ -827,8 +878,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               audioBlob: item.audioBlob,
               durationSeconds: item.durationSeconds
             });
-            recordAIUsage();
-            addScoreRecord({
+            const today = getTodayStr();
+            const newRec: ScoreRecord = {
+              id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              date: today,
               skill: 'speaking',
               examId: params.examId,
               examTitle:
@@ -847,6 +900,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   }
                 ]
               }
+            };
+            updateProgress((prev) => {
+              const prevUsedToday = prev.aiUsage?.date === today ? prev.aiUsage.usedToday : 0;
+              return {
+                ...prev,
+                lastStudyDate: today,
+                aiUsage: {
+                  date: today,
+                  usedToday: prevUsedToday + 1,
+                  totalUsed: (prev.aiUsage?.totalUsed || 0) + 1
+                },
+                scoreHistory: [...prev.scoreHistory, newRec]
+              };
             });
             setGradingJobs((prev) =>
               prev.map((j) =>
@@ -884,7 +950,120 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return jobId;
     },
-    [addScoreRecord, recordAIUsage]
+    [updateProgress]
+  );
+
+  const enqueueWritingGradingJob = useCallback(
+    (params: {
+      examId: string;
+      examTitle: string;
+      mode: ExamMode;
+      totalTasksInExam: number;
+      items: BackgroundWritingJobItem[];
+    }): string => {
+      const jobId = `wr-job-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (params.items.length === 0) return jobId;
+
+      const initialJob: BackgroundGradingJob = {
+        id: jobId,
+        skill: 'writing',
+        examId: params.examId,
+        examTitle: params.examTitle,
+        total: params.items.length,
+        completed: 0,
+        failed: 0,
+        status: 'running',
+        feedbacks: {},
+        writingFeedbacks: {},
+        errors: {},
+        startedAt: new Date().toISOString()
+      };
+      setGradingJobs((prev) => [initialJob, ...prev.filter((j) => j.status === 'running')]);
+
+      const runTask = async (item: BackgroundWritingJobItem) => {
+        try {
+          const fb = await gradeWritingWithAI({
+            taskNumber: item.taskNumber,
+            category: item.category,
+            promptTitle: item.promptTitle,
+            promptBody: item.promptBody,
+            essay: item.essay,
+            chart: item.chart,
+            chartImageUrl: item.chartImageUrl
+          });
+          const today = getTodayStr();
+          const newRec: ScoreRecord = {
+            id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            date: today,
+            skill: 'writing',
+            examId: params.examId,
+            examTitle:
+              params.totalTasksInExam > 1
+                ? `${params.examTitle} (Task ${item.taskNumber})`
+                : params.examTitle,
+            band: fb.overallBand,
+            wordCount: item.wordCount,
+            mode: params.mode,
+            details: {
+              essay: item.essay,
+              taskNumber: item.taskNumber,
+              promptTitle: item.promptTitle,
+              writingFeedback: fb
+            }
+          };
+          updateProgress((prev) => {
+            const prevUsedToday = prev.aiUsage?.date === today ? prev.aiUsage.usedToday : 0;
+            return {
+              ...prev,
+              lastStudyDate: today,
+              aiUsage: {
+                date: today,
+                usedToday: prevUsedToday + 1,
+                totalUsed: (prev.aiUsage?.totalUsed || 0) + 1
+              },
+              writingReviews: {
+                ...prev.writingReviews,
+                [`${params.examId}:task${item.taskNumber}`]: fb
+              },
+              scoreHistory: [...prev.scoreHistory, newRec]
+            };
+          });
+          setGradingJobs((prev) =>
+            prev.map((j) =>
+              j.id === jobId
+                ? {
+                    ...j,
+                    completed: j.completed + 1,
+                    writingFeedbacks: { ...j.writingFeedbacks, [item.taskNumber]: fb }
+                  }
+                : j
+            )
+          );
+        } catch (err: any) {
+          const msg = err?.message || 'Không thể chấm AI phần Writing lúc này.';
+          setGradingJobs((prev) =>
+            prev.map((j) =>
+              j.id === jobId
+                ? {
+                    ...j,
+                    failed: j.failed + 1,
+                    errors: { ...j.errors, [item.taskNumber]: msg }
+                  }
+                : j
+            )
+          );
+        }
+      };
+
+      void Promise.all(params.items.map((item) => runTask(item))).then(() => {
+        setGradingJobs((prev) =>
+          prev.map((j) => (j.id === jobId ? { ...j, status: 'done' } : j))
+        );
+      });
+
+      return jobId;
+    },
+    [updateProgress]
   );
 
   const saveWritingReview = (reviewKey: string, feedback: WritingAIFeedback) => {
@@ -914,6 +1093,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         inProgressAttempts,
         gradingJobs,
         enqueueSpeakingGradingJob,
+        enqueueWritingGradingJob,
         dismissGradingJob,
         saveInProgressAttempt,
         removeInProgressAttempt,

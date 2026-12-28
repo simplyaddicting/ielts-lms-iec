@@ -142,6 +142,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const autoAdvanceHandledRef = useRef(false);
   const submittedRef = useRef(false);
+  const recordingSessionRef = useRef(0);
 
   const currentQ = exam.questions[qIdx];
   const currentRec = recordings[currentQ.id];
@@ -154,6 +155,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
     : undefined;
 
   const stopRecordingCleanup = () => {
+    recordingSessionRef.current += 1;
     if (recordTimerRef.current) {
       window.clearInterval(recordTimerRef.current);
       recordTimerRef.current = null;
@@ -174,6 +176,7 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
 
   // Stop recording and wait for MediaRecorder.onstop so the audio Blob is guaranteed to be saved
   const stopRecordingAndWait = (): Promise<Record<number, RecordedAudio>> => {
+    recordingSessionRef.current += 1;
     if (recordTimerRef.current) {
       window.clearInterval(recordTimerRef.current);
       recordTimerRef.current = null;
@@ -370,6 +373,8 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
       return;
     }
 
+    const sessionToken = ++recordingSessionRef.current;
+
     try {
       const preferredMicId = localStorage.getItem('ielts_preferred_mic_id');
       let stream: MediaStream;
@@ -379,6 +384,11 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
         });
       } catch {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      // Abort if user moved to another question, submitted, or exited while getUserMedia was pending
+      if (sessionToken !== recordingSessionRef.current || submittedRef.current) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
       }
       streamRef.current = stream;
 
@@ -552,8 +562,16 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
     enabled: config.mode === 'mock' && !mockEndedNotice && !mockSubmitted,
     maxLeaves: 2,
     onAutoSubmit: (reason) => {
-      stopRecordingCleanup();
       setMockEndedNotice(reason);
+      if (isContinuousFlow) {
+        if (fullTestMeta) {
+          void finishFullTestSpeaking();
+        } else {
+          void handleSubmitStandaloneContinuous();
+        }
+      } else {
+        stopRecordingCleanup();
+      }
     }
   });
 

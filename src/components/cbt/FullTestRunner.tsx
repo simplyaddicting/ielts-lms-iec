@@ -20,13 +20,11 @@ import {
   CBTConfig,
   FullTestExam,
   FullTestStepMeta,
-  FullTestStepResult,
-  WritingAIFeedback
+  FullTestStepResult
 } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { SKILL_PALETTE } from '../../utils/skillTheme';
 import { resolveFullTestSpeaking } from '../../utils/fullTestSpeaking';
-import { gradeWritingWithAI } from '../../lib/aiClient';
 import { ReadingCBT } from './ReadingCBT';
 import { ListeningCBT } from './ListeningCBT';
 import { WritingCBT } from './WritingCBT';
@@ -73,11 +71,9 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
     listeningExams,
     writingExams,
     speakingExams,
-    addScoreRecord,
-    recordAIUsage,
-    saveWritingReview,
     gradingJobs,
-    enqueueSpeakingGradingJob
+    enqueueSpeakingGradingJob,
+    enqueueWritingGradingJob
   } = useApp();
 
   const fullTest = customFullTest || fullTests.find((ft) => ft.id === fullTestId);
@@ -92,10 +88,14 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
 
   const [stepResults, setStepResults] = useState<Partial<Record<SkillType, FullTestStepResult>>>({});
 
-  // AI Grading state triggered automatically when phase === 'summary'
-  const [writingGrading, setWritingGrading] = useState(false);
-  const [writingFeedbacks, setWritingFeedbacks] = useState<Record<number, WritingAIFeedback>>({});
-  const [writingErrors, setWritingErrors] = useState<Record<number, string>>({});
+  // AI Grading state backed by global background queue so grading survives exiting summary
+  const [writingJobId, setWritingJobId] = useState<string | null>(null);
+  const activeWritingJob = writingJobId
+    ? gradingJobs.find((j) => j.id === writingJobId)
+    : undefined;
+  const writingGrading = activeWritingJob?.status === 'running';
+  const writingFeedbacks = activeWritingJob?.writingFeedbacks || {};
+  const writingErrors = activeWritingJob?.errors || {};
 
   const [speakingJobId, setSpeakingJobId] = useState<string | null>(null);
   const activeSpeakingJob = speakingJobId
@@ -124,58 +124,40 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
     return () => window.clearInterval(timer);
   }, [phase]);
 
-  // Automatic AI grading for Writing & Speaking upon completing all 4 skills
+  // Automatic AI grading for Writing & Speaking upon completing all 4 skills (both run in global background queue)
   useEffect(() => {
     if (phase !== 'summary' || aiTriggeredRef.current) return;
     aiTriggeredRef.current = true;
 
     const writingRes = stepResults.writing;
     if (writingRes && writingRes.skill === 'writing') {
-      const gradableTasks = writingRes.tasks.filter(
-        (t) => countWords(writingRes.essays[t.taskNumber] || '') >= 30
-      );
-      if (gradableTasks.length > 0) {
-        setWritingGrading(true);
-        (async () => {
-          for (const task of gradableTasks) {
-            const essay = (writingRes.essays[task.taskNumber] || '').trim();
-            try {
-              const fb = await gradeWritingWithAI({
-                taskNumber: task.taskNumber,
-                category: task.category,
-                promptTitle: task.promptTitle,
-                promptBody: task.promptBody,
-                essay
-              });
-              setWritingFeedbacks((prev) => ({ ...prev, [task.taskNumber]: fb }));
-              recordAIUsage();
-              saveWritingReview(`${writingRes.examId}:task${task.taskNumber}`, fb);
-              addScoreRecord({
-                skill: 'writing',
-                examId: writingRes.examId,
-                examTitle:
-                  writingRes.tasks.length > 1
-                    ? `${writingRes.examTitle} (Task ${task.taskNumber})`
-                    : writingRes.examTitle,
-                band: fb.overallBand,
-                wordCount: countWords(essay),
-                mode: 'mock',
-                details: {
-                  essay,
-                  taskNumber: task.taskNumber,
-                  promptTitle: task.promptTitle,
-                  writingFeedback: fb
-                }
-              });
-            } catch (err: any) {
-              setWritingErrors((prev) => ({
-                ...prev,
-                [task.taskNumber]: err?.message || 'Không thể chấm AI phần Writing lúc này.'
-              }));
-            }
-          }
-          setWritingGrading(false);
-        })();
+      const gradableItems = writingRes.tasks
+        .map((task) => {
+          const essay = (writingRes.essays[task.taskNumber] || '').trim();
+          const wordCount = countWords(essay);
+          if (wordCount < 30) return null;
+          return {
+            taskNumber: task.taskNumber,
+            category: task.category,
+            promptTitle: task.promptTitle,
+            promptBody: task.promptBody,
+            essay,
+            wordCount,
+            chart: task.chart,
+            chartImageUrl: task.chartImageUrl
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+      if (gradableItems.length > 0) {
+        const jobId = enqueueWritingGradingJob({
+          examId: writingRes.examId,
+          examTitle: writingRes.examTitle,
+          mode: 'mock',
+          totalTasksInExam: writingRes.tasks.length,
+          items: gradableItems
+        });
+        setWritingJobId(jobId);
       }
     }
 
@@ -208,7 +190,7 @@ export const FullTestRunner: React.FC<FullTestRunnerProps> = ({
         setSpeakingJobId(jobId);
       }
     }
-  }, [phase, stepResults, addScoreRecord, recordAIUsage, saveWritingReview, enqueueSpeakingGradingJob]);
+  }, [phase, stepResults, enqueueWritingGradingJob, enqueueSpeakingGradingJob]);
 
   if (!fullTest || !reading || !listening || !writing || !speaking) {
     return (

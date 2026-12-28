@@ -98,12 +98,12 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
-  const lastAllowedTimeRef = useRef<number>(0);
+  const lastAllowedByPartRef = useRef<Record<number, number>>({});
   const [mp3Playing, setMp3Playing] = useState(false);
   const [mp3CurrentTime, setMp3CurrentTime] = useState(0);
   const [mp3Duration, setMp3Duration] = useState(0);
   const [mp3Volume, setMp3Volume] = useState(1);
-  const [mp3FinishedOnce, setMp3FinishedOnce] = useState(false);
+  const [mp3FinishedByPart, setMp3FinishedByPart] = useState<Record<number, boolean>>({});
 
   const [secondsLeft, setSecondsLeft] = useState(
     initialDraft
@@ -114,6 +114,8 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   );
 
   const currentPart = exam.parts[activePartIdx];
+  const currentPartNum = currentPart.partNumber;
+  const mp3FinishedOnce = Boolean(mp3FinishedByPart[currentPartNum]);
 
   useEffect(() => {
     return () => {
@@ -123,16 +125,15 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
   }, []);
 
   useEffect(() => {
-    // Stop audio when changing part
+    // Stop audio when changing part; preserve mock playback lock per partNumber
     stopAudio();
     setCurrentLineIdx(0);
-    lastAllowedTimeRef.current = 0;
-    setMp3CurrentTime(0);
+    const savedTime = lastAllowedByPartRef.current[currentPartNum] || 0;
+    setMp3CurrentTime(savedTime);
     setMp3Duration(0);
     setMp3Playing(false);
-    setMp3FinishedOnce(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePartIdx]);
+  }, [activePartIdx, currentPartNum]);
 
   useEffect(() => {
     if (submitted || config.durationMinutes === 0) return;
@@ -200,10 +201,14 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     [exam]
   );
 
-  const getQuestionScore = (qId: number, expected: string, maxSelect?: number) => {
+  const getQuestionScore = (qId: number, expected: string, maxSelect?: number, qType?: string) => {
     const userRaw = (answers[qId] || '').trim().toLowerCase();
     const expRaw = expected.trim().toLowerCase();
-    if (expRaw.includes(',')) {
+    const isMultiAnswer =
+      qType === 'Multiple Choice (Many Answers)' ||
+      qType === 'Multiple Choice (Two Answers)' ||
+      (maxSelect !== undefined && maxSelect > 1);
+    if (isMultiAnswer && expRaw.includes(',')) {
       const expectedAnswers = [...new Set(expRaw.split(',').map((x) => x.trim()).filter(Boolean))];
       const selectedAnswers = [...new Set(userRaw.split(',').map((x) => x.trim()).filter(Boolean))];
       const correctSelections = selectedAnswers.filter((answer) => expectedAnswers.includes(answer)).length;
@@ -218,12 +223,12 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
     return { earned: fullyCorrect ? 1 : 0, possible: 1, fullyCorrect };
   };
 
-  const isCorrect = (qId: number, expected: string, maxSelect?: number) =>
-    getQuestionScore(qId, expected, maxSelect).fullyCorrect;
+  const isCorrect = (qId: number, expected: string, maxSelect?: number, qType?: string) =>
+    getQuestionScore(qId, expected, maxSelect, qType).fullyCorrect;
 
   const getScoreTotals = () => allQuestions.reduce(
     (totals, question) => {
-      const score = getQuestionScore(question.id, question.answer, question.maxSelect);
+      const score = getQuestionScore(question.id, question.answer, question.maxSelect, question.type);
       return { earned: totals.earned + score.earned, possible: totals.possible + score.possible };
     },
     { earned: 0, possible: 0 }
@@ -276,9 +281,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
               userAnswer: answers[question.id] || '',
               correctAnswer: question.answer,
               explanation: question.explanation,
-              correct: isCorrect(question.id, question.answer, question.maxSelect),
-              pointsEarned: getQuestionScore(question.id, question.answer, question.maxSelect).earned,
-              pointsPossible: getQuestionScore(question.id, question.answer, question.maxSelect).possible,
+              correct: isCorrect(question.id, question.answer, question.maxSelect, question.type),
+              pointsEarned: getQuestionScore(question.id, question.answer, question.maxSelect, question.type).earned,
+              pointsPossible: getQuestionScore(question.id, question.answer, question.maxSelect, question.type).possible,
               options: question.options?.map((option) => `${option.key}. ${option.text}`)
             }))
           )
@@ -423,6 +428,9 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                 setShowTranscript(false);
                 setAutoSubmitNotice('');
                 setAnswers({});
+                lastAllowedByPartRef.current = {};
+                setMp3FinishedByPart({});
+                setMp3CurrentTime(0);
                 setSecondsLeft(config.durationMinutes * 60);
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
@@ -452,31 +460,38 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
           config.mode === 'mock' && !submitted ? (
             <div className="w-full flex flex-wrap items-center gap-4">
               <audio
-                key={`${currentPart.audioUrl}-mock`}
+                key={`${currentPart.partNumber}-${currentPart.audioUrl}-mock`}
                 ref={audioElRef}
                 src={currentPart.audioUrl}
                 onLoadedMetadata={(e) => {
-                  setMp3Duration(e.currentTarget.duration || 0);
-                  e.currentTarget.volume = mp3Volume;
+                  const el = e.currentTarget;
+                  setMp3Duration(el.duration || 0);
+                  el.volume = mp3Volume;
+                  const savedTime = lastAllowedByPartRef.current[currentPartNum] || 0;
+                  if (savedTime > 0 && savedTime < (el.duration || Infinity)) {
+                    el.currentTime = savedTime;
+                  }
                 }}
                 onTimeUpdate={(e) => {
                   const ct = e.currentTarget.currentTime;
-                  if (Math.abs(ct - lastAllowedTimeRef.current) <= 1.5 || ct > lastAllowedTimeRef.current && ct - lastAllowedTimeRef.current <= 1.5) {
-                    lastAllowedTimeRef.current = ct;
+                  const prevAllowed = lastAllowedByPartRef.current[currentPartNum] || 0;
+                  if (ct >= prevAllowed && ct - prevAllowed <= 1.5) {
+                    lastAllowedByPartRef.current[currentPartNum] = ct;
                   }
                   setMp3CurrentTime(ct);
                 }}
                 onSeeking={(e) => {
                   const el = e.currentTarget;
-                  if (Math.abs(el.currentTime - lastAllowedTimeRef.current) > 1.5) {
-                    el.currentTime = lastAllowedTimeRef.current;
+                  const allowed = lastAllowedByPartRef.current[currentPartNum] || 0;
+                  if (Math.abs(el.currentTime - allowed) > 1.5) {
+                    el.currentTime = allowed;
                   }
                 }}
                 onPlay={() => setMp3Playing(true)}
                 onPause={() => setMp3Playing(false)}
                 onEnded={() => {
                   setMp3Playing(false);
-                  setMp3FinishedOnce(true);
+                  setMp3FinishedByPart((prev) => ({ ...prev, [currentPartNum]: true }));
                 }}
                 className="hidden"
               />
@@ -742,7 +757,7 @@ export const ListeningCBT: React.FC<ListeningCBTProps> = ({
                 <div className="space-y-4">
                   {group.questions.map((q) => {
                     const val = answers[q.id] || '';
-                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect);
+                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect, q.type);
                     const ok = submitted ? questionScore.fullyCorrect : null;
                     const partiallyCorrect = submitted && questionScore.earned > 0 && !questionScore.fullyCorrect;
                     return (

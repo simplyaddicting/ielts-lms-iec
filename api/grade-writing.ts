@@ -176,14 +176,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       if (imgPart) parts.unshift(imgPart);
     }
 
-    // Prioritize configured Pro/Writing model first, then active Gemini 3.x models
+    // Prioritize configured Pro/Writing model first, then active Gemini 2.5 models
     const initialModels = Array.from(
       new Set(
         [
           process.env.AI_WRITING_MODEL,
-          'gemini-3.8-flash',
-          'gemini-3.5-flash-lite',
-          'gemini-3.1-flash-lite',
+          'gemini-2.5-pro',
+          'gemini-2.5-flash',
           process.env.AI_FAST_MODEL
         ].filter(Boolean) as string[]
       )

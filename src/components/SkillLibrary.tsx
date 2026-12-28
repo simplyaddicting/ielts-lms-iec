@@ -28,7 +28,6 @@ import {
 } from '../types';
 import { useApp } from '../context/AppContext';
 import { WritingChart } from './cbt/WritingChart';
-import { requestExamFullscreen } from '../hooks/useExamProctoring';
 import { SKILL_PALETTE } from '../utils/skillTheme';
 
 interface SkillLibraryProps {
@@ -224,7 +223,6 @@ export const SkillLibrary: React.FC<SkillLibraryProps> = ({ skill, onStartExam }
     const started = onStartExam(skill, selectedExam.id, config);
     if (started === false) return;
 
-    requestExamFullscreen();
     setSelectedExam(null);
   };
 

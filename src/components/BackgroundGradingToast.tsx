@@ -19,6 +19,8 @@ export const BackgroundGradingToast: React.FC<BackgroundGradingToastProps> = ({
         const processed = job.completed + job.failed;
         const pct = job.total > 0 ? Math.round((processed / job.total) * 100) : 0;
         const isRunning = job.status === 'running';
+        const skillLabel = job.skill === 'writing' ? 'Writing' : 'Speaking';
+        const unitLabel = job.skill === 'writing' ? 'bài' : 'câu';
         return (
           <div
             key={job.id}
@@ -34,8 +36,8 @@ export const BackgroundGradingToast: React.FC<BackgroundGradingToastProps> = ({
                 <div className="min-w-0">
                   <div className="text-[13px] font-medium text-[#1F1B16] leading-snug">
                     {isRunning
-                      ? `Đang chấm Speaking nền (${processed}/${job.total} câu)`
-                      : `Đã chấm xong Speaking (${job.completed}/${job.total} câu)`}
+                      ? `Đang chấm ${skillLabel} nền (${processed}/${job.total} ${unitLabel})`
+                      : `Đã chấm xong ${skillLabel} (${job.completed}/${job.total} ${unitLabel})`}
                   </div>
                   <div className="text-[12px] text-[#5E554A] truncate mt-0.5">
                     {job.examTitle}

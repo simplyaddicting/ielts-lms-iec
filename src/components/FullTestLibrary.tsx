@@ -34,7 +34,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { SKILL_PALETTE } from '../utils/skillTheme';
 import { resolveFullTestSpeaking, pickPairedSpeakingP2P3 } from '../utils/fullTestSpeaking';
-import { requestExamFullscreen } from '../hooks/useExamProctoring';
 import { LucideIcon } from 'lucide-react';
 
 interface FullTestLibraryProps {
@@ -413,7 +412,6 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
       customRandomFullTest || undefined
     );
     if (started === false) return;
-    requestExamFullscreen();
     setModalFullTest(null);
     setCustomRandomFullTest(null);
   };
@@ -464,7 +462,6 @@ export const FullTestLibrary: React.FC<FullTestLibraryProps> = ({
           };
     const started = onStartExam(selectedSingleExam.skill, selectedSingleExam.id, config);
     if (started === false) return;
-    requestExamFullscreen();
     setSelectedSingleExam(null);
   };
 

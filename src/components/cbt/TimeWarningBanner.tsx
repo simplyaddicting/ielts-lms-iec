@@ -40,10 +40,13 @@ export const TimeWarningBanner: React.FC<TimeWarningBannerProps> = ({
   const [activeWarning, setActiveWarning] = useState<15 | 5 | null>(null);
   const fired15Ref = useRef(false);
   const fired5Ref = useRef(false);
+  const prevSubmittedRef = useRef(submitted);
 
-  // Reset triggers when exam restarts
+  // Reset triggers when exam restarts (including exams <= 15 minutes)
   useEffect(() => {
-    if (!submitted && secondsLeft > 900) {
+    const restarted = prevSubmittedRef.current && !submitted;
+    prevSubmittedRef.current = submitted;
+    if (restarted || (!submitted && secondsLeft > 900)) {
       fired15Ref.current = false;
       fired5Ref.current = false;
       setActiveWarning(null);

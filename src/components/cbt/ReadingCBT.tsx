@@ -91,8 +91,17 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
   const [fontSize, setFontSize] = useState(15);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const workspaceRef = useRef<HTMLDivElement>(null);
   const passageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Timer
   const [secondsLeft, setSecondsLeft] = useState(
@@ -132,10 +141,14 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
     [exam]
   );
 
-  const getQuestionScore = (qId: number, expected: string, maxSelect?: number) => {
+  const getQuestionScore = (qId: number, expected: string, maxSelect?: number, qType?: string) => {
     const userRaw = (answers[qId] || '').trim().toLowerCase();
     const expRaw = expected.trim().toLowerCase();
-    if (expRaw.includes(',')) {
+    const isMultiAnswer =
+      qType === 'Multiple Choice (Many Answers)' ||
+      qType === 'Multiple Choice (Two Answers)' ||
+      (maxSelect !== undefined && maxSelect > 1);
+    if (isMultiAnswer && expRaw.includes(',')) {
       const expectedAnswers = [...new Set(expRaw.split(',').map((x) => x.trim()).filter(Boolean))];
       const selectedAnswers = [...new Set(userRaw.split(',').map((x) => x.trim()).filter(Boolean))];
       const correctSelections = selectedAnswers.filter((answer) => expectedAnswers.includes(answer)).length;
@@ -150,12 +163,12 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
     return { earned: fullyCorrect ? 1 : 0, possible: 1, fullyCorrect };
   };
 
-  const isCorrect = (qId: number, expected: string, maxSelect?: number) =>
-    getQuestionScore(qId, expected, maxSelect).fullyCorrect;
+  const isCorrect = (qId: number, expected: string, maxSelect?: number, qType?: string) =>
+    getQuestionScore(qId, expected, maxSelect, qType).fullyCorrect;
 
   const getScoreTotals = () => allQuestions.reduce(
     (totals, question) => {
-      const score = getQuestionScore(question.id, question.answer, question.maxSelect);
+      const score = getQuestionScore(question.id, question.answer, question.maxSelect, question.type);
       return { earned: totals.earned + score.earned, possible: totals.possible + score.possible };
     },
     { earned: 0, possible: 0 }
@@ -203,9 +216,9 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
               userAnswer: answers[question.id] || '',
               correctAnswer: question.answer,
               explanation: question.explanation,
-              correct: isCorrect(question.id, question.answer, question.maxSelect),
-              pointsEarned: getQuestionScore(question.id, question.answer, question.maxSelect).earned,
-              pointsPossible: getQuestionScore(question.id, question.answer, question.maxSelect).possible,
+              correct: isCorrect(question.id, question.answer, question.maxSelect, question.type),
+              pointsEarned: getQuestionScore(question.id, question.answer, question.maxSelect, question.type).earned,
+              pointsPossible: getQuestionScore(question.id, question.answer, question.maxSelect, question.type).possible,
               options: question.options
             }))
           )
@@ -455,7 +468,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
         <div
           ref={passageRef}
           className="h-1/2 lg:h-full overflow-hidden bg-[#F7F4EE] border-b lg:border-b-0 border-brand-100"
-          style={{ width: window.innerWidth >= 1024 ? `${splitPercent}%` : '100%' }}
+          style={{ width: isDesktop ? `${splitPercent}%` : '100%' }}
         >
           {exam.parts.map((part, partIdx) => (
             <div
@@ -606,7 +619,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                 <div className="space-y-4">
                   {group.questions.map((q) => {
                     const userVal = answers[q.id] || '';
-                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect);
+                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect, q.type);
                     const correct = submitted ? questionScore.fullyCorrect : null;
                     const partiallyCorrect = submitted && questionScore.earned > 0 && !questionScore.fullyCorrect;
                     const isFlagged = flagged.includes(q.id);
@@ -902,7 +915,7 @@ export const ReadingCBT: React.FC<ReadingCBTProps> = ({
                   {partQs.map((q) => {
                     const hasAns = (answers[q.id] || '').trim() !== '';
                     const isFl = flagged.includes(q.id);
-                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect);
+                    const questionScore = getQuestionScore(q.id, q.answer, q.maxSelect, q.type);
                     const ok = submitted ? questionScore.fullyCorrect : null;
                     const partial = submitted && questionScore.earned > 0 && !questionScore.fullyCorrect;
                     return (
