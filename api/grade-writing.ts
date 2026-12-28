@@ -176,13 +176,15 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       if (imgPart) parts.unshift(imgPart);
     }
 
-    // Prioritize configured Pro/Writing model first, then active Gemini 2.5 models
+    // Prioritize configured Pro/Writing model first, then active Gemini 3.5 models
     const initialModels = Array.from(
       new Set(
         [
           process.env.AI_WRITING_MODEL,
-          'gemini-2.5-pro',
-          'gemini-2.5-flash',
+          'gemini-3.5-flash',
+          'gemini-3.5-flash-lite',
+          'gemini-3.8-flash',
+          'gemini-3.1-flash-lite',
           process.env.AI_FAST_MODEL
         ].filter(Boolean) as string[]
       )
@@ -289,8 +291,11 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     for (const model of initialModels) {
       tried.add(model);
-      const isCustomWriting = model === process.env.AI_WRITING_MODEL || model.includes('pro');
-      const resTry = await tryModel(model, isCustomWriting ? 32000 : 15000);
+      const isCustomWriting =
+        model === process.env.AI_WRITING_MODEL ||
+        model.includes('pro') ||
+        model === 'gemini-3.5-flash';
+      const resTry = await tryModel(model, isCustomWriting ? 32000 : 22000);
       if (resTry.parsed) {
         parsed = resTry.parsed;
         modelUsed = model;
@@ -305,7 +310,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       for (const model of liveModels) {
         if (tried.has(model)) continue;
         tried.add(model);
-        const resTry = await tryModel(model, 14000);
+        const resTry = await tryModel(model, 22000);
         if (resTry.parsed) {
           parsed = resTry.parsed;
           modelUsed = model;

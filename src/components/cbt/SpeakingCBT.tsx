@@ -1043,6 +1043,10 @@ export const SpeakingCBT: React.FC<SpeakingCBTProps> = ({
                         <span className="px-2.5 py-1 rounded-md bg-[#EEF2FF] text-[#3730A3] border border-[#4338CA]/15 text-xs font-mono font-semibold shrink-0">
                           Band {fb.overallBand.toFixed(1)}
                         </span>
+                      ) : err ? (
+                        <span className="px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#B91C1C] border border-[#DC2626]/20 text-[11px] font-medium shrink-0">
+                          Lỗi chấm
+                        </span>
                       ) : rec && activeBackgroundJob?.status === 'running' ? (
                         <span className="inline-flex items-center gap-1.5 text-xs text-[#5E554A] shrink-0">
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-[#5B21B6]" /> Đang chấm

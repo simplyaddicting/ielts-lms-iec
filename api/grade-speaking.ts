@@ -183,8 +183,10 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       new Set(
         [
           process.env.AI_SPEAKING_MODEL,
-          'gemini-2.5-flash',
-          'gemini-2.5-flash-lite',
+          'gemini-3.5-flash-lite',
+          'gemini-3.5-flash',
+          'gemini-3.8-flash',
+          'gemini-3.1-flash-lite',
           process.env.AI_FAST_MODEL
         ].filter(Boolean) as string[]
       )
@@ -288,8 +290,11 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     for (const model of initialModels) {
       tried.add(model);
-      const isCustom = model === process.env.AI_SPEAKING_MODEL;
-      const r = await tryModel(model, isCustom ? 28000 : 18000);
+      const isPrimary =
+        model === process.env.AI_SPEAKING_MODEL ||
+        model === 'gemini-3.5-flash-lite' ||
+        model === 'gemini-3.5-flash';
+      const r = await tryModel(model, isPrimary ? 28000 : 18000);
       if (r.parsed) {
         parsed = r.parsed;
         modelUsed = model;
@@ -303,7 +308,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       for (const model of liveModels) {
         if (tried.has(model)) continue;
         tried.add(model);
-        const r = await tryModel(model, 16000);
+        const r = await tryModel(model, 24000);
         if (r.parsed) {
           parsed = r.parsed;
           modelUsed = model;
