@@ -542,3 +542,79 @@ export interface FullTestStepMeta {
   isLastStep: boolean;
   onFinishStep: (result?: FullTestStepResult) => void;
 }
+
+// --- SUBSCRIPTIONS, VIETQR & ACTIVATION CODES ---
+export type SubscriptionPlanId =
+  | 'free'
+  | 'video_study'
+  | 'writing_only'
+  | 'speaking_only'
+  | 'four_skills'
+  | 'combo_all';
+
+export type PaidPlanId = Exclude<SubscriptionPlanId, 'free'>;
+export type PlanDurationMonths = 1 | 3 | 6;
+
+export interface PlanPricingConfig {
+  id: PaidPlanId;
+  name: string;
+  shortName: string;
+  tagline: string;
+  badge?: string;
+  highlighted?: boolean;
+  allowedDurations: PlanDurationMonths[];
+  prices: Partial<Record<PlanDurationMonths, number>>; // VND
+  features: string[];
+}
+
+export interface BankTransferConfig {
+  bankId: string; // VietQR bank code, e.g. 'MB', 'VCB', 'TCB', 'ACB', 'BIDV', 'TPB', 'VPB'
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  transferPrefix: string; // e.g. 'IEC'
+}
+
+export interface SubscriptionSettings {
+  bank: BankTransferConfig;
+  plans: Record<PaidPlanId, PlanPricingConfig>;
+}
+
+export interface UserSubscription {
+  userId: string;
+  planId: SubscriptionPlanId;
+  expiresAt?: string | null; // ISO string, null if lifetime or free
+  isLifetime?: boolean;
+  freeFullTestUsed: boolean;
+  grantedBy?: string;
+  updatedAt?: string;
+}
+
+export type PaymentOrderStatus = 'pending' | 'paid' | 'rejected';
+
+export interface PaymentOrder {
+  id: string;
+  orderCode: string; // e.g. IEC849201
+  userId: string;
+  userEmail: string;
+  userName: string;
+  planId: PaidPlanId;
+  months: PlanDurationMonths;
+  amountVnd: number;
+  status: PaymentOrderStatus;
+  note?: string;
+  createdAt: string;
+  paidAt?: string | null;
+}
+
+export interface ActivationCode {
+  id: string;
+  code: string; // e.g. IEC-COMBO6-8A4F
+  planId: PaidPlanId;
+  months: PlanDurationMonths;
+  isLifetime?: boolean;
+  maxUses: number;
+  usedCount: number;
+  note?: string;
+  createdAt: string;
+}

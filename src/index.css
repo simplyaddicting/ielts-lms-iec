@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     background-color: #F7F4EE;
@@ -109,10 +113,175 @@
   animation: pageSlideDown 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* Landing page & modal motion primitives (GPU-composited transform & opacity) */
+@keyframes landingFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingSlideRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingSlideLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingPopIn {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.92, 0.92, 1) translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingPriceSwap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale3d(0.96, 0.96, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes landingBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes landingDrawerDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-landing-fade-up {
+  animation: landingFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-landing-slide-right {
+  animation: landingSlideRight 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-landing-slide-left {
+  animation: landingSlideLeft 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-landing-pop {
+  animation: landingPopIn 460ms cubic-bezier(0.34, 1.38, 0.64, 1) backwards;
+}
+
+.animate-landing-price {
+  animation: landingPriceSwap 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-landing-backdrop {
+  animation: landingBackdropIn 220ms ease-out backwards;
+}
+
+.animate-landing-modal {
+  animation: landingPopIn 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-landing-drawer {
+  animation: landingDrawerDown 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Scroll-triggered reveal transitions (fade in/out, slide in/out, pop) */
+.reveal-base {
+  will-change: transform, opacity;
+  transition-property: opacity, transform;
+  transition-duration: 620ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-pop {
+  transition-timing-function: cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
+.reveal-hidden-up {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+}
+
+.reveal-hidden-left {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0);
+}
+
+.reveal-hidden-right {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+}
+
+.reveal-hidden-pop {
+  opacity: 0;
+  transform: scale3d(0.93, 0.93, 1) translate3d(0, 16px, 0);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-tiktok-up,
-  .animate-tiktok-down {
-    animation: none;
+  .animate-tiktok-down,
+  .animate-landing-fade-up,
+  .animate-landing-slide-right,
+  .animate-landing-slide-left,
+  .animate-landing-pop,
+  .animate-landing-price,
+  .animate-landing-backdrop,
+  .animate-landing-modal,
+  .animate-landing-drawer {
+    animation: none !important;
+  }
+  .reveal-base,
+  .reveal-hidden-up,
+  .reveal-hidden-left,
+  .reveal-hidden-right,
+  .reveal-hidden-pop {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 

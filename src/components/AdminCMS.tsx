@@ -19,8 +19,10 @@ import {
   CheckCircle2,
   FileUp,
   ClipboardCheck,
-  Shuffle
+  Shuffle,
+  CreditCard
 } from 'lucide-react';
+import { SubscriptionAdminPanel } from './SubscriptionAdminPanel';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { uploadMediaFile, uploadVideoFile } from '../lib/supabase';
@@ -86,7 +88,7 @@ export const AdminCMS: React.FC = () => {
     importContentJson
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<ContentKind>('reading');
+  const [activeTab, setActiveTab] = useState<ContentKind | 'subscriptions'>('reading');
   const [toast, setToast] = useState('');
   const [uploading, setUploading] = useState(false);
   const [relabelModalOpen, setRelabelModalOpen] = useState(false);
@@ -1851,7 +1853,20 @@ export const AdminCMS: React.FC = () => {
             </button>
           );
         })}
+        <button
+          onClick={() => setActiveTab('subscriptions')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+            activeTab === 'subscriptions'
+              ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white border-brand-600 shadow-glow-purple'
+              : 'bg-white text-slate-600 border-brand-100 hover:border-brand-300'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          Gói học & Thanh toán
+        </button>
       </div>
+
+      {activeTab === 'subscriptions' && <SubscriptionAdminPanel />}
 
       {/* TAB 1: READING */}
       {activeTab === 'reading' && (

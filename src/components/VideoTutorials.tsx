@@ -8,10 +8,14 @@ import {
   Clock,
   X,
   BookOpenCheck,
-  PlaySquare
+  PlaySquare,
+  Lock
 } from 'lucide-react';
-import { VideoCategory, VideoLesson } from '../types';
+import { PaidPlanId, VideoCategory, VideoLesson } from '../types';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { useSubscription } from '../context/SubscriptionContext';
+import { canWatchVideoLesson } from '../utils/subscriptionConfig';
 import { VIDEO_CATEGORY_PALETTE } from '../utils/skillTheme';
 
 function toYoutubeEmbed(url?: string): string | null {
@@ -24,6 +28,7 @@ function toYoutubeEmbed(url?: string): string | null {
 interface VideoTutorialsProps {
   initialVideoId?: string | null;
   onClearInitialVideo?: () => void;
+  onRequestUpgrade?: (planId?: PaidPlanId) => void;
 }
 
 const CATEGORIES: { key: VideoCategory; label: string; desc: string }[] = [
@@ -36,26 +41,44 @@ const CATEGORIES: { key: VideoCategory; label: string; desc: string }[] = [
 
 export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
   initialVideoId,
-  onClearInitialVideo
+  onClearInitialVideo,
+  onRequestUpgrade
 }) => {
+  const { user } = useAuth();
+  const { subscription, effectivePlanId } = useSubscription();
   const { videoLessons, watchedVideoIds, markVideoWatched, toggleWatchedVideo } = useApp();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [activeVideo, setActiveVideo] = useState<VideoLesson | null>(null);
   const [isSimPlaying, setIsSimPlaying] = useState(false);
 
+  const hasFullVideoAccess =
+    user?.role === 'admin' ||
+    user?.role === 'teacher' ||
+    effectivePlanId === 'combo_all' ||
+    effectivePlanId === 'video_study';
+
   useEffect(() => {
     if (initialVideoId) {
-      const found = videoLessons.find((v) => v.id === initialVideoId);
+      const idx = videoLessons.findIndex((v) => v.id === initialVideoId);
+      const found = idx >= 0 ? videoLessons[idx] : undefined;
       if (found) {
-        setActiveVideo(found);
-        markVideoWatched(found.id);
+        if (canWatchVideoLesson(idx, subscription, user?.role)) {
+          setActiveVideo(found);
+          markVideoWatched(found.id);
+        } else {
+          onRequestUpgrade?.('video_study');
+        }
       }
       onClearInitialVideo?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialVideoId]);
 
-  const openLesson = (lesson: VideoLesson) => {
+  const openLesson = (lesson: VideoLesson, globalIndex: number) => {
+    if (!canWatchVideoLesson(globalIndex, subscription, user?.role)) {
+      onRequestUpgrade?.('video_study');
+      return;
+    }
     setActiveVideo(lesson);
     setIsSimPlaying(true);
     markVideoWatched(lesson.id);
@@ -118,13 +141,18 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                     </div>
                   )}
                   {items.map((vid) => {
+                    const globalIdx = videoLessons.findIndex((v) => v.id === vid.id);
+                    const allowed = canWatchVideoLesson(globalIdx, subscription, user?.role);
                     const watched = watchedVideoIds.includes(vid.id);
+                    const isFreeSample = !hasFullVideoAccess && globalIdx === 0;
                     return (
                       <button
                         type="button"
                         key={vid.id}
-                        onClick={() => openLesson(vid)}
-                        className="text-left group rounded-xl border border-[#1F1B16]/[0.08] overflow-hidden bg-[#F7F4EE]/60 hover:bg-[#EFE9DF]/50 transition-colors duration-150 flex flex-col"
+                        onClick={() => openLesson(vid, globalIdx)}
+                        className={`text-left group rounded-xl border border-[#1F1B16]/[0.08] overflow-hidden bg-[#F7F4EE]/60 hover:bg-[#EFE9DF]/50 transition-colors duration-150 flex flex-col ${
+                          !allowed ? 'opacity-80' : ''
+                        }`}
                       >
                         {/* Thumbnail */}
                         <div
@@ -133,14 +161,26 @@ export const VideoTutorials: React.FC<VideoTutorialsProps> = ({
                         >
                           <div
                             className="w-10 h-10 rounded-full bg-[#FDFBF7] border border-[#1F1B16]/[0.12] flex items-center justify-center transition-colors duration-150"
-                            style={{ color: catPalette.ink }}
+                            style={{ color: allowed ? catPalette.ink : '#7B7266' }}
                           >
-                            <Play className="w-4 h-4 ml-0.5 fill-current" strokeWidth={1.5} />
+                            {allowed ? (
+                              <Play className="w-4 h-4 ml-0.5 fill-current" strokeWidth={1.5} />
+                            ) : (
+                              <Lock className="w-4 h-4" strokeWidth={1.5} />
+                            )}
                           </div>
                           <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-[#1F1B16]/80 text-white text-[11px] font-mono tabular-nums inline-flex items-center gap-1">
                             <Clock className="w-3 h-3" strokeWidth={1.5} /> {vid.duration}
                           </span>
-                          {watched ? (
+                          {!allowed ? (
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#1F1B16]/80 text-white text-[11px] font-medium inline-flex items-center gap-1">
+                              <Lock className="w-3 h-3" strokeWidth={1.5} /> Cần gói Học Video
+                            </span>
+                          ) : isFreeSample ? (
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#5B21B6] text-white text-[11px] font-medium">
+                              Xem thử miễn phí
+                            </span>
+                          ) : watched ? (
                             <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#16A34A] text-white text-[11px] font-medium inline-flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} /> Đã xem
                             </span>

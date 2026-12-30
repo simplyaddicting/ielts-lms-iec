@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Menu, LogIn } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
+import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
 import { Sidebar } from './components/Sidebar';
+import { LandingPage } from './components/LandingPage';
 import { Dashboard } from './components/Dashboard';
 import { SkillLibrary } from './components/SkillLibrary';
 import { FullTestLibrary } from './components/FullTestLibrary';
@@ -20,6 +22,8 @@ import { TeacherDashboard } from './components/TeacherDashboard';
 import { AuthModal } from './components/AuthModal';
 import { BrandIdentity } from './components/BrandIdentity';
 import { BackgroundGradingToast } from './components/BackgroundGradingToast';
+import { SubscriptionCheckoutModal } from './components/SubscriptionCheckoutModal';
+import { UpgradeGate } from './components/UpgradeGate';
 import {
   DeviceCheckModal,
   SESSION_AUDIO_CHECKED_KEY,
@@ -27,6 +31,7 @@ import {
 } from './components/DeviceCheckModal';
 import { requestExamFullscreen } from './hooks/useExamProctoring';
 import { resolveFullTestSpeaking } from './utils/fullTestSpeaking';
+import { checkSectionAccess } from './utils/subscriptionConfig';
 import {
   NavSection,
   SkillType,
@@ -35,7 +40,9 @@ import {
   ScoreRecord,
   ReadingExam,
   ListeningExam,
-  FullTestExam
+  FullTestExam,
+  PaidPlanId,
+  PlanDurationMonths
 } from './types';
 
   const SECTION_ORDER: Record<NavSection, number> = {
@@ -57,12 +64,40 @@ import {
 function AppShell() {
   const { user, loading } = useAuth();
   const { readingExams, listeningExams, writingExams, speakingExams, fullTests } = useApp();
+  const { subscription, effectivePlanId, markFreeTrialUsed } = useSubscription();
+
+  // Route state: '/' = Landing Page, '/dashboard' = Main IELTS App
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigatePath = (nextPath: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setPathname(nextPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authPrompt, setAuthPrompt] = useState('');
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
+  const [checkoutState, setCheckoutState] = useState<{
+    open: boolean;
+    tab: 'qr' | 'code';
+    planId: PaidPlanId;
+    months?: PlanDurationMonths;
+  }>({ open: false, tab: 'qr', planId: 'combo_all' });
   const [deviceCheckState, setDeviceCheckState] = useState<{
     open: boolean;
     requireMic: boolean;
@@ -103,8 +138,23 @@ function AppShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openCheckout = (
+    planId: PaidPlanId = 'combo_all',
+    tab: 'qr' | 'code' = 'qr',
+    months?: PlanDurationMonths
+  ) => {
+    setCheckoutState({ open: true, tab, planId, months });
+  };
+
   const handleStartExam = (skill: SkillType, examId: string, config: CBTConfig) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi.')) return false;
+
+    const access = checkSectionAccess(skill, subscription, user?.role);
+    if (!access.allowed) {
+      openCheckout(access.recommendedPlans?.[0] || 'four_skills', 'qr');
+      return false;
+    }
+
     const needsMic = skill === 'speaking';
     const needsSpeaker = skill === 'speaking' || skill === 'listening';
     const micChecked = sessionStorage.getItem(SESSION_MIC_CHECKED_KEY) === '1';
@@ -140,6 +190,21 @@ function AppShell() {
     customFullTest?: FullTestExam
   ) => {
     if (!requireSignIn('Đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi Full Test.')) return false;
+
+    const access = checkSectionAccess('fulltest', subscription, user?.role);
+    if (!access.allowed) {
+      openCheckout('four_skills', 'qr');
+      return false;
+    }
+
+    const launchFullTest = () => {
+      if (effectivePlanId === 'free' && !subscription.freeFullTestUsed) {
+        void markFreeTrialUsed();
+      }
+      requestExamFullscreen();
+      setActiveFullTest({ fullTestId, skillOrder, customFullTest });
+    };
+
     const micChecked = sessionStorage.getItem(SESSION_MIC_CHECKED_KEY) === '1';
     const audioChecked = sessionStorage.getItem(SESSION_AUDIO_CHECKED_KEY) === '1';
     if (!micChecked || !audioChecked) {
@@ -151,14 +216,12 @@ function AppShell() {
         examTitle: ft?.title || 'Full Test 4 Kĩ năng',
         onProceed: () => {
           setDeviceCheckState((prev) => ({ ...prev, open: false }));
-          requestExamFullscreen();
-          setActiveFullTest({ fullTestId, skillOrder, customFullTest });
+          launchFullTest();
         }
       });
       return true;
     }
-    requestExamFullscreen();
-    setActiveFullTest({ fullTestId, skillOrder, customFullTest });
+    launchFullTest();
     return true;
   };
 
@@ -312,6 +375,65 @@ function AppShell() {
     }
   }
 
+  if (!isDashboardRoute) {
+    return (
+      <>
+        <LandingPage
+          onGoDashboard={(targetSection) => {
+            if (targetSection) setActiveSection(targetSection);
+            navigatePath('/dashboard');
+          }}
+          onOpenAuth={(prompt) => {
+            setAuthPrompt(prompt || '');
+            setAuthModalOpen(true);
+          }}
+          onOpenCheckout={(planId, months, tab) => {
+            openCheckout(planId, tab || 'qr', months);
+          }}
+        />
+
+        <AuthModal
+          open={authModalOpen}
+          prompt={authPrompt}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthPrompt('');
+          }}
+        />
+
+        <SubscriptionCheckoutModal
+          open={checkoutState.open}
+          initialTab={checkoutState.tab}
+          initialPlanId={checkoutState.planId}
+          initialMonths={checkoutState.months}
+          onClose={() => setCheckoutState((prev) => ({ ...prev, open: false }))}
+          onRequireAuth={() => {
+            setCheckoutState((prev) => ({ ...prev, open: false }));
+            setAuthPrompt('Đăng nhập hoặc tạo tài khoản để gắn gói học vào tài khoản của bạn.');
+            setAuthModalOpen(true);
+          }}
+          onActivated={() => {
+            setCheckoutState((prev) => ({ ...prev, open: false }));
+            navigatePath('/dashboard');
+          }}
+        />
+      </>
+    );
+  }
+
+  const sectionAccess = checkSectionAccess(activeSection, subscription, user?.role);
+  const SECTION_TITLES: Partial<Record<NavSection, string>> = {
+    reading: 'Kho đề Reading chuẩn CBT',
+    listening: 'Kho đề Listening chuẩn CBT',
+    writing: 'Luyện Writing & Chấm AI 4 tiêu chí',
+    speaking: 'Phòng thi Speaking xuyên suốt & Phát âm',
+    fulltest: 'Thư viện Full Test 4 Kĩ năng',
+    vocabulary: 'Ôn tập Từ vựng học thuật',
+    review: 'Ôn tập Từ vựng học thuật',
+    paraphrase: 'Luyện viết lại câu Paraphrase',
+    dictation: 'Luyện Nghe chính tả (Dictation)'
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F4EE] flex">
       <Sidebar
@@ -330,6 +452,8 @@ function AppShell() {
             requireSpeaker: true
           })
         }
+        onOpenUpgrade={() => openCheckout('combo_all', 'qr')}
+        onGoLanding={() => navigatePath('/')}
       />
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
@@ -373,33 +497,54 @@ function AppShell() {
                 onReviewAttempt={handleReviewAttempt}
               />
             )}
-            {activeSection === 'reading' && (
-              <SkillLibrary skill="reading" onStartExam={handleStartExam} />
-            )}
-            {activeSection === 'listening' && (
-              <SkillLibrary skill="listening" onStartExam={handleStartExam} />
-            )}
-            {activeSection === 'writing' && (
-              <SkillLibrary skill="writing" onStartExam={handleStartExam} />
-            )}
-            {activeSection === 'speaking' && (
-              <SkillLibrary skill="speaking" onStartExam={handleStartExam} />
-            )}
-            {activeSection === 'fulltest' && (
-              <FullTestLibrary
-                onStartFullTest={handleStartFullTest}
-                onStartExam={handleStartExam}
+            {activeSection !== 'dashboard' &&
+            activeSection !== 'videos' &&
+            activeSection !== 'teacher' &&
+            activeSection !== 'admin' &&
+            !sectionAccess.allowed ? (
+              <UpgradeGate
+                title={SECTION_TITLES[activeSection] || 'Nội dung dành cho gói trả phí'}
+                reason={
+                  sectionAccess.reason ||
+                  'Vui lòng nâng cấp gói học phù hợp hoặc nhập mã kích hoạt để mở khóa tính năng này.'
+                }
+                recommendedPlans={sectionAccess.recommendedPlans}
+                isFreeTrialAvailable={sectionAccess.isFreeTrialAvailable}
+                onOpenCheckout={(pid, tab) => openCheckout(pid || 'combo_all', tab || 'qr')}
+                onGoFreeFullTest={() => handleNavigate('fulltest')}
               />
+            ) : (
+              <>
+                {activeSection === 'reading' && (
+                  <SkillLibrary skill="reading" onStartExam={handleStartExam} />
+                )}
+                {activeSection === 'listening' && (
+                  <SkillLibrary skill="listening" onStartExam={handleStartExam} />
+                )}
+                {activeSection === 'writing' && (
+                  <SkillLibrary skill="writing" onStartExam={handleStartExam} />
+                )}
+                {activeSection === 'speaking' && (
+                  <SkillLibrary skill="speaking" onStartExam={handleStartExam} />
+                )}
+                {activeSection === 'fulltest' && (
+                  <FullTestLibrary
+                    onStartFullTest={handleStartFullTest}
+                    onStartExam={handleStartExam}
+                  />
+                )}
+                {(activeSection === 'vocabulary' || activeSection === 'review') && (
+                  <VocabularyPractice />
+                )}
+                {activeSection === 'paraphrase' && <ParaphrasePractice />}
+                {activeSection === 'dictation' && <DictationPractice />}
+              </>
             )}
-            {(activeSection === 'vocabulary' || activeSection === 'review') && (
-              <VocabularyPractice />
-            )}
-            {activeSection === 'paraphrase' && <ParaphrasePractice />}
-            {activeSection === 'dictation' && <DictationPractice />}
             {activeSection === 'videos' && (
               <VideoTutorials
                 initialVideoId={pendingVideoId}
                 onClearInitialVideo={() => setPendingVideoId(null)}
+                onRequestUpgrade={(pid) => openCheckout(pid || 'video_study', 'qr')}
               />
             )}
             {activeSection === 'teacher' && (
@@ -428,6 +573,19 @@ function AppShell() {
         onProceed={deviceCheckState.onProceed}
       />
 
+      <SubscriptionCheckoutModal
+        open={checkoutState.open}
+        initialTab={checkoutState.tab}
+        initialPlanId={checkoutState.planId}
+        initialMonths={checkoutState.months}
+        onClose={() => setCheckoutState((prev) => ({ ...prev, open: false }))}
+        onRequireAuth={() => {
+          setCheckoutState((prev) => ({ ...prev, open: false }));
+          setAuthPrompt('Đăng nhập hoặc tạo tài khoản để gắn gói học vào tài khoản của bạn.');
+          setAuthModalOpen(true);
+        }}
+      />
+
       <BackgroundGradingToast onGoDashboard={() => handleNavigate('dashboard')} />
     </div>
   );
@@ -436,9 +594,11 @@ function AppShell() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppProvider>
-        <AppShell />
-      </AppProvider>
+      <SubscriptionProvider>
+        <AppProvider>
+          <AppShell />
+        </AppProvider>
+      </SubscriptionProvider>
     </AuthProvider>
   );
 }

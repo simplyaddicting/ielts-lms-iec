@@ -19,11 +19,15 @@ import {
   BookmarkCheck,
   ClipboardCheck,
   GraduationCap,
-  SlidersHorizontal
+  SlidersHorizontal,
+  QrCode,
+  Globe
 } from 'lucide-react';
 import { NavSection } from '../types';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useSubscription } from '../context/SubscriptionContext';
+import { getPlanDisplayName } from '../utils/subscriptionConfig';
 import { BrandIdentity } from './BrandIdentity';
 import { SKILL_PALETTE, REVIEW_PALETTE } from '../utils/skillTheme';
 
@@ -34,6 +38,8 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onOpenAuth: () => void;
   onOpenDeviceCheck: () => void;
+  onOpenUpgrade: () => void;
+  onGoLanding: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -42,10 +48,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   onOpenAuth,
-  onOpenDeviceCheck
+  onOpenDeviceCheck,
+  onOpenUpgrade,
+  onGoLanding
 }) => {
   const { streakDays, goals } = useApp();
   const { user, signOut } = useAuth();
+  const { settings, effectivePlanId, subscription } = useSubscription();
   const [skillsOpen, setSkillsOpen] = useState(true);
   const [reviewOpen, setReviewOpen] = useState(true);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -307,17 +316,63 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom Account & Goal Panel */}
       <div className="p-4 border-t border-[#1F1B16]/[0.08] space-y-2">
-        <button
-          type="button"
-          onClick={() => {
-            onCloseMobile();
-            onOpenDeviceCheck();
-          }}
-          className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-[13px] text-[#5E554A] hover:bg-[#EFE9DF]/70 hover:text-[#1F1B16] border border-[#1F1B16]/[0.08] bg-[#F7F4EE]/70 transition-colors"
-        >
-          <SlidersHorizontal className="w-4 h-4 text-[#7B7266] shrink-0" strokeWidth={1.5} />
-          <span>Cài đặt Mic & Tai nghe</span>
-        </button>
+        {/* Subscription Plan Strip (for students) */}
+        {(!user || user.role === 'student') && (
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenUpgrade();
+            }}
+            className="w-full rounded-xl bg-[#F7F4EE] hover:bg-[#EFE9DF] border border-[#5B21B6]/20 px-3 py-2 text-left transition-colors"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-[#7B7266]">Gói đang dùng</span>
+              <QrCode className="w-3.5 h-3.5 text-[#5B21B6]" strokeWidth={1.5} />
+            </div>
+            <div className="text-[12px] font-medium text-[#1F1B16] truncate mt-0.5">
+              {getPlanDisplayName(effectivePlanId, settings)}
+            </div>
+            <div className="text-[11px] text-[#5B21B6] mt-0.5">
+              {effectivePlanId === 'free'
+                ? subscription.freeFullTestUsed
+                  ? 'Nâng cấp gói / Nhập mã →'
+                  : 'Còn 1 Full Test miễn phí · Nâng cấp →'
+                : subscription.isLifetime
+                  ? 'Quyền nội bộ không giới hạn'
+                  : subscription.expiresAt
+                    ? `Hết hạn: ${subscription.expiresAt.slice(0, 10)}`
+                    : 'Gia hạn / Đổi gói →'}
+            </div>
+          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenDeviceCheck();
+            }}
+            className="h-8 flex items-center justify-center gap-1.5 px-2 rounded-lg text-[12px] text-[#5E554A] hover:bg-[#EFE9DF]/70 hover:text-[#1F1B16] border border-[#1F1B16]/[0.08] bg-[#F7F4EE]/70 transition-colors"
+            title="Cài đặt Mic & Tai nghe"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7B7266] shrink-0" strokeWidth={1.5} />
+            <span className="truncate">Mic / Loa</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onGoLanding();
+            }}
+            className="h-8 flex items-center justify-center gap-1.5 px-2 rounded-lg text-[12px] text-[#5E554A] hover:bg-[#EFE9DF]/70 hover:text-[#1F1B16] border border-[#1F1B16]/[0.08] bg-[#F7F4EE]/70 transition-colors"
+            title="Về trang giới thiệu & bảng giá"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#7B7266] shrink-0" strokeWidth={1.5} />
+            <span className="truncate">Trang chủ</span>
+          </button>
+        </div>
 
         {/* Mini Goal Strip */}
         <div className="rounded-xl bg-[#EEF2FF]/70 border border-[#4338CA]/15 px-3 py-2.5 flex items-center justify-between">
