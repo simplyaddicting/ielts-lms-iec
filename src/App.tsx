@@ -90,6 +90,7 @@ function AppShell() {
   const [slideDir, setSlideDir] = useState<'up' | 'down'>('up');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [authPrompt, setAuthPrompt] = useState('');
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<{
@@ -383,8 +384,9 @@ function AppShell() {
             if (targetSection) setActiveSection(targetSection);
             navigatePath('/dashboard');
           }}
-          onOpenAuth={(prompt) => {
+          onOpenAuth={(prompt, mode = 'login') => {
             setAuthPrompt(prompt || '');
+            setAuthInitialMode(mode);
             setAuthModalOpen(true);
           }}
           onOpenCheckout={(planId, months, tab) => {
@@ -395,6 +397,7 @@ function AppShell() {
         <AuthModal
           open={authModalOpen}
           prompt={authPrompt}
+          initialMode={authInitialMode}
           onClose={() => {
             setAuthModalOpen(false);
             setAuthPrompt('');
@@ -558,6 +561,7 @@ function AppShell() {
       <AuthModal
         open={authModalOpen}
         prompt={authPrompt}
+        initialMode={authInitialMode}
         onClose={() => {
           setAuthModalOpen(false);
           setAuthPrompt('');

@@ -18,10 +18,16 @@ import { useAuth } from '../context/AuthContext';
 interface AuthModalProps {
   open: boolean;
   prompt?: string;
+  initialMode?: 'login' | 'register';
   onClose: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  open,
+  prompt,
+  initialMode = 'login',
+  onClose
+}) => {
   const {
     signIn,
     signUp,
@@ -32,7 +38,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
     clearRecoveryMode
   } = useAuth();
 
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'new_password'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'new_password'>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,6 +48,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, prompt, onClose }) =
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (open && !isRecoveryMode) {
+      setMode(initialMode);
+      setError('');
+      setInfo('');
+    }
+  }, [open, initialMode, isRecoveryMode]);
 
   useEffect(() => {
     if (isRecoveryMode) {

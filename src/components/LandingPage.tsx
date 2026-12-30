@@ -13,7 +13,12 @@ import {
   Clock,
   Volume2,
   Menu,
-  X
+  X,
+  LogIn,
+  UserPlus,
+  LogOut,
+  ChevronDown,
+  LayoutDashboard
 } from 'lucide-react';
 import { PaidPlanId, PlanDurationMonths } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +33,7 @@ import {
 
 interface LandingPageProps {
   onGoDashboard: (targetSection?: 'dashboard' | 'fulltest' | 'videos') => void;
-  onOpenAuth: (prompt?: string) => void;
+  onOpenAuth: (prompt?: string, mode?: 'login' | 'register') => void;
   onOpenCheckout: (planId: PaidPlanId, months: PlanDurationMonths, tab?: 'qr' | 'code') => void;
 }
 
@@ -135,9 +140,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenAuth,
   onOpenCheckout
 }) => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { settings, effectivePlanId } = useSubscription();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   // Scroll progress bar + elevated header state
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -189,11 +214,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const handleStartFreeTrial = () => {
     if (!user) {
-      onOpenAuth('Tạo tài khoản miễn phí để làm ngay 1 bài Full Test 4 kĩ năng và xem 1 video hướng dẫn.');
+      onOpenAuth(
+        'Tạo tài khoản miễn phí để làm ngay 1 bài Full Test 4 kĩ năng và xem 1 video hướng dẫn.',
+        'register'
+      );
       return;
     }
     onGoDashboard('fulltest');
   };
+
+  const userRoleOrPlanLabel = user
+    ? user.role === 'admin'
+      ? 'Quản trị viên'
+      : user.role === 'teacher'
+        ? 'Giáo viên'
+        : getPlanDisplayName(effectivePlanId, settings)
+    : '';
 
   const activeWord = SAMPLE_WORDS[activeWordIdx];
 
@@ -230,54 +266,194 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-2.5">
             {user ? (
               <>
-                <span className="text-[12px] font-mono text-[#5E554A]">
-                  {getPlanDisplayName(effectivePlanId, settings)}
-                </span>
                 <button
                   type="button"
                   onClick={() => onGoDashboard('dashboard')}
-                  className="group h-9 px-4 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] active:scale-[0.98] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150"
+                  className="group h-9 px-3.5 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] active:scale-[0.98] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150"
                 >
-                  Vào phòng luyện thi
-                  <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
+                  <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} />
+                  Vào góc học tập
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
                 </button>
+
+                {/* Logged-in User Avatar & Account Menu */}
+                <div ref={accountMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((v) => !v)}
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
+                    className="h-9 pl-1.5 pr-2.5 rounded-lg bg-[#F7F4EE] hover:bg-[#EFE9DF] border border-[#1F1B16]/[0.12] inline-flex items-center gap-2 transition-colors duration-150"
+                  >
+                    <span className="relative w-6 h-6 rounded-md bg-[#5B21B6] text-white text-[12px] font-medium flex items-center justify-center shrink-0">
+                      {user.fullName.charAt(0).toUpperCase()}
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#16A34A] ring-2 ring-[#F7F4EE]"
+                      />
+                    </span>
+                    <span className="text-left leading-tight max-w-[132px]">
+                      <span className="block text-[12px] font-medium text-[#1F1B16] truncate">
+                        {user.fullName}
+                      </span>
+                      <span className="block text-[10px] text-[#7B7266] truncate">
+                        {userRoleOrPlanLabel}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-[#7B7266] transition-transform duration-150 ${
+                        accountMenuOpen ? 'rotate-180' : ''
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  </button>
+
+                  {accountMenuOpen && (
+                    <div
+                      role="menu"
+                      className="animate-landing-drawer absolute right-0 mt-2 w-64 rounded-xl bg-[#FDFBF7] border border-[#1F1B16]/[0.12] shadow-floating p-2 space-y-1 z-40"
+                    >
+                      <div className="px-3 py-2 border-b border-[#1F1B16]/[0.08]">
+                        <div className="text-[13px] font-medium text-[#1F1B16] truncate">
+                          {user.fullName}
+                        </div>
+                        <div className="text-[11px] text-[#7B7266] truncate">{user.email}</div>
+                        <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#EEF2FF] text-[#3730A3] text-[11px] font-medium">
+                          {userRoleOrPlanLabel}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onGoDashboard('dashboard');
+                        }}
+                        className="w-full h-9 px-3 rounded-lg text-left text-[13px] text-[#1F1B16] hover:bg-[#EFE9DF] inline-flex items-center gap-2 transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-[#5B21B6]" strokeWidth={1.5} />
+                        Vào góc học tập (/dashboard)
+                      </button>
+
+                      {user.role === 'student' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onOpenCheckout('combo_all', 3, 'qr');
+                          }}
+                          className="w-full h-9 px-3 rounded-lg text-left text-[13px] text-[#1F1B16] hover:bg-[#EFE9DF] inline-flex items-center gap-2 transition-colors"
+                        >
+                          <QrCode className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
+                          Nâng cấp gói / Nhập mã
+                        </button>
+                      )}
+
+                      <div className="pt-1 border-t border-[#1F1B16]/[0.08]">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setAccountMenuOpen(false);
+                            await signOut();
+                          }}
+                          className="w-full h-9 px-3 rounded-lg text-left text-[13px] text-[#DC2626] hover:bg-[#FEF2F2] inline-flex items-center gap-2 transition-colors"
+                        >
+                          <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                          Đăng xuất
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <>
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('')}
-                  className="text-[14px] text-[#5E554A] hover:text-[#1F1B16] transition-colors duration-150"
+                  onClick={() => onOpenAuth('', 'login')}
+                  className="h-9 px-3.5 rounded-lg border border-[#1F1B16]/[0.14] bg-[#FDFBF7] hover:bg-[#EFE9DF] active:scale-[0.98] text-[13px] font-medium text-[#1F1B16] inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150"
                 >
+                  <LogIn className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
                   Đăng nhập
                 </button>
                 <button
                   type="button"
-                  onClick={handleStartFreeTrial}
+                  onClick={() => onOpenAuth('', 'register')}
                   className="group h-9 px-4 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] active:scale-[0.98] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150"
                 >
-                  Làm thử miễn phí
-                  <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
+                  <UserPlus className="w-4 h-4" strokeWidth={1.5} />
+                  Đăng ký
                 </button>
               </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen((v) => !v)}
-            className="md:hidden p-2 rounded-lg text-[#1F1B16] hover:bg-[#EFE9DF] active:scale-95 transition-[background-color,transform] duration-150"
-            aria-label="Mở menu"
-          >
-            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          {/* Mobile Quick Auth Status + Menu Toggle */}
+          <div className="md:hidden flex items-center gap-2">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                className="h-9 pl-1.5 pr-2.5 rounded-lg bg-[#F7F4EE] border border-[#1F1B16]/[0.12] inline-flex items-center gap-1.5"
+                title={user.fullName}
+              >
+                <span className="relative w-6 h-6 rounded-md bg-[#5B21B6] text-white text-[11px] font-medium flex items-center justify-center">
+                  {user.fullName.charAt(0).toUpperCase()}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#16A34A] ring-2 ring-[#F7F4EE]"
+                  />
+                </span>
+                <span className="text-[12px] font-medium text-[#1F1B16] max-w-[84px] truncate">
+                  {user.fullName.split(' ').slice(-1)[0]}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenAuth('', 'login')}
+                className="h-9 px-3 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[12px] font-medium inline-flex items-center gap-1.5"
+              >
+                <LogIn className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Đăng nhập
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="p-2 rounded-lg text-[#1F1B16] hover:bg-[#EFE9DF] active:scale-95 transition-[background-color,transform] duration-150"
+              aria-label="Mở menu"
+            >
+              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileNavOpen && (
           <div className="md:hidden animate-landing-drawer border-t border-[#1F1B16]/[0.08] bg-[#FDFBF7] px-4 py-4 space-y-3 text-[14px]">
+            {user && (
+              <div className="rounded-xl bg-[#F7F4EE] border border-[#1F1B16]/[0.08] p-3 flex items-center gap-3">
+                <div className="relative w-9 h-9 rounded-lg bg-[#5B21B6] text-white text-[13px] font-medium flex items-center justify-center shrink-0">
+                  {user.fullName.charAt(0).toUpperCase()}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#F7F4EE]"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-medium text-[#1F1B16] truncate">
+                    {user.fullName}
+                  </div>
+                  <div className="text-[11px] text-[#7B7266] truncate">
+                    {user.email} · {userRoleOrPlanLabel}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <a
               href="#tinh-nang"
               onClick={() => setMobileNavOpen(false)}
@@ -299,30 +475,55 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               Bảng giá gói học
             </a>
-            <div className="pt-2 border-t border-[#1F1B16]/[0.08] flex items-center gap-3">
+            <div className="pt-2 border-t border-[#1F1B16]/[0.08] flex items-center gap-2.5">
               {user ? (
-                <button
-                  type="button"
-                  onClick={() => onGoDashboard('dashboard')}
-                  className="w-full h-10 rounded-lg bg-[#5B21B6] text-white text-[13px] font-medium"
-                >
-                  Vào phòng luyện thi
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      onGoDashboard('dashboard');
+                    }}
+                    className="flex-1 h-10 rounded-lg bg-[#5B21B6] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5"
+                  >
+                    <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} />
+                    Vào góc học tập
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileNavOpen(false);
+                      await signOut();
+                    }}
+                    className="h-10 px-3.5 rounded-lg border border-[#DC2626]/25 bg-[#FEF2F2] text-[#DC2626] text-[13px] font-medium inline-flex items-center justify-center gap-1.5"
+                  >
+                    <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                    Thoát
+                  </button>
+                </>
               ) : (
                 <>
                   <button
                     type="button"
-                    onClick={() => onOpenAuth('')}
-                    className="flex-1 h-10 rounded-lg border border-[#1F1B16]/[0.12] bg-[#F7F4EE] text-[13px] font-medium"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      onOpenAuth('', 'login');
+                    }}
+                    className="flex-1 h-10 rounded-lg border border-[#1F1B16]/[0.14] bg-[#F7F4EE] text-[#1F1B16] text-[13px] font-medium inline-flex items-center justify-center gap-1.5"
                   >
+                    <LogIn className="w-4 h-4" strokeWidth={1.5} />
                     Đăng nhập
                   </button>
                   <button
                     type="button"
-                    onClick={handleStartFreeTrial}
-                    className="flex-1 h-10 rounded-lg bg-[#5B21B6] text-white text-[13px] font-medium"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      onOpenAuth('', 'register');
+                    }}
+                    className="flex-1 h-10 rounded-lg bg-[#5B21B6] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5"
                   >
-                    Làm thử miễn phí
+                    <UserPlus className="w-4 h-4" strokeWidth={1.5} />
+                    Đăng ký
                   </button>
                 </>
               )}
